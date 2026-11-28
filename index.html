@@ -405,7 +405,7 @@ input[type=range]{accent-color:var(--acc)}
 .btnow .btlbl{display:block;font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
 .btnow b{display:block;font-family:var(--fb);font-weight:800;font-size:40px;line-height:1;letter-spacing:-.03em}
 .btnow small{display:block;font-family:var(--fm);font-size:13px;color:var(--muted);margin-top:2px}
-.btcount{font-family:var(--fm);font-weight:700;font-size:22px;color:var(--acc);min-width:2ch;text-align:right}
+.btcount{font-family:var(--fm);font-weight:700;font-size:22px;color:var(--muted);min-width:2ch;text-align:right}.btcount.acc{color:var(--acc);font-size:26px}
 .btchart{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;position:relative}
 .btc{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center;cursor:pointer;font:inherit;color:var(--ink)}
 .btc b{display:block;font-weight:700;font-size:16px;line-height:1.1}
@@ -739,7 +739,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-1610';
+const APP_VERSION='2026.11.28-1617';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -3323,7 +3323,7 @@ function renderTab(){
     if(nb>1){const c=b%2?'var(--blue)':'var(--coral)';h+=`<g data-bar="${b}" style="cursor:pointer"><rect x="0" y="${y0}" width="24" height="22" fill="transparent"/><circle cx="11" cy="${y0+10}" r="7" fill="${on[b]?c:'var(--bg)'}" stroke="${c}" stroke-width="2"/>${on[b]?`<path d="M7.8 ${y0+10.3}l2.3 2.4 4.4-4.8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`:''}</g>`+regenIcon(X0+L*W-30,y0+1,b)}
     else h+=`<text x="6" y="${y0+15}" font-size="10" font-weight="800" fill="var(--ink)">${b+1}</text>`;
     for(let i=0;i<L;i++){const x=st[b*L+i],cx=X0+i*W+W/2;
-      if(E8?i%2===0:i%4===0)h+=`<text x="${cx}" y="${y0+SY[n-1]+21}" text-anchor="middle" font-size="11" font-weight="800" fill="var(--muted)">${E8?i/2+1:i/4+1}</text>`;
+      if(E8?i%2===0:i%4===0){const ga=E8&&((METERS[SR.riff.ts]||{}).acc||[]).includes(i);h+=`<text x="${cx}" y="${y0+SY[n-1]+21}" text-anchor="middle" font-size="${ga?13:11}" font-weight="800" fill="${ga?'var(--acc)':'var(--muted)'}">${E8?i/2+1:i/4+1}</text>`}
       if(x.s==='-')continue;
       const tech=TECH[x.s]||'';
       if(tech)h+=`<text x="${cx}" y="${y0+15}" text-anchor="middle" font-size="${tech.length>1?8:10}" font-weight="800" fill="${SLCOL[x.s]||'var(--ink)'}">${tech}</text>`;
@@ -3593,7 +3593,7 @@ async function btStart(){
   if(g!==btGen)return;
   const e16=()=>60/BT.tempo/4;let t0=ctx.currentTime+.15,bi=0,first=true;
   // count-in: one bar of sticks (quarters, or 8ths in 6/8 and 7/8)
-  {const k=KITS[bs]||'zep',ko=OUTBUS,M=METERS[BT.track.ts]||METERS['4/4'],L=M.L||16;meterPulse(BT.track.ts).forEach((p,n)=>{const tt=t0+p.i*e16();OUTBUS=btBuses.drums;try{drumHit(k,'stick',tt,p.down?1:p.acc?.85:.55)}finally{OUTBUS=ko}btSched.push({t:tt,bar:-1,count:n+1})});t0+=L*e16()}
+  {const k=KITS[bs]||'zep',ko=OUTBUS,M=METERS[BT.track.ts]||METERS['4/4'],L=M.L||16;meterPulse(BT.track.ts).forEach((p,n)=>{const tt=t0+p.i*e16();OUTBUS=btBuses.drums;try{drumHit(k,'stick',tt,p.down?1:p.acc?.85:.55)}finally{OUTBUS=ko}btSched.push({t:tt,bar:-1,count:n+1,acc:p.down||p.acc})});t0+=L*e16()}
   const cycle=()=>{if(g!==btGen)return;const T=BT.track;if(!T)return;
     while(t0<ctx.currentTime+.6){if(BT.gpat==='genvary'&&bi>0&&bi%T.bars.length===0){const G=btGtrGen(T);if(G){T.gen=G.gen;T.fills=G.fills}}
       if(BT.gpat==='vary'&&bi>0&&bi%T.bars.length===0){const L=(BT_STYLES[T.style].pairs||BT_STYLES[T.style].phr||[]).length;if(L>1)btSetPat(T.pi+1+rnd(L-1))}
@@ -3601,8 +3601,8 @@ async function btStart(){
     btTimer=setTimeout(cycle,120)};
   cycle();
   const tick=()=>{if(g!==btGen)return;const now=ctx.currentTime;while(btSched.length>1&&now>=btSched[1].t)btSched.shift();const s=btSched[0];
-    if(s&&now>=s.t){$('btCount').textContent=s.count?String(s.count):'';if(s.bar!==btBar&&s.bar>=0){btBar=s.bar;btHighlight()}
-      if(s.bar>=0&&s.e16){const st=Math.min((s.L||16)-1,Math.floor((now-s.t)/s.e16));if(st!==btStepNow){btStepNow=st;btBoard(st)}}}
+    if(s&&now>=s.t){if(s.count){$('btCount').textContent=String(s.count);$('btCount').classList.toggle('acc',!!s.acc)}else if(s.bar<0)$('btCount').textContent='';if(s.bar!==btBar&&s.bar>=0){btBar=s.bar;btHighlight()}
+      if(s.bar>=0&&s.e16){const st=Math.min((s.L||16)-1,Math.floor((now-s.t)/s.e16));if(st!==btStepNow){btStepNow=st;btBoard(st);const M=METERS[BT.track.ts]||METERS['4/4'],sp=M.eighth?2:4,c=$('btCount');c.textContent=String(Math.floor(st/sp)+1);const ps=st-st%sp;c.classList.toggle('acc',ps===0||(M.eighth&&(M.acc||[]).includes(ps)))}}}
     btRaf=requestAnimationFrame(tick)};btRaf=requestAnimationFrame(tick)}
 function btStop(){btGen++;if(btFx){btFx.osc.forEach(o=>{try{o.stop()}catch(e){}});btFx=null}clearTimeout(btTimer);cancelAnimationFrame(btRaf);btSched=[];btBar=-1;
   if(btBus&&ctx){const g=btBus,now=ctx.currentTime;try{g.gain.setValueAtTime(g.gain.value,now);g.gain.linearRampToValueAtTime(0,now+.05)}catch(e){}setTimeout(()=>{try{g.disconnect()}catch(e){}},200)}
@@ -3678,7 +3678,7 @@ function btRender(){
   bars.forEach((b,k)=>{const y0=k*RH,BB=btView(T,b).bass;h+=`<g data-bar="${k}">`;['G','D','A','E'].forEach((n,j)=>{h+=`<text x="6" y="${y0+SY[j]+4}" font-size="10" font-weight="700" fill="var(--muted)">${n}</text><line x1="${X0}" y1="${y0+SY[j]}" x2="${X0+ML*W}" y2="${y0+SY[j]}" stroke="var(--str)" stroke-width="1"/>`});
     h+=`<line x1="${X0}" y1="${y0+SY[0]}" x2="${X0}" y2="${y0+SY[3]}" stroke="var(--ink)" stroke-width="2"/><text x="${X0+ML*W}" y="${y0+SY[3]+14}" text-anchor="end" font-size="10" font-weight="700" fill="var(--acc)">${btName(b.ch,T.root,T.mode)}</text>`;
     BB.forEach((x,i)=>{if(x.s==='-')return;const cx=X0+i*W+W/2,s=x.pos?x.pos.s:0,y=y0+SY[3-s];h+=`<rect x="${cx-7}" y="${y-6.5}" width="14" height="13" fill="var(--bg)"/><text x="${cx}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="700" fill="${x.muted?'var(--muted)':'var(--ink)'}">${x.muted||!x.pos?'x':x.pos.f}</text>`});
-    {const sp=E8?2:4;for(let q=0;q*sp<ML;q++)h+=`<text x="${X0+q*sp*W+W/2}" y="${y0+SY[3]+14}" text-anchor="middle" font-size="10" fill="var(--muted)">${q+1}</text>`}
+    {const sp=E8?2:4,AC=E8?(METERS[T.ts]||{}).acc||[]:[];for(let q=0;q*sp<ML;q++){const ga=AC.includes(q*sp);h+=`<text x="${X0+q*sp*W+W/2}" y="${y0+SY[3]+14}" text-anchor="middle" font-size="${ga?12:10}" font-weight="${ga?800:400}" fill="${ga?'var(--acc)':'var(--muted)'}">${q+1}</text>`}}
     h+='</g>'});
   $('btTab').innerHTML=h+'</svg>';
   $('btBassHint').textContent={roots:'Roots on every beat.',root8:'Driving 8th-note roots, with a pickup into the next chord.',eighths:'8th-note roots with the 5th and a chromatic approach into the next chord.',root5:'Root and 5th, with a lead-in to the next chord.',octaves:'Root and octave, disco style.',pedal16:'Palm-muted 16th roots, accents on the beat.',riff:'Locked to the guitar: chord roots on the guitar\'s main hits, ringing to the next one (in metal, a palm-muted pedal on the key\'s root).',walking:'Walking quarter notes: root, chord tone, scale tone, then a half step into the next root.',boogie:'Boogie line: 1, 3, 5, 6, ♭7, 6, 5, 3.',funk:'Funk: root and octave with dead notes on the 16ths.',reggae:'Reggae: skips the one, root and 5th around the chord.',bossa:'Bossa nova: root on 1, 5th anticipating 3.'}[T.bassType]||'';
