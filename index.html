@@ -736,7 +736,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-1436';
+const APP_VERSION='2026.11.28-1442';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -3641,8 +3641,9 @@ $('btSavedList').onclick=e=>{const l=e.target.closest('[data-btload]'),r=e.targe
 function btEnter(){$('btSavedBox').open=!!S.btSavedOpen;renderBtSaved();fetchKit('zep');fetchKit('pearl');fetchKit('jazz');if(!BT.track||String(BT.gpat).startsWith('gen')&&!BT.track.gen&&BT_STYLES[BT.track.style].cells)btNew();else btRender()}
 $('btPlay').onclick=()=>btStart();
 $('btBassBox').ontoggle=()=>btBoard(-1);
-$('btNew').onclick=()=>{btNew();btLoadSounds()};
-chg('btStyle',v=>{BT.style=v;const s=BT_STYLES[v];if(!['vary','gen','genvary'].includes(BT.gpat))BT.gpat='gen';if(String(BT.gpat).startsWith('gen')&&!s.cells)BT.gpat='auto';BT.tempo=s.tempo;BT.mode='auto';BT.prog='auto';BT.beat='auto';BT.gtrSnd='auto';BT.bassType='auto';BT.on.pad=s.pad;btNew();btLoadSounds()});
+// New track: a clear start over, from bar 1 with the count-in (other settings blend in on the next bar)
+$('btNew').onclick=()=>{btNew();btLoadSounds();btRestart()};
+chg('btStyle',v=>{BT.style=v;const s=BT_STYLES[v];if(!['vary','gen','genvary'].includes(BT.gpat))BT.gpat='gen';if(String(BT.gpat).startsWith('gen')&&!s.cells)BT.gpat='auto';BT.tempo=s.tempo;BT.mode='auto';BT.prog='auto';BT.beat='auto';BT.gtrSnd='auto';BT.bassType='auto';BT.on.pad=s.pad;btNew();btLoadSounds();btRestart()});
 chg('btKeySel',v=>{BT.key=+v;btChange('key',+v)});
 chg('btModeSel',v=>{BT.mode=v;btChange('mode',v)});
 chg('btProg',v=>{BT.prog=v;btChange('prog',v)});
