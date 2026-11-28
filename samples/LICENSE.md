@@ -10,3 +10,9 @@ Single-note renders taken from [gleitz/midi-js-soundfonts](https://github.com/gl
   [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/us/).
 
 Files are shared under the same licenses. Drum samples are listed in `drums/LICENSE.md`.
+
+
+- `kblack*` and `kgreen*` folders: **Black And Green Guitars** by Karoryfer Samples
+  ([sfzinstruments/karoryfer.black-and-green-guitars](https://github.com/sfzinstruments/karoryfer.black-and-green-guitars)),
+  [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Single notes (sustained and staccato) converted to
+  mono MP3, trimmed with a short fade.

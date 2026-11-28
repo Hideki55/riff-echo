@@ -732,11 +732,11 @@ input[type=range]{accent-color:var(--acc)}
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <p class="muted" id="verLbl" style="text-align:center;margin:18px 0 0;font-size:12px"></p>
-  <p class="muted" style="text-align:center;margin:4px 0 0;font-size:12px">Real instrument sounds: Musyng Kite, FatBoy (CC BY-SA 3.0) and FluidR3 (CC BY 3.0) soundfonts via <a href="https://github.com/gleitz/midi-js-soundfonts" style="color:inherit">midi-js-soundfonts</a>. Drums: AVL Drumkits by Glen MacArthur (CC BY-SA) and Virtuosity Drums (CC0). Dead notes: Karoryfer Swagbass &amp; Fashionbass (CC0). Fonts: Bebas Neue, Inter and JetBrains Mono (SIL Open Font License).</p>
+  <p class="muted" style="text-align:center;margin:4px 0 0;font-size:12px">Real instrument sounds: Musyng Kite, FatBoy (CC BY-SA 3.0) and FluidR3 (CC BY 3.0) soundfonts via <a href="https://github.com/gleitz/midi-js-soundfonts" style="color:inherit">midi-js-soundfonts</a>. Drums: AVL Drumkits by Glen MacArthur (CC BY-SA) and Virtuosity Drums (CC0). Dead notes: Karoryfer Swagbass &amp; Fashionbass (CC0). Fonts: Bebas Neue, Inter and JetBrains Mono (SIL Open Font License). Metallica and funk Strat guitars: Karoryfer Black and Green Guitars (CC0).</p>
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-1341';
+const APP_VERSION='2026.11.28-1409';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -1286,13 +1286,19 @@ const SOUNDS={
   voice:[{id:'choir',name:'Choir "aah"',d:'Real voices',real:1},{id:'oohs',name:'Choir "ooh"',d:'Real voices',real:1},{id:'ah',name:'Solo "ah"',d:'Synth voice'},{id:'oo',name:'Solo "oo"',d:'Synth voice'},{id:'hum',name:'Hum',d:'Synth, mellow'}]};
 // Real recordings (Musyng Kite soundfont, CC BY-SA 3.0), one file per note, loaded when a sound is chosen
 const SAMPLED={'bass:finger':'fluid_electric_bass_finger','bass:fingerpunch':'fatboy_electric_bass_finger','bass:fingerdeep':'electric_bass_finger','bass:pick':'electric_bass_pick','bass:slap':'slap_bass_1','bass:fretless':'fretless_bass','bass:upright':'acoustic_bass',
-  'guitar:clean':'electric_guitar_clean','guitar:steel':'acoustic_guitar_steel','guitar:nylon':'acoustic_guitar_nylon','guitar:muted':'electric_guitar_muted','guitar:drive':'overdriven_guitar','guitar:heavy':'electric_guitar_clean','guitar:crunch':'electric_guitar_clean','guitar:metal':'electric_guitar_clean','guitar:metallica':'electric_guitar_clean','guitar:strat':'electric_guitar_clean','guitar:hgain':'electric_guitar_clean',
+  'guitar:clean':'electric_guitar_clean','guitar:steel':'acoustic_guitar_steel','guitar:nylon':'acoustic_guitar_nylon','guitar:muted':'electric_guitar_muted','guitar:drive':'overdriven_guitar','guitar:heavy':'electric_guitar_clean','guitar:crunch':'electric_guitar_clean','guitar:metal':'electric_guitar_clean','guitar:metallica':'kblack','guitar:strat':'kgreen','guitar:hgain':'electric_guitar_clean',
   'voice:choir':'choir_aahs','voice:oohs':'voice_oohs'};
 const SRANGE={bass:[28,69],guitar:[40,88],voice:[36,84]};
 const FLATN=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
 const sampleRaw=new Map(),sampleBuf=new Map(),sampleState={};
+// Karoryfer Black and Green Guitars (CC0): two real electric guitars. Each sound also loads a second loudness
+// layer and two takes of short (staccato) notes, used for palm-muted chugs and funk scratches.
+const SEXTRA={kblack:['kblack_mf','kblack_stac','kblack_stac2'],kgreen:['kgreen_f','kgreen_stac','kgreen_stac2']};
+const SLAYER={kblack:{soft:'kblack_mf'},kgreen:{hard:'kgreen_f'}},SSTAC={kblack:['kblack_stac','kblack_stac2'],kgreen:['kgreen_stac','kgreen_stac2']};
 function fetchSamples(inst,id){
-  const folder=SAMPLED[inst+':'+id];if(!folder||sampleState[folder]||!/^https?:/.test(location.protocol))return;
+  const f0=SAMPLED[inst+':'+id];if(f0&&SEXTRA[f0])for(const x of SEXTRA[f0])fetchFolder(inst,x);fetchFolder(inst,f0)}
+function fetchFolder(inst,folder){
+  if(!folder||sampleState[folder]||!/^https?:/.test(location.protocol))return;
   sampleState[folder]='loading';const [lo,hi]=SRANGE[inst];let left=hi-lo+1,ok=0;
   for(let m=lo;m<=hi;m++){fetch(`samples/${folder}/${FLATN[m%12]}${Math.floor(m/12)-1}.mp3`).then(r=>r.ok?r.arrayBuffer():null).then(ab=>{if(ab){sampleRaw.set(folder+m,ab);ok++}}).catch(()=>{}).finally(()=>{if(--left===0){sampleState[folder]=ok?'fetched':'failed';decodeSamples()}})}
 }
@@ -1306,6 +1312,7 @@ async function decodeSamples(){
 }
 function nearSample(folder,m){let o=sampleBuf.get(folder+m);if(o)return [o,1];for(let d=1;d<=3;d++){o=sampleBuf.get(folder+(m+d));if(o)return [o,Math.pow(2,-d/12)]}return [null,1]}
 function playSample(t,folder,midi,len,vel,slide,inst){
+  {const L=SLAYER[folder];if(L){if(L.soft&&(vel??1)<.78&&sampleBuf.has(L.soft+midi))folder=L.soft;else if(L.hard&&(vel??1)>.9&&sampleBuf.has(L.hard+midi))folder=L.hard}}
   const [o,rt]=nearSample(folder,midi);if(!o)return false;
   const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=o.b;s.playbackRate.value=rt;
   const rel=inst==='voice'?.18:inst==='guitar'?.12:.07,peak=o.g*vel*(inst==='voice'?.75:.85),end=Math.min(o.b.duration-.02,len+rel);
@@ -1370,7 +1377,7 @@ function singer(t,midi,len,kind){
 }
 // Guitar amp: the clean guitar recording through a real-time distortion and speaker-cabinet filter. Both notes of a
 // power chord go through the same distortion, like a real amp, which gives the thick, growling sound.
-const AMPS={strat:{strat:1,pre:1.3,k:3.2,out:.13},metallica:{pre:4,k:26,mid:-10,lowG:6,presG:5,cab:5200,out:.1,wide:1},heavy:{pre:3,k:14,mid:-4,out:.14},hgain:{pre:3.6,k:22,mid:-9,out:.12},metal:{pre:3,k:12,mid:-6,out:.14},crunch:{pre:2,k:5,mid:0,out:.13}},ampCache=new WeakMap();
+const AMPS={strat:{strat:1,pre:1.3,k:3.2,out:.15},metallica:{pre:4,k:26,mid:-10,lowG:6,presG:5,cab:5200,out:.15,wide:1},heavy:{pre:3,k:14,mid:-4,out:.14},hgain:{pre:3.6,k:22,mid:-9,out:.12},metal:{pre:3,k:12,mid:-6,out:.14},crunch:{pre:2,k:5,mid:0,out:.13}},ampCache=new WeakMap();
 function ampCurve(k){const n=2048,c=new Float32Array(n),d=Math.tanh(k);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(k*x)/d}return c}
 function getAmp(dest,type){
   let m=ampCache.get(dest);if(!m){m={};ampCache.set(dest,m)}if(m[type])return m[type];const A=AMPS[type];
@@ -1415,12 +1422,13 @@ function getAmp(dest,type){
 // Palm-muted chug: the real palm-muted guitar recording (or the clean one, darkened) with a fast, tight decay,
 // root and 5th together, into the amp — the "chunk" between heavy chords
 // funk scratch: a muted-string recording, high-passed and very short, for the percussive "chk"
-function scratchHit(t,m,v){let [o,rt]=nearSample('electric_guitar_muted',m);if(!o)return false;
+function scratchHit(t,m,v){let o=null,rt=1;{const sf=stacFolder();if(sf)[o,rt]=nearSample(sf,m)}if(!o)[o,rt]=nearSample('electric_guitar_muted',m);if(!o)return false;
   const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=o.b;s.playbackRate.value=rt;f.type='highpass';f.frequency.value=700;f.Q.value=.7;
   const pk=o.g*v;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+.002);g.gain.setTargetAtTime(0,t+.006,.014);g.gain.setValueAtTime(0,t+.09);
   s.connect(f);f.connect(g);g.connect(OUT());s.start(t);s.stop(t+.1);return true}
+let stacRR=0;const stacFolder=()=>{const S2=SSTAC[SAMPLED['guitar:'+S.sounds.guitar]];return S2?S2[stacRR++%2]:null};
 function chug(t,m,v){
-  let [o,rt]=nearSample('electric_guitar_muted',m);const muted=!!o;if(!o)[o,rt]=nearSample('electric_guitar_clean',m);if(!o)return false;
+  let o=null,rt=1;{const sf=stacFolder();if(sf)[o,rt]=nearSample(sf,m)}if(!o)[o,rt]=nearSample('electric_guitar_muted',m);const muted=!!o;if(!o)[o,rt]=nearSample('electric_guitar_clean',m);if(!o)return false;
   const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=o.b;s.playbackRate.value=rt;
   f.type='lowpass';f.frequency.value=muted?1400:650;f.Q.value=.8;
   const pk=o.g*v*(muted?1:1.2);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+.003);g.gain.setTargetAtTime(0,t+.01,.026);g.gain.setValueAtTime(pk*.004,t+.15);g.gain.linearRampToValueAtTime(0,t+.17);
