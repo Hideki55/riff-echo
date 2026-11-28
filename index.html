@@ -734,7 +734,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-0945';
+const APP_VERSION='2026.11.28-1013';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -3288,27 +3288,27 @@ $('ystick').onclick=e=>{const g=e.target.closest('[data-i]');if(!g)return;const 
 // modes and progressions suit it. Chords are built from the chosen mode (diatonic triads or 7ths), so the
 // progression and the scale shown for improvising always agree.
 const BT_STYLES={
-  rock:{name:'Rock',tempo:112,beat:'rock:1',gtr:'crunch',bass:'eighths',bassSnd:'pick',pad:false,chord:'triad',voice:'barre',modes:{0:3,5:3,4:2,1:1},
+  rock:{phrN:['Push 3-3-2','Muted backbeat','Open and scratchy','Driving with sus2'],phr:['D--D--D-D-DUDUDUD-DUD-sUD--UD-DU','D-X-D-X-DUD-s-D-D-X-D-XUDUDXD-DU','D---DUXUD---DUXUD---DUXUs-sUD-DU','D-DUD-DUD-sUs-DUD-DUD-DU2-2UDUDU'],push:true,name:'Rock',tempo:112,beat:'rock:1',gtr:'crunch',bass:'eighths',bassSnd:'pick',pad:false,chord:'triad',voice:'barre',modes:{0:3,5:3,4:2,1:1},
     pats:['D-D-D-D-D-D-D-D-','D---D-U-D-U-D-U-','D-D-D-DUD-D-D-DU']},
-  blues:{name:'Blues shuffle',tempo:92,beat:'walking:3',swing:true,gtr:'clean',bass:'boogie',bassSnd:'finger',pad:false,chord:'dom7',voice:'boogie',modes:{4:3},blues:true,
+  blues:{phrN:['Boogie','Shuffle strum','Boogie then strum'],phr:['B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-','D--UD--UD--UD--UD--UD--UD--UD-XU','B-B-B-B-B-B-B-B-D--UD--UD--UD-XU'],name:'Blues shuffle',tempo:92,beat:'walking:3',swing:true,gtr:'clean',bass:'boogie',bassSnd:'finger',pad:false,chord:'dom7',voice:'boogie',modes:{4:3},blues:true,
     pats:['B-B-B-B-B-B-B-B-']},
-  funk:{name:'Funk',tempo:100,beat:'funk:0',gtr:'clean',bass:'funk',bassSnd:'fingerpunch',pad:false,chord:'7th',voice:'funk',modes:{1:3,4:2,5:1},
+  funk:{phrN:['16th scratch','Syncopated stabs','Offbeat chanks','Accents and ghosts'],phr:['XXAXXXA-XAXXXXA-XXAXXXA-XAXXA-XA','A-XXA-XAX-AXXA-XA-XXA-XAX-AXX-AA','-XAX-XAX-XAX-XAX-XAX-XAX-XAXAXAX','AXXaXXAXXaAXXaXAAXXaXXAXXaAXAXAX'],push:true,name:'Funk',tempo:100,beat:'funk:0',gtr:'clean',bass:'funk',bassSnd:'fingerpunch',pad:false,chord:'7th',voice:'funk',modes:{1:3,4:2,5:1},
     pats:['S-MMS-MMM-S-MMS-','MMSMM-SMMMSMM-SM','S--MS-M-S--MS-MM']},
-  pop:{name:'Pop',tempo:100,beat:'pop:0',gtr:'steel',bass:'root8',bassSnd:'finger',pad:true,chord:'triad',voice:'open',modes:{0:4,5:2,4:1},
+  pop:{phrN:['Classic strum','Boom-chick','Arpeggios','Busy strum','Strum with sus'],phr:['D---D-U--U-UD-U-D---D-U--U-Us-U-','N-d-u-d-n-d-u-d-N-d-u-d-n-dUd-u-','r-r-r-r-r-r-r-r-r-r-r-r-r-r-r-r-','D-UUD-U-D-UUD-UUD-UUD-U-D-UUDUDU','D--UD--UD-DUs-DUD--UD--UD-DU2-DU'],push:true,name:'Pop',tempo:100,beat:'pop:0',gtr:'steel',bass:'root8',bassSnd:'finger',pad:true,chord:'triad',voice:'open',modes:{0:4,5:2,4:1},
     pats:['D---D-U--U-UD-U-','D-D-D-U-D-D-D-U-','D--UD-U-D--UD-U-']},
-  grunge:{name:'Grunge',tempo:104,beat:'rock:7',gtr:'heavy',bass:'eighths',bassSnd:'pick',pad:false,chord:'power',voice:'power',modes:{5:3,2:1,1:1},
+  grunge:{phrN:['8ths with mutes','Push and mute','Big and open','Chug and hit'],phr:['D-D-M-D-D-D-M-D-D-D-M-D-D-DMDMD-','D--MD--MD-D-M-D-D--MD--MD-D-DDD-','D-------D-M-D---D-------D-M-DUDU','MMD-MMD-MMD-D-D-MMD-MMD-MMD-DDD-'],push:true,name:'Grunge',tempo:104,beat:'rock:7',gtr:'heavy',bass:'eighths',bassSnd:'pick',pad:false,chord:'power',voice:'power',modes:{5:3,2:1,1:1},
     pats:['D-D-D-DMD-D-D-DM','D--MD-M-D--MD-M-','D-------D-M-D---']},
-  metal:{name:'Metal',tempo:120,beat:'metal:1',gtr:'hgain',bass:'riff',bassSnd:'pick',pad:false,chord:'power',voice:'power',modes:{2:3,5:2,6:.5},
+  metal:{phrN:['Gallop','Gallop hits','16th chug','Thrash 8ths','Thrash hits','Half-time','Chug and slam'],name:'Metal',tempo:120,beat:'metal:1',gtr:'hgain',bass:'riff',bassSnd:'pick',pad:false,chord:'power',voice:'power',modes:{2:3,5:2,6:.5},
     // progressions as semitones above the key: flat 2, flat 3, flat 5 (tritone), flat 6, flat 7 moves
     semis:[[0,1],[0,1,0,3],[0,8,10,0],[0,3,5,6],[0,5,6,5],[0,1,3,1],[0,6,5,3],[0,8,6,5],[0,10,8,7],[0,3,1,0]],
-    pairs:[{pat:'H-PPP-PPH-PPP-PP',beat:'metal:2'},{pat:'H-PPH-PPP-PPH---',beat:'metal:2'},{pat:'HPPPPPPPH-PPPPPP',beat:'metal:0'},
-      {pat:'H---PPPPH---PPPP',beat:'metal:1'},{pat:'H-P-P-P-H-P-P-H-',beat:'metal:1'},{pat:'H--PP--PH--PP-H-',beat:'metal:5'},{pat:'PPPPH---PPPPH-H-',beat:'metal:0'}],
+    pairs:[{pat:'H-PPP-PPH-PPP-PPH-PPP-PPH-H-H-HH',beat:'metal:2'},{pat:'H-PPH-PPP-PPH---H-PPH-PPP-PPHHHH',beat:'metal:2'},{pat:'HPPPPPPPH-PPPPPPHPPPPPPPH-PPH-H-',beat:'metal:0'},
+      {pat:'H---PPPPH---PPPPH---PPPPH-H-H-H-',beat:'metal:1'},{pat:'H-P-P-P-H-P-P-H-H-P-P-P-H-PPH-H-',beat:'metal:1'},{pat:'H--PP--PH--PP-H-H--PP--PH-H-H---',beat:'metal:5'},{pat:'PPPPH---PPPPH-H-PPPPH---PPH-H-H-',beat:'metal:0'}],
     pats:['H-PPP-PPH-PPP-PP']},
-  jazz:{name:'Jazz swing',tempo:132,beat:'walking:0',swing:true,gtr:'clean',bass:'walking',bassSnd:'upright',pad:false,chord:'7th',voice:'shell',modes:{0:3,1:2,5:1},
+  jazz:{phrN:['Four to the bar','Charleston','Anticipations','Mixed comping'],phr:['C---C---C---C---C---C---C---C---','C-----C---------C-----C-----C---','C--C----C--C----C-----C-C-----C-','C---C---C-----C-C---C---C---C-C-'],push:true,name:'Jazz swing',tempo:132,beat:'walking:0',swing:true,gtr:'clean',bass:'walking',bassSnd:'upright',pad:false,chord:'7th',voice:'shell',modes:{0:3,1:2,5:1},
     pats:['C---C---C---C---','C---C--CC---C---','C--C--C-C---C---']},
-  reggae:{name:'Reggae',tempo:76,beat:'pop:5',gtr:'clean',bass:'reggae',bassSnd:'finger',pad:true,chord:'triad',voice:'skank',modes:{0:2,5:2,1:2},
+  reggae:{phrN:['Skank','Double skank','Skank with mutes'],phr:['--S---S---S---S---S---S---S---SS','--SS--S---SS--S---S---S---S-S-S-','--S-X-S-X-S-X-S---S-X-S-X-S-XSS-'],name:'Reggae',tempo:76,beat:'pop:5',gtr:'clean',bass:'reggae',bassSnd:'finger',pad:true,chord:'triad',voice:'skank',modes:{0:2,5:2,1:2},
     pats:['--S---S---S---S-','--S---S---SS--S-']},
-  bossa:{name:'Bossa nova',tempo:128,beat:'walking:4',gtr:'nylon',bass:'bossa',bassSnd:'upright',pad:true,chord:'7th',voice:'shell',modes:{0:3,1:2,5:1},
+  bossa:{phrN:['Classic bossa','Thumb and chords','Variation'],phr:['S--S--S---S--S--S--S--S--S--S---','N-S-n-S-N-S-n-SSN-S-n-S-N-S-n-S-','S--S--S---S--S--S--S---S-S--S---'],push:true,name:'Bossa nova',tempo:128,beat:'walking:4',gtr:'nylon',bass:'bossa',bassSnd:'upright',pad:true,chord:'7th',voice:'shell',modes:{0:3,1:2,5:1},
     pats:['S--S--S---S--S--','S--S--S--S--S---']}};
 // common progressions as scale degrees (0 = I), with the modes they suit
 const BT_PROGS=[
@@ -3321,7 +3321,7 @@ const BT_PROGS=[
   {d:[0,1,0,6],m:[6]},{d:[0,5,1,0],m:[6]}];
 const BT_BLUES={id:'blues12',name:'12-bar blues',d:[0,0,0,0,3,3,0,0,4,3,0,4]};
 const ROMAN=['I','♭II','II','♭III','III','IV','♭V','V','♭VI','VI','♭VII','VII'];
-const BTD={style:'rock',key:4,mode:'auto',prog:'auto',bpc:1,tempo:112,beat:'auto',
+const BTD={gpat:'auto',style:'rock',key:4,mode:'auto',prog:'auto',bpc:1,tempo:112,beat:'auto',
   on:{drums:true,gtr:true,pad:false,bass:true},vol:{drums:.8,gtr:.7,pad:.5,bass:.85},bassType:'auto',gtrSnd:'auto',track:null};
 S.bt=Object.assign({},BTD,S.bt||{});S.bt.on=Object.assign({},BTD.on,S.bt.on);S.bt.vol=Object.assign({},BTD.vol,S.bt.vol);
 const BT=S.bt;
@@ -3371,9 +3371,9 @@ function btNew(){
   const st=BT.style,STY=BT_STYLES[st],root=+BT.key,mode=STY.blues?4:btModeFor(st);
   const L=btProgList(mode,st);let P=BT.prog!=='auto'&&L.find(p=>p.id===BT.prog)||L[rnd(L.length)]||{id:'0',d:[0]};
   const kind=STY.chord,chords=btChordsFor(root,mode,P,kind);
-  const bassType=BT.bassType==='auto'?STY.bass:BT.bassType,pair=STY.pairs?STY.pairs[rnd(STY.pairs.length)]:null,pat=pair?pair.pat:STY.pats[rnd(STY.pats.length)];
-  const bars=[];chords.forEach((c,i)=>{for(let k=0;k<BT.bpc;k++){const last=k===BT.bpc-1;bars.push({ci:i,ch:c,bass:btBassPos(btBassBar(bassType,c,last?chords[(i+1)%chords.length]:c,root,mode,STY.swing,pat),root)})}});
-  BT.track={root,mode,prog:P.id,style:st,pat,beat:pair?pair.beat:null,bars,chords,bassType};btBar=-1;saveS();btRender()}
+  const bassType=BT.bassType==='auto'?STY.bass:BT.bassType,PL=STY.pairs||STY.phr||STY.pats,pi=/^\d+$/.test(String(BT.gpat))&&+BT.gpat<PL.length?+BT.gpat:rnd(PL.length),pair=STY.pairs?STY.pairs[pi]:null,pat=pair?pair.pat:(STY.phr||STY.pats)[pi];
+  const bars=[];chords.forEach((c,i)=>{for(let k=0;k<BT.bpc;k++){const last=k===BT.bpc-1;bars.push({ci:i,ch:c,k:bars.length,last,next:chords[(i+1)%chords.length],bass:btBassPos(btBassBar(bassType,c,last?chords[(i+1)%chords.length]:c,root,mode,STY.swing,pat.length>16?pat.slice((bars.length%2)*16,(bars.length%2)*16+16):pat),root)})}});
+  BT.track={root,mode,prog:P.id,style:st,pat,pi,beat:pair?pair.beat:null,bars,chords,bassType};btBar=-1;saveS();btRender()}
 // ---- playback
 let btGen=0,btBus=null,btTimer=null,btRaf=0,btSched=[],btBar=-1,btBuses={};
 const btName=(c,root,mode)=>(c.rn==='♭V'&&c.deg<0?FLAT:namesFor(root,mode))[c.r]+c.q;
@@ -3382,7 +3382,7 @@ function btVoicing(ch,voice,step){
   switch(voice){
     case 'power':return [R,R+7,R+12];
     case 'boogie':return step%4<2?[R,R+7]:[R,R+9];
-    case 'funk':return [R+12+(s7||10)-12+12,R+12+t+12-12,R+12+f].map(x=>x>79?x-12:x).sort((a,b)=>a-b);
+    case 'funk':{const n3=52+((R+t-52)%12+12)%12,s=s7||10;return [n3,n3+(s-t),n3+(14-t)].concat(n3+(f-t)+12<=76?[n3+(f-t)+12]:[])}
     case 'shell':return s7!=null?[R,R+s7,R+12+t]:[R,R+t+12,R+f+12];
     case 'skank':return [R+12,R+12+t,R+12+f].map(x=>x>76?x-12:x);
     case 'open':return [R,R+f,R+12,R+12+t,R+12+f].filter(x=>x<=76);
@@ -3392,14 +3392,28 @@ function btPlayBar(bar,t0,e16,first){
   const keepO=OUTBUS,keepS={...S.sounds};
   try{
     if(BT.on.drums){OUTBUS=btBuses.drums;const [bs,bi]=(BT.beat==='auto'?BT.track.beat||STY.beat:BT.beat).split(':');playDrums(t0,16,bs,e16,first,(BEATS[bs]||BEATS.rock)[+bi]||BEATS[bs][0])}
-    if(BT.on.gtr){OUTBUS=btBuses.gtr;S.sounds.guitar=BT.gtrSnd==='auto'?STY.gtr:BT.gtrSnd;const pat=BT.track.pat;
-      for(let i=0;i<16;i++){const c=pat[i];if(c==='-')continue;const v=btVoicing(bar.ch,STY.voice,i),t=tt(i)+(Math.random()-.5)*.006;
-        let n=1;while(i+n<16&&pat[i+n]==='-')n++;const ring=Math.min(n,c==='S'||c==='C'?1.6:8)*e16*.95;
-        if(c==='M'){const low=v.slice(0,2);low.forEach((m,k)=>{if(!chug(t+k*.003,m,.75))ghostNote('guitar',t,m)});continue}
+    if(BT.on.gtr){OUTBUS=btBuses.gtr;S.sounds.guitar=BT.gtrSnd==='auto'?STY.gtr:BT.gtrSnd;
+      // 2-bar phrases: bar k plays half k%2. Tokens: D/U strum down/up, d/u ghost strums, X muted scratch,
+      // A/a accented/ghost stab, S short stab, C jazz comp, M palm-muted chug, P pedal chug, H hit left ringing,
+      // B boogie, s/2 sus4/sus2 strum, N/n bass note/alternate bass, r arpeggio. In a chord's last bar, hits from
+      // the "and of 4" use the next chord (pushed changes).
+      const P=BT.track.pat,half=P.length>16?(bar.k%2)*16:0,pat=P.slice(half,half+16);let ar=0;const AR=[0,2,1,3,2,4,3,1];
+      for(let i=0;i<16;i++){const c=pat[i];if(c==='-')continue;
+        const ch=STY.push&&bar.last&&i>=14&&'DUAaSCdHs2'.includes(c)?bar.next:bar.ch;
+        let v=btVoicing(ch,STY.voice,i);const t=tt(i)+(Math.random()-.5)*.006;
+        let n=1;while(i+n<16&&pat[i+n]==='-')n++;
+        if(c==='s'||c==='2'){v=v.map(m=>{const pc=((m-ch.r)%12+12)%12;return pc===ch.third?m+(c==='s'?(ch.third===3?2:1):(ch.third===3?-1:-2)):m})}
+        if(c==='M'){v.slice(0,2).forEach((m,k)=>{if(!chug(t+k*.003,m,.75))ghostNote('guitar',t,m)});continue}
         if(c==='P'){const K=40+((BT.track.root-40)%12+12)%12;[K,K+7].forEach((m,k)=>{if(!chug(t+k*.003,m,i%4===0?.95:.78))ghostNote('guitar',t,m)});continue}
-        if(c==='H'){v.forEach((m,k)=>playTone('guitar',t+k*.006,m,ring,.98));continue}
-        const up=c==='U',vel=up?.62:c==='S'?.8:c==='C'?.7:.9,notes=up?v.slice().reverse().slice(0,3):v;
-        notes.forEach((m,k)=>playTone('guitar',t+k*(c==='S'||c==='C'?.004:.011),m,ring,vel*(1-k*.04)))}}
+        if(c==='X'){const hi=v.filter(m=>m>=52).slice(-3);(hi.length?hi:[57,62,67]).forEach((m,k)=>ghostNote('guitar',t+k*.004,m));continue}
+        if(c==='N'||c==='n'){const m=c==='N'?v[0]:v[0]+ch.fifth;playTone('guitar',t,m>v[0]+12?m-12:m,Math.min(n,4)*e16*.95,.85);continue}
+        if(c==='r'){const m=v[AR[ar++%AR.length]%v.length];playTone('guitar',t,m,Math.min(n+2,6)*e16,.72);continue}
+        if(c==='H'){v.forEach((m,k)=>playTone('guitar',t+k*.006,m,n*e16*.95,.98));continue}
+        if(c==='B'){v.forEach((m,k)=>playTone('guitar',t+k*.008,m,Math.min(n,2)*e16*.9,.85));continue}
+        const short='AaSC'.includes(c),ring=(short?(c==='C'?Math.min(n,2):1):Math.min(n,8))*e16*(short?.7:.95);
+        const vel={D:.9,U:.62,d:.55,u:.45,A:1,a:.5,S:.8,C:.72,s:.85,'2':.85}[c]||.8,up=c==='U'||c==='u';
+        const notes=up?v.slice().reverse().slice(0,3):c==='d'?v.slice(0,3):v;
+        notes.forEach((m,k)=>playTone('guitar',t+k*(short?.004:.011),m,ring,vel*(1-k*.04)))}}
     if(BT.on.pad&&first!==null){OUTBUS=btBuses.pad;S.sounds.voice='oohs';const R=48+((bar.ch.r-48)%12+12)%12;[R,R+bar.ch.third,R+bar.ch.fifth].forEach((m,k)=>playTone('voice',t0+k*.02,m,16*e16*.98,.45))}
     if(BT.on.bass){OUTBUS=btBuses.bass;S.sounds.bass=STY.bassSnd;const st=bar.bass;
       st.forEach((x,i)=>{if(x.s==='-')return;const t=tt(i)+(Math.random()-.5)*.005;if(x.muted||x.m==null){ghostNote('bass',t,x.m||(28+((BT.track.root-28)%12+12)%12));return}playTone('bass',t,x.m,(x.len||1)*e16*.95,i%4===0?.95:.85)})}
@@ -3416,7 +3430,8 @@ async function btStart(){
   // count-in: four sticks
   {const k=KITS[bs]||'zep',ko=OUTBUS;for(let i=0;i<4;i++){const tt=t0+i*4*e16();OUTBUS=btBuses.drums;try{drumHit(k,'stick',tt,i?.7:1)}finally{OUTBUS=ko}btSched.push({t:tt,bar:-1,count:4-i})}t0+=16*e16()}
   const cycle=()=>{if(g!==btGen)return;const T=BT.track;if(!T)return;
-    while(t0<ctx.currentTime+.6){const b=T.bars[bi%T.bars.length];btPlayBar(b,t0,e16(),first&&bi===0);btSched.push({t:t0,bar:bi%T.bars.length});first=false;t0+=16*e16();bi++}
+    while(t0<ctx.currentTime+.6){if(BT.gpat==='vary'&&bi>0&&bi%T.bars.length===0){const L=(BT_STYLES[T.style].pairs||BT_STYLES[T.style].phr||[]).length;if(L>1)btSetPat(T.pi+1+rnd(L-1))}
+      const b=T.bars[bi%T.bars.length];btPlayBar(b,t0,e16(),first&&bi===0);btSched.push({t:t0,bar:bi%T.bars.length});first=false;t0+=16*e16();bi++}
     btTimer=setTimeout(cycle,120)};
   cycle();
   const tick=()=>{if(g!==btGen)return;const now=ctx.currentTime;while(btSched.length>1&&now>=btSched[1].t)btSched.shift();const s=btSched[0];
@@ -3428,6 +3443,11 @@ function btStop(){btGen++;clearTimeout(btTimer);cancelAnimationFrame(btRaf);btSc
 function btRestart(){if(btBus){btStop();btStart()}}
 function btRenderPlay(){const b=$('btPlay');b.querySelector('span').textContent=btBus?'Stop':'Play';b.classList.toggle('stopping',!!btBus)}
 // ---- screen
+// switch the guitar to another pattern of the same style (the riff-locked bass and matched drums follow)
+function btSetPat(pi){const T=BT.track,STY=BT_STYLES[T.style],L=STY.pairs||STY.phr||STY.pats;pi=(pi+L.length)%L.length;const pair=STY.pairs?STY.pairs[pi]:null;
+  T.pi=pi;T.pat=pair?pair.pat:L[pi];T.beat=pair?pair.beat:null;
+  if(T.bassType==='riff')T.bars.forEach((b,k)=>{b.bass=btBassPos(btBassBar('riff',b.ch,b.next,T.root,T.mode,STY.swing,T.pat.length>16?T.pat.slice((k%2)*16,(k%2)*16+16):T.pat),T.root)});
+  const sel=document.querySelector('#btInst [data-sel=gpat]');if(sel&&BT.gpat==='vary')$('btPatNow').textContent='Now: '+((STY.phrN||[])[pi]||'');}
 function btHighlight(){const T=BT.track;if(!T||!T.bars.length)return;if(btBar>=T.bars.length)btBar=-1;const b=T.bars[Math.max(0,btBar)],nm=namesFor(T.root,T.mode);
   document.querySelectorAll('#btChart .btc').forEach((el,i)=>el.classList.toggle('on',btBar>=0&&+el.dataset.ci===b.ci));
   $('btNowChord').textContent=btName(b.ch,T.root,T.mode);$('btNowTones').textContent=b.ch.iv.map(i=>nm[(b.ch.r+i)%12]).join(' · ');
@@ -3458,15 +3478,15 @@ function btRenderControls(){
   $('btBpc').value=String(BT.bpc);
   const bl=['rock','funk','pop','metal','walking'];$('btBeat').innerHTML=opt('auto','Style default')+bl.map(st=>`<optgroup label="${st==='walking'?'Swing, shuffle and Latin':st[0].toUpperCase()+st.slice(1)}">${BEATS[st].map((B,i)=>opt(st+':'+i,B.name)).join('')}</optgroup>`).join('');$('btBeat').value=BT.beat;
   $('btTempo').value=BT.tempo;$('btTempoVal').textContent=BT.tempo;
-  const BTYPES={auto:'Style default',riff:'Metal: locked to the riff',roots:'Roots',root8:'Root 8ths',eighths:'Rock 8ths',root5:'Root and 5th',octaves:'Octaves',pedal16:'Palm-muted 16ths',walking:'Walking',boogie:'Boogie',funk:'Funk with dead notes',reggae:'Reggae',bossa:'Bossa nova'};
-  const GS={auto:'Style default',clean:'Clean',crunch:'Amp: crunch',heavy:'Amp: heavy',metal:'Amp: metal',hgain:'Amp: high gain',steel:'Acoustic',nylon:'Nylon'};
+  const BTYPES={auto:'Bass line: style default',riff:'Metal: locked to the riff',roots:'Roots',root8:'Root 8ths',eighths:'Rock 8ths',root5:'Root and 5th',octaves:'Octaves',pedal16:'Palm-muted 16ths',walking:'Walking',boogie:'Boogie',funk:'Funk with dead notes',reggae:'Reggae',bossa:'Bossa nova'};
+  const GS={auto:'Sound: style default',clean:'Clean',crunch:'Amp: crunch',heavy:'Amp: heavy',metal:'Amp: metal',hgain:'Amp: high gain',steel:'Acoustic',nylon:'Nylon'};
   const row=(k,name,extra)=>`<div class="btrow${BT.on[k]?'':' off'}"><div class="bth"><button class="btsw" data-on="${k}" aria-pressed="${!!BT.on[k]}" aria-label="${name} on or off"></button><b>${name}</b></div><input type="range" min="0" max="100" value="${Math.round(BT.vol[k]*100)}" data-vol="${k}" aria-label="${name} volume">${extra||''}</div>`;
-  $('btInst').innerHTML=row('drums','Drums')+row('gtr','Guitar',`<select data-sel="gtrSnd" aria-label="Guitar sound">${Object.entries(GS).map(([k,v])=>opt(k,v)).join('')}</select>`)+row('pad','Pad (choir)')+row('bass','Suggested bass line',`<select data-sel="bassType" aria-label="Bass line type">${Object.entries(BTYPES).map(([k,v])=>opt(k,v)).join('')}</select>`);
-  $('btInst').querySelector('[data-sel=gtrSnd]').value=BT.gtrSnd;$('btInst').querySelector('[data-sel=bassType]').value=BT.bassType}
+  $('btInst').innerHTML=row('drums','Drums')+row('gtr','Guitar',`<select data-sel="gtrSnd" aria-label="Guitar sound">${Object.entries(GS).map(([k,v])=>opt(k,v)).join('')}</select><select data-sel="gpat" aria-label="Guitar pattern">${opt('auto','Pattern: random each track')+opt('vary','Pattern: change every time round')+(STY.phrN||[]).map((n,i)=>opt(i,'Pattern: '+n)).join('')}</select><small class="hint" id="btPatNow" style="grid-column:1/-1;margin:0">${T&&STY.phrN?'Now: '+STY.phrN[T.pi]:''}</small>`)+row('pad','Pad (choir)')+row('bass','Suggested bass line',`<select data-sel="bassType" aria-label="Bass line type">${Object.entries(BTYPES).map(([k,v])=>opt(k,v)).join('')}</select>`);
+  $('btInst').querySelector('[data-sel=gtrSnd]').value=BT.gtrSnd;$('btInst').querySelector('[data-sel=gpat]').value=String(BT.gpat);$('btInst').querySelector('[data-sel=bassType]').value=BT.bassType}
 function btEnter(){fetchKit('zep');fetchKit('pearl');fetchKit('jazz');if(!BT.track)btNew();else btRender()}
 $('btPlay').onclick=()=>btStart();
 $('btNew').onclick=()=>{btNew();btRestart()};
-chg('btStyle',v=>{BT.style=v;const s=BT_STYLES[v];BT.tempo=s.tempo;BT.mode='auto';BT.prog='auto';BT.beat='auto';BT.gtrSnd='auto';BT.bassType='auto';BT.on.pad=s.pad;btNew();btRestart()});
+chg('btStyle',v=>{BT.style=v;const s=BT_STYLES[v];if(BT.gpat!=='vary')BT.gpat='auto';BT.tempo=s.tempo;BT.mode='auto';BT.prog='auto';BT.beat='auto';BT.gtrSnd='auto';BT.bassType='auto';BT.on.pad=s.pad;btNew();btRestart()});
 chg('btKeySel',v=>{BT.key=+v;btNew();btRestart()});
 chg('btModeSel',v=>{BT.mode=v;BT.prog='auto';btNew();btRestart()});
 chg('btProg',v=>{BT.prog=v;btNew();btRestart()});
@@ -3476,7 +3496,9 @@ const btSetTempo=v=>{BT.tempo=Math.max(50,Math.min(200,v));$('btTempo').value=BT
 $('btTempo').oninput=e=>btSetTempo(+e.target.value);$('btTDown').onclick=()=>btSetTempo(BT.tempo-2);$('btTUp').onclick=()=>btSetTempo(BT.tempo+2);
 $('btInst').onclick=e=>{const b=e.target.closest('[data-on]');if(!b)return;const k=b.dataset.on;BT.on[k]=!BT.on[k];saveS();btRenderControls();if(btBuses[k])btBuses[k].gain.setTargetAtTime(BT.on[k]?BT.vol[k]*(k==='drums'?1.6:1):0,ctx.currentTime,.03)};
 $('btInst').oninput=e=>{const k=e.target.dataset.vol;if(!k)return;BT.vol[k]=+e.target.value/100;saveS();if(btBuses[k]&&BT.on[k])btBuses[k].gain.setTargetAtTime(BT.vol[k]*(k==='drums'?1.6:1),ctx.currentTime,.03)};
-$('btInst').onchange=e=>{const k=e.target.dataset.sel;if(!k)return;BT[k]=e.target.value;if(k==='bassType')btNew();else saveS();btRestart()};
+$('btInst').onchange=e=>{const k=e.target.dataset.sel;if(!k)return;BT[k]=e.target.value;
+  if(k==='gpat'){if(/^\d+$/.test(BT.gpat)&&BT.track)btSetPat(+BT.gpat);saveS();btRenderControls();return}
+  if(k==='bassType')btNew();else saveS();btRestart()};
 $('btChart').onclick=e=>{const b=e.target.closest('[data-ci]');if(!b||!BT.track)return;const T=BT.track,c=T.chords[+b.dataset.ci],nm=namesFor(T.root,T.mode);ensureCtx();const t=ctx.currentTime+.02;S.sounds.guitar=S.sounds.guitar;btVoicing(c,'open',0).forEach((m,k)=>playTone('guitar',t+k*.012,m,1.2,.7))};
 
 // ---- simple page routing (#home, #ear, #create, #slap, #backing) ----
