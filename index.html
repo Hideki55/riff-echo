@@ -196,7 +196,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--coral);margin:8px 0 
 .tabwrap summary{font-family:var(--fb);font-weight:600;font-size:17px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;min-height:30px;align-items:center}
 .tabwrap summary::-webkit-details-marker{display:none}
 .tabwrap summary::after{content:"+";font-size:24px;color:var(--muted)}.tabwrap[open] summary::after{content:"–"}
-.tabctl{display:flex;align-items:center;gap:8px;margin:6px 0 4px;flex-wrap:wrap}
+.tabctl{display:flex;align-items:center;gap:8px;margin:6px 0 4px;flex-wrap:wrap}.tabedit{display:flex;align-items:center;gap:6px;margin:0 0 6px;flex-wrap:wrap}.tabedit .tenote{display:flex;flex-direction:column;min-width:76px;margin-right:auto}.tabedit .tenote small{font-size:10px;color:var(--muted);font-weight:700}.tabedit .tenote b{font-size:15px}.tabedit .btn{padding:8px 11px;font-size:13px;min-height:0}
 .tabctl .round{width:44px;height:44px}
 .tabctl .tabhint{font-size:12px;flex-basis:100%}
 .srtab svg{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -625,6 +625,7 @@ input[type=range]{accent-color:var(--acc)}
       <div class="tabbox srboard" id="srBoard" aria-label="Riff on the fretboard"></div>
       <details class="tabwrap" id="srTabBox"><summary>Tab</summary>
         <div class="tabctl"><button class="round" id="tabStart" aria-label="Back to the start"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 5h2.5v14H6zM20 5v14l-10-7z"/></svg></button><button class="round" id="tabPlay" aria-label="Play or pause"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><span id="tabPos" class="muted"></span><span class="muted tabhint">Tap or drag the tab to move the line</span></div>
+        <div class="tabedit" id="tabEdit"><span class="tenote"><small>Note at the line</small><b id="tabNote">–</b></span><button class="btn ghost" id="tabDn" aria-label="Move this note down to the next note in the mode">▼ Lower</button><button class="btn ghost" id="tabUp" aria-label="Move this note up to the next note in the mode">▲ Higher</button><button class="btn ghost" id="tabUndo" disabled>Undo</button></div>
         <div class="srtab" id="srTab" aria-label="Tablature with a moving play line"></div>
       </details>
       <p class="hint" id="srKind" style="margin:10px 0 0"></p>
@@ -739,7 +740,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-1801';
+const APP_VERSION='2026.11.28-1809';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -3560,7 +3561,7 @@ function renderTab(){
       if((x.s==='O'||x.s==='L')&&i>0){const px=cx-W,yy=y0+yOf(x.pos.s)-8;h+=`<path d="M${px} ${yy}Q${px+W/2} ${yy-8} ${cx} ${yy}" fill="none" stroke="var(--mint)" stroke-width="1.8"/>`}
     }
     h+='</g>'}
-  h+=`<rect id="tabLine" x="${X0}" y="${SY[0]-8}" width="3" height="${SY[n-1]-SY[0]+16}" rx="1.5" fill="var(--coral)" opacity=".85"/></svg>`;
+  h+=`<rect id="tabSel" x="0" y="0" width="0" height="0" rx="4" fill="none" stroke="var(--acc)" stroke-width="2" opacity="0"/><rect id="tabLine" x="${X0}" y="${SY[0]-8}" width="3" height="${SY[n-1]-SY[0]+16}" rx="1.5" fill="var(--coral)" opacity=".85"/></svg>`;
   box.innerHTML=h;moveTabLine(SR.pos||0);
   const svg=$('tabSvg');let drag=false;
   const posAt=e=>{const r=svg.getBoundingClientRect(),sx=VW/r.width,x=(e.clientX-r.left)*sx,y=(e.clientY-r.top)*sx;
@@ -3572,8 +3573,39 @@ function renderTab(){
 function moveTabLine(p){
   const l=$('tabLine');if(!l)return;const L=SPB(SR.riff),E8=!!(METERS[SR.riff&&SR.riff.ts]||{}).eighth,b=Math.floor(p/L),{X0,W,RH,SY}=tabGeo();
   l.setAttribute('x',X0+(p-b*L)*W-1.5);l.setAttribute('y',b*RH+SY[0]-8);
-  const step=Math.floor(p)%L;$('tabPos').textContent=E8?`Bar ${b+1} · 8th ${Math.floor(step/2)+1}${step%2?' (16th after)':''}`:`Bar ${b+1} · beat ${Math.floor(step/4)+1}${step%4?' '+['','e','&','a'][step%4]:''}`;
+  tabSelShow();const step=Math.floor(p)%L;$('tabPos').textContent=E8?`Bar ${b+1} · 8th ${Math.floor(step/2)+1}${step%2?' (16th after)':''}`:`Bar ${b+1} · beat ${Math.floor(step/4)+1}${step%4?' '+['','e','&','a'][step%4]:''}`;
 }
+// ---- editing one note: the note (or chord) at the line moves to the next note of the mode, up or down ----
+let tabUndo=[];
+function tabSelIdx(){const r=SR.riff;if(!r)return -1;const L=SPB(r),p=Math.floor(SR.pos||0),b0=Math.floor(p/L)*L;for(let i=p;i>=Math.max(b0,p-8);i--){const x=r.steps[i];if(x&&x.s!=='-'&&x.m!=null&&!x.muted)return i}return -1}
+function tabSelShow(){const r=SR.riff,i=tabSelIdx(),el=$('tabSel'),lab=$('tabNote');if(!r||!lab)return;
+  if(i<0){lab.textContent='rest';if(el)el.setAttribute('opacity',0);$('tabUp').disabled=$('tabDn').disabled=true;return}
+  const x=r.steps[i],nm=namesFor(r.root,r.mode);lab.textContent=nm[x.m%12]+(x.m2!=null&&x.m2-x.m===7?'5':x.m2!=null&&x.m2-x.m===12?' octave':x.m2!=null?' + '+nm[x.m2%12]:'');$('tabUp').disabled=$('tabDn').disabled=false;
+  if(el){const L=SPB(r),b=Math.floor(i/L),{n,X0,W,RH,SY}=tabGeo(),ss=[x.pos,x.pos2,x.pos3].filter(Boolean).map(q=>q.s),y1=SY[n-1-Math.max(...ss)],y2=SY[n-1-Math.min(...ss)];
+    el.setAttribute('x',X0+(i-b*L)*W+1);el.setAttribute('width',W-2);el.setAttribute('y',b*RH+y1-9);el.setAttribute('height',y2-y1+18);el.setAttribute('opacity',1)}}
+function tabMove(dir){const r=SR.riff,i=tabSelIdx();if(i<0)return;const x=r.steps[i],G=geomOf(r.inst||crMode),TU=r.tune||TUNING[G];
+  const sc=scaleOf(r.mode).map(d=>(r.root+d)%12);let m=x.m+dir;while(!sc.includes(((m%12)+12)%12))m+=dir;const d=m-x.m;
+  const keepShape=[x.pos,x.pos2,x.pos3].filter(Boolean).every(q=>q.f+d>=0&&q.f+d<=20);
+  const before=JSON.stringify(r.steps);
+  if(keepShape){x.m+=d;if(x.m2!=null)x.m2+=d;if(x.m3!=null)x.m3+=d;for(const k of ['pos','pos2','pos3'])if(x[k])x[k]={s:x[k].s,f:x[k].f+d}}
+  else if(x.m2==null){const c=TU.map((o,s)=>({s,f:m-o})).filter(q=>q.f>=0&&q.f<=20).sort((a,b)=>Math.abs(a.f-x.pos.f)-Math.abs(b.f-x.pos.f))[0];if(!c){toast('No room to move that note '+(dir>0?'up':'down'));return}x.m=m;x.pos=c}
+  else{// a chord that can't slide further: same shape one string over
+    const ns=x.pos.s+(dir>0?1:-1);if(ns<0||ns>=TU.length-1){toast('That chord can’t go any '+(dir>0?'higher':'lower')+' here');return}
+    const sh=[x.pos,x.pos2,x.pos3].filter(Boolean).map(q=>({ds:q.s-x.pos.s,m:null})),f0=m-TU[ns];if(f0<0){toast('That chord can’t go any lower here');return}
+    const iv=[0,(x.m2??x.m)-x.m,(x.m3??x.m)-x.m],ps=[];for(let k=0;k<sh.length;k++){const s=ns+sh[k].ds;if(s>=TU.length){toast('That chord can’t go any higher here');return}ps.push({s,f:m+iv[k]-TU[s]})}
+    if(ps.some(q=>q.f<0||q.f>20)){toast('No room to move that chord');return}x.m=m;if(x.m2!=null)x.m2=m+iv[1];if(x.m3!=null)x.m3=m+iv[2];x.pos=ps[0];if(ps[1])x.pos2=ps[1];if(ps[2])x.pos3=ps[2]}
+  x.slide=0;
+  // hammer-ons and pull-offs only stay if they still go the right way on one string
+  const okPair=(a,b,up)=>a&&b&&a.pos&&b.pos&&a.pos.s===b.pos.s&&(up?b.pos.f>a.pos.f:b.pos.f<a.pos.f);
+  const prv=r.steps[i-1],nxt=r.steps[i+1];
+  if((x.s==='O'||x.s==='L')&&!okPair(prv,x,x.s==='O')){x.s='T';if(prv){delete prv.ham;delete prv.pull}}
+  if(x.ham&&nxt&&nxt.s==='O'&&!okPair(x,nxt,true)){delete x.ham;nxt.s='T'}
+  if(x.pull&&nxt&&nxt.s==='L'&&!okPair(x,nxt,false)){delete x.pull;nxt.s='T'}
+  tabUndo.push({id:r.id,steps:before});if(tabUndo.length>30)tabUndo.shift();$('tabUndo').disabled=false;
+  delete r.base;r.colorMode=null;r.v=(r.v||0)+1;saveS();renderSR();
+  ensureCtx();const t0=ctx.currentTime+.02,keepS=S.sounds[G];S.sounds[G]=SR.sound||keepS;try{playTone(G,t0,x.m,.7,.8);if(x.m2!=null)playTone(G,t0+.006,x.m2,.7,.7)}finally{S.sounds[G]=keepS}}
+$('tabUp').onclick=()=>tabMove(1);$('tabDn').onclick=()=>tabMove(-1);
+$('tabUndo').onclick=()=>{const u=tabUndo.pop();if(u&&SR.riff&&u.id===SR.riff.id){SR.riff.steps=JSON.parse(u.steps);SR.riff.v=(SR.riff.v||0)+1;saveS();renderSR()}$('tabUndo').disabled=!tabUndo.length};
 $('tabPlay').onclick=()=>{if(slBus&&slKind==='riff'){const p=SR.pos||0;slapStop();SR.pos=p;moveTabLine(p)}else slapPlay('riff',SR.pos||0)};
 $('tabStart').onclick=()=>{SR.pos=0;moveTabLine(0);if(slKind==='riff')slapPlay('riff',0)};
 $('srTabBox').ontoggle=()=>{SR.tabOpen=$('srTabBox').open;saveS()};
