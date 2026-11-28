@@ -736,7 +736,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-1428';
+const APP_VERSION='2026.11.28-1436';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -3127,7 +3127,8 @@ $('yardBox').ontoggle=()=>{SR.yardOpen=$('yardBox').open;saveS()};
 // picking the Slap sound on a bass line means slap technique: switch to the mixed slap player and convert the line
 chg('srSound',v=>{if(crMode==='bass'&&/^slap_of_/.test(SR.style)&&v!=='slap'){onStyle(SR.style.slice(8));SR.sound=v;fetchSamples('bass',v);saveS();renderSRControls();soundReady('bass',v).then(slSoftRestart);return}
   if(crMode==='bass'&&v==='slap'){onStyle(BASS_STYLES[SR.style]&&SR.style!=='mix'?'slap_of_'+SR.style:'slap_mix');return}SR.sound=v;fetchSamples(geomOf(crMode),v);saveS();soundReady(geomOf(crMode),v).then(slSoftRestart)});
-const srNew=()=>{SR.riff=genSlapRiff();SR.barOn=null;SR.pos=0;saveS();renderSR();renderSRSaved();slSoftRestart()};
+// New riff: the new riff starts straight away from its first bar
+const srNew=()=>{SR.riff=genSlapRiff();SR.barOn=null;SR.pos=0;saveS();renderSR();renderSRSaved();clearTimeout(slSoftT);if(slBus&&slKind==='riff')slRestart()};
 // key / mode / bars change the riff you have rather than writing a new one
 function srKeyChange(v){SR.key=v;const r=SR.riff;if(r&&v!=='random'){srTranspose(r,+v);saveS();renderSR();slSoftRestart()}else saveS()}
 function srModeChange(v){SR.mode=v;const r=SR.riff;if(r&&v!=='random'){if(!r.base)r.base={steps:JSON.parse(JSON.stringify(r.steps)),mode:r.mode,bandMode:!!r.bandMode};
