@@ -734,7 +734,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-0332';
+const APP_VERSION='2026.11.28-0945';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -1280,11 +1280,11 @@ function renderPlayBtn(){const on=!!playSched||loopMode>0,b=$('playBtn');b.query
 const ksCache=new Map();
 const SOUNDS={
   bass:[{id:'finger',name:'Fingers',d:'Real, clear',real:1},{id:'fingerpunch',name:'Fingers (punchy)',d:'Real, snappy',real:1},{id:'fingerdeep',name:'Fingers (deep)',d:'Real, dark',real:1},{id:'pick',name:'Pick',d:'Real bass',real:1},{id:'slap',name:'Slap',d:'Real bass',real:1},{id:'fretless',name:'Fretless',d:'Real bass',real:1},{id:'upright',name:'Upright',d:'Real acoustic',real:1},{id:'pluck',name:'Plucked',d:'Synth string'},{id:'muted',name:'Palm mute',d:'Synth, thumpy'},{id:'synth',name:'Retro',d:'Synth buzz'}],
-  guitar:[{id:'clean',name:'Clean',d:'Real electric',real:1},{id:'steel',name:'Acoustic',d:'Real acoustic',real:1},{id:'nylon',name:'Nylon',d:'Real classical',real:1},{id:'muted',name:'Muted',d:'Real palm mute',real:1},{id:'heavy',name:'Amp: heavy',d:'Real guitar, heavy amp',real:1},{id:'crunch',name:'Amp: crunch',d:'Real guitar, crunchy amp',real:1},{id:'metal',name:'Amp: metal',d:'Real guitar, tight high-gain',real:1},{id:'drive',name:'Overdrive (GM)',d:'Recorded overdrive',real:1},{id:'pluck',name:'Plucked',d:'Synth string'},{id:'synth',name:'Retro',d:'Synth buzz'}],
+  guitar:[{id:'clean',name:'Clean',d:'Real electric',real:1},{id:'steel',name:'Acoustic',d:'Real acoustic',real:1},{id:'nylon',name:'Nylon',d:'Real classical',real:1},{id:'muted',name:'Muted',d:'Real palm mute',real:1},{id:'heavy',name:'Amp: heavy',d:'Real guitar, heavy amp',real:1},{id:'crunch',name:'Amp: crunch',d:'Real guitar, crunchy amp',real:1},{id:'metal',name:'Amp: metal',d:'Real guitar, tight high-gain',real:1},{id:'hgain',name:'Amp: high gain',d:'Real guitar, modern metal gain',real:1},{id:'drive',name:'Overdrive (GM)',d:'Recorded overdrive',real:1},{id:'pluck',name:'Plucked',d:'Synth string'},{id:'synth',name:'Retro',d:'Synth buzz'}],
   voice:[{id:'choir',name:'Choir "aah"',d:'Real voices',real:1},{id:'oohs',name:'Choir "ooh"',d:'Real voices',real:1},{id:'ah',name:'Solo "ah"',d:'Synth voice'},{id:'oo',name:'Solo "oo"',d:'Synth voice'},{id:'hum',name:'Hum',d:'Synth, mellow'}]};
 // Real recordings (Musyng Kite soundfont, CC BY-SA 3.0), one file per note, loaded when a sound is chosen
 const SAMPLED={'bass:finger':'fluid_electric_bass_finger','bass:fingerpunch':'fatboy_electric_bass_finger','bass:fingerdeep':'electric_bass_finger','bass:pick':'electric_bass_pick','bass:slap':'slap_bass_1','bass:fretless':'fretless_bass','bass:upright':'acoustic_bass',
-  'guitar:clean':'electric_guitar_clean','guitar:steel':'acoustic_guitar_steel','guitar:nylon':'acoustic_guitar_nylon','guitar:muted':'electric_guitar_muted','guitar:drive':'overdriven_guitar','guitar:heavy':'electric_guitar_clean','guitar:crunch':'electric_guitar_clean','guitar:metal':'electric_guitar_clean',
+  'guitar:clean':'electric_guitar_clean','guitar:steel':'acoustic_guitar_steel','guitar:nylon':'acoustic_guitar_nylon','guitar:muted':'electric_guitar_muted','guitar:drive':'overdriven_guitar','guitar:heavy':'electric_guitar_clean','guitar:crunch':'electric_guitar_clean','guitar:metal':'electric_guitar_clean','guitar:hgain':'electric_guitar_clean',
   'voice:choir':'choir_aahs','voice:oohs':'voice_oohs'};
 const SRANGE={bass:[28,69],guitar:[40,88],voice:[36,84]};
 const FLATN=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
@@ -1368,7 +1368,7 @@ function singer(t,midi,len,kind){
 }
 // Guitar amp: the clean guitar recording through a real-time distortion and speaker-cabinet filter. Both notes of a
 // power chord go through the same distortion, like a real amp, which gives the thick, growling sound.
-const AMPS={heavy:{pre:3,k:14,mid:-4,out:.14},metal:{pre:3,k:12,mid:-6,out:.14},crunch:{pre:2,k:5,mid:0,out:.13}},ampCache=new WeakMap();
+const AMPS={heavy:{pre:3,k:14,mid:-4,out:.14},hgain:{pre:3.6,k:22,mid:-9,out:.12},metal:{pre:3,k:12,mid:-6,out:.14},crunch:{pre:2,k:5,mid:0,out:.13}},ampCache=new WeakMap();
 function ampCurve(k){const n=2048,c=new Float32Array(n),d=Math.tanh(k);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(k*x)/d}return c}
 function getAmp(dest,type){
   let m=ampCache.get(dest);if(!m){m={};ampCache.set(dest,m)}if(m[type])return m[type];const A=AMPS[type];
@@ -3298,8 +3298,12 @@ const BT_STYLES={
     pats:['D---D-U--U-UD-U-','D-D-D-U-D-D-D-U-','D--UD-U-D--UD-U-']},
   grunge:{name:'Grunge',tempo:104,beat:'rock:7',gtr:'heavy',bass:'eighths',bassSnd:'pick',pad:false,chord:'power',voice:'power',modes:{5:3,2:1,1:1},
     pats:['D-D-D-DMD-D-D-DM','D--MD-M-D--MD-M-','D-------D-M-D---']},
-  metal:{name:'Metal',tempo:120,beat:'metal:1',gtr:'metal',bass:'pedal16',bassSnd:'pick',pad:false,chord:'power',voice:'power',modes:{2:3,5:3},
-    pats:['M-MMM-MMM-MMD---','MMMMD---MMMMD---','D---MMMMD-MMD---']},
+  metal:{name:'Metal',tempo:120,beat:'metal:1',gtr:'hgain',bass:'riff',bassSnd:'pick',pad:false,chord:'power',voice:'power',modes:{2:3,5:2,6:.5},
+    // progressions as semitones above the key: flat 2, flat 3, flat 5 (tritone), flat 6, flat 7 moves
+    semis:[[0,1],[0,1,0,3],[0,8,10,0],[0,3,5,6],[0,5,6,5],[0,1,3,1],[0,6,5,3],[0,8,6,5],[0,10,8,7],[0,3,1,0]],
+    pairs:[{pat:'H-PPP-PPH-PPP-PP',beat:'metal:2'},{pat:'H-PPH-PPP-PPH---',beat:'metal:2'},{pat:'HPPPPPPPH-PPPPPP',beat:'metal:0'},
+      {pat:'H---PPPPH---PPPP',beat:'metal:1'},{pat:'H-P-P-P-H-P-P-H-',beat:'metal:1'},{pat:'H--PP--PH--PP-H-',beat:'metal:5'},{pat:'PPPPH---PPPPH-H-',beat:'metal:0'}],
+    pats:['H-PPP-PPH-PPP-PP']},
   jazz:{name:'Jazz swing',tempo:132,beat:'walking:0',swing:true,gtr:'clean',bass:'walking',bassSnd:'upright',pad:false,chord:'7th',voice:'shell',modes:{0:3,1:2,5:1},
     pats:['C---C---C---C---','C---C--CC---C---','C--C--C-C---C---']},
   reggae:{name:'Reggae',tempo:76,beat:'pop:5',gtr:'clean',bass:'reggae',bassSnd:'finger',pad:true,chord:'triad',voice:'skank',modes:{0:2,5:2,1:2},
@@ -3316,7 +3320,7 @@ const BT_PROGS=[
   {d:[0,6,5,6],m:[5]},{d:[0,5,2,6],m:[5]},{d:[0,3,4,4],m:[5]},{d:[0,5,6,0],m:[5]},{d:[0,3,6,2],m:[5]},{d:[1,4,0,0],m:[5]},
   {d:[0,1,0,6],m:[6]},{d:[0,5,1,0],m:[6]}];
 const BT_BLUES={id:'blues12',name:'12-bar blues',d:[0,0,0,0,3,3,0,0,4,3,0,4]};
-const ROMAN=['I','♭II','II','♭III','III','IV','♯IV','V','♭VI','VI','♭VII','VII'];
+const ROMAN=['I','♭II','II','♭III','III','IV','♭V','V','♭VI','VI','♭VII','VII'];
 const BTD={style:'rock',key:4,mode:'auto',prog:'auto',bpc:1,tempo:112,beat:'auto',
   on:{drums:true,gtr:true,pad:false,bass:true},vol:{drums:.8,gtr:.7,pad:.5,bass:.85},bassType:'auto',gtrSnd:'auto',track:null};
 S.bt=Object.assign({},BTD,S.bt||{});S.bt.on=Object.assign({},BTD.on,S.bt.on);S.bt.vol=Object.assign({},BTD.vol,S.bt.vol);
@@ -3330,13 +3334,16 @@ function btChord(root,mode,deg,kind){
   const minor=third===3,semi=(sc[deg%7])%12;
   let rn=ROMAN[semi];if(minor&&kind!=='dom7'&&kind!=='power')rn=rn.toLowerCase();if(q==='°'||q==='m7♭5'||q==='°7')rn+=q==='m7♭5'?'ø':'°';
   return {r,iv,q,rn,third:kind==='dom7'?4:third,fifth,deg}}
+function btChordSemi(root,s){return {r:(root+s)%12,iv:[0,7],q:'5',rn:ROMAN[s],third:3,fifth:7,deg:-1}}
+const btChordsFor=(root,mode,P,kind)=>P.semi?P.d.map(s=>btChordSemi(root,s)):P.d.map(d=>btChord(root,mode,d,kind));
 function btModeFor(st){const M=BT_STYLES[st].modes;return BT.mode==='auto'?+slPick(Object.keys(M),Object.values(M)):+BT.mode}
 // power-chord styles skip chords whose 5th isn't in the scale (e.g. ii in Aeolian), so the riffs never clash
-function btProgList(mode,st){if(BT_STYLES[st].blues)return [BT_BLUES];const sc=scaleOf(mode),p5=d=>((sc[(d+4)%7]+12*Math.floor((d+4)/7))-sc[d])===7;
+function btProgList(mode,st){if(BT_STYLES[st].blues)return [BT_BLUES];
+  if(BT_STYLES[st].semis){const sc=scaleOf(mode);return BT_STYLES[st].semis.filter(p=>p.every(s=>s===6||sc.includes(s))).map(p=>({id:'s'+p.join('-'),d:p,semi:true}))}const sc=scaleOf(mode),p5=d=>((sc[(d+4)%7]+12*Math.floor((d+4)/7))-sc[d])===7;
   let L=BT_PROGS.filter(p=>p.m.includes(mode));if(BT_STYLES[st].chord==='power'){const L2=L.filter(p=>p.d.every(p5));L=L2.length?L2:[{d:[0,5,6,0].filter(p5).length===4?[0,5,6,0]:[0,0]}]}
   return L.map(p=>({id:p.d.join('-'),d:p.d}))}
 // ---- one bar of suggested bass for a chord (16 sixteenths), heading for the next chord's root
-function btBassBar(type,ch,next,root,mode,swing){
+function btBassBar(type,ch,next,root,mode,swing,pat){
   const sc=scaleOf(mode).map(x=>(root+x)%12),lowR=m=>{let x=28+((m-28)%12+12)%12;if(x>40)x-=12;return x};
   const R=lowR(ch.r),N=next?lowR(next.r):R,F=R+ch.fifth,T3=R+ch.third,O=R+12;
   const app=()=>{const up=N-1,dn=N+1;return Math.random()<.5&&up>=28?up:dn}; // chromatic approach into the next root
@@ -3352,7 +3359,9 @@ function btBassBar(type,ch,next,root,mode,swing){
     boogie:()=>{const L=[0,4,7,9,10,9,7,4];L.forEach((d,k)=>put(k*2,R+d,.8))},
     funk:()=>{const Ls=[[0,R],[3,O],[6,R],[7,0],[10,R+10],[11,O],[14,R]];put(0,R,.6);put(2,0,.3,1);put(3,O,.4);put(6,F,.4);put(7,0,.2,1);put(8,R,.4);put(10,R+10,.4);put(11,O,.4);put(13,0,.2,1);put(14,app(),.5)},
     reggae:()=>{put(2,R,1.4);put(6,R,.6);put(8,F,1);put(11,T3,.6);put(14,R,1)},
-    bossa:()=>{put(0,R,1.4);put(6,F,1.8);put(8,F>R+12?F-12:F,1.4);put(14,app(),1.6)}};
+    bossa:()=>{put(0,R,1.4);put(6,F,1.8);put(8,F>R+12?F-12:F,1.4);put(14,app(),1.6)},
+    // locked to the guitar riff: pedal on the key's root, the chord's root on the hits
+    riff:()=>{const K=lowR(root);for(let i=0;i<16;i++){const c=(pat||'')[i];if(c==='P')put(i,K,.45);else if(c==='H'){let n=1;while(i+n<16&&pat[i+n]==='-')n++;put(i,R,n*.95)}}}};
   (P[type]||P.roots)();
   return st}
 function btBassPos(steps,root){const {lo}=srBox(root);return steps.map(x=>{if(x.s==='-'||x.muted&&!x.m)return x;let m=x.m;if(x.muted&&!m)return x;
@@ -3361,13 +3370,13 @@ function btBassPos(steps,root){const {lo}=srBox(root);return steps.map(x=>{if(x.
 function btNew(){
   const st=BT.style,STY=BT_STYLES[st],root=+BT.key,mode=STY.blues?4:btModeFor(st);
   const L=btProgList(mode,st);let P=BT.prog!=='auto'&&L.find(p=>p.id===BT.prog)||L[rnd(L.length)]||{id:'0',d:[0]};
-  const kind=STY.chord,chords=P.d.map(d=>btChord(root,mode,d,kind));
-  const bassType=BT.bassType==='auto'?STY.bass:BT.bassType,pat=STY.pats[rnd(STY.pats.length)];
-  const bars=[];chords.forEach((c,i)=>{for(let k=0;k<BT.bpc;k++){const last=k===BT.bpc-1;bars.push({ci:i,ch:c,bass:btBassPos(btBassBar(bassType,c,last?chords[(i+1)%chords.length]:c,root,mode,STY.swing),root)})}});
-  BT.track={root,mode,prog:P.id,style:st,pat,bars,chords,bassType};saveS();btRender()}
+  const kind=STY.chord,chords=btChordsFor(root,mode,P,kind);
+  const bassType=BT.bassType==='auto'?STY.bass:BT.bassType,pair=STY.pairs?STY.pairs[rnd(STY.pairs.length)]:null,pat=pair?pair.pat:STY.pats[rnd(STY.pats.length)];
+  const bars=[];chords.forEach((c,i)=>{for(let k=0;k<BT.bpc;k++){const last=k===BT.bpc-1;bars.push({ci:i,ch:c,bass:btBassPos(btBassBar(bassType,c,last?chords[(i+1)%chords.length]:c,root,mode,STY.swing,pat),root)})}});
+  BT.track={root,mode,prog:P.id,style:st,pat,beat:pair?pair.beat:null,bars,chords,bassType};btBar=-1;saveS();btRender()}
 // ---- playback
 let btGen=0,btBus=null,btTimer=null,btRaf=0,btSched=[],btBar=-1,btBuses={};
-const btName=(c,root,mode)=>namesFor(root,mode)[c.r]+c.q;
+const btName=(c,root,mode)=>(c.rn==='♭V'&&c.deg<0?FLAT:namesFor(root,mode))[c.r]+c.q;
 function btVoicing(ch,voice,step){
   let R=40+((ch.r-40)%12+12)%12;if(R>47)R-=0;const t=ch.third,f=ch.fifth,s7=ch.iv[3];
   switch(voice){
@@ -3382,11 +3391,13 @@ function btPlayBar(bar,t0,e16,first){
   const STY=BT_STYLES[BT.track.style],sw=STY.swing?.67*e16:0,tt=i=>t0+i*e16+(i%4===2?sw:0);
   const keepO=OUTBUS,keepS={...S.sounds};
   try{
-    if(BT.on.drums){OUTBUS=btBuses.drums;const [bs,bi]=(BT.beat==='auto'?STY.beat:BT.beat).split(':');playDrums(t0,16,bs,e16,first,(BEATS[bs]||BEATS.rock)[+bi]||BEATS[bs][0])}
+    if(BT.on.drums){OUTBUS=btBuses.drums;const [bs,bi]=(BT.beat==='auto'?BT.track.beat||STY.beat:BT.beat).split(':');playDrums(t0,16,bs,e16,first,(BEATS[bs]||BEATS.rock)[+bi]||BEATS[bs][0])}
     if(BT.on.gtr){OUTBUS=btBuses.gtr;S.sounds.guitar=BT.gtrSnd==='auto'?STY.gtr:BT.gtrSnd;const pat=BT.track.pat;
       for(let i=0;i<16;i++){const c=pat[i];if(c==='-')continue;const v=btVoicing(bar.ch,STY.voice,i),t=tt(i)+(Math.random()-.5)*.006;
         let n=1;while(i+n<16&&pat[i+n]==='-')n++;const ring=Math.min(n,c==='S'||c==='C'?1.6:8)*e16*.95;
         if(c==='M'){const low=v.slice(0,2);low.forEach((m,k)=>{if(!chug(t+k*.003,m,.75))ghostNote('guitar',t,m)});continue}
+        if(c==='P'){const K=40+((BT.track.root-40)%12+12)%12;[K,K+7].forEach((m,k)=>{if(!chug(t+k*.003,m,i%4===0?.95:.78))ghostNote('guitar',t,m)});continue}
+        if(c==='H'){v.forEach((m,k)=>playTone('guitar',t+k*.006,m,ring,.98));continue}
         const up=c==='U',vel=up?.62:c==='S'?.8:c==='C'?.7:.9,notes=up?v.slice().reverse().slice(0,3):v;
         notes.forEach((m,k)=>playTone('guitar',t+k*(c==='S'||c==='C'?.004:.011),m,ring,vel*(1-k*.04)))}}
     if(BT.on.pad&&first!==null){OUTBUS=btBuses.pad;S.sounds.voice='oohs';const R=48+((bar.ch.r-48)%12+12)%12;[R,R+bar.ch.third,R+bar.ch.fifth].forEach((m,k)=>playTone('voice',t0+k*.02,m,16*e16*.98,.45))}
@@ -3398,7 +3409,7 @@ async function btStart(){
   const g=++btGen,STY=BT_STYLES[BT.track.style];btBus=newBus();btBuses={};
   for(const k of ['drums','gtr','pad','bass']){const x=ctx.createGain();x.gain.value=BT.vol[k]*(k==='drums'?1.6:1);x.connect(btBus);btBuses[k]=x}
   btRenderPlay();
-  const gs=BT.gtrSnd==='auto'?STY.gtr:BT.gtrSnd,[bs]=(BT.beat==='auto'?STY.beat:BT.beat).split(':');
+  const gs=BT.gtrSnd==='auto'?STY.gtr:BT.gtrSnd,[bs]=(BT.beat==='auto'?BT.track.beat||STY.beat:BT.beat).split(':');
   await Promise.all([soundReady('guitar',gs),soundReady('guitar','muted'),soundReady('bass',STY.bassSnd),BT.on.pad?soundReady('voice','oohs'):0,kitReady(bs)]);
   if(g!==btGen)return;
   const e16=()=>60/BT.tempo/4;let t0=ctx.currentTime+.15,bi=0,first=true;
@@ -3417,7 +3428,7 @@ function btStop(){btGen++;clearTimeout(btTimer);cancelAnimationFrame(btRaf);btSc
 function btRestart(){if(btBus){btStop();btStart()}}
 function btRenderPlay(){const b=$('btPlay');b.querySelector('span').textContent=btBus?'Stop':'Play';b.classList.toggle('stopping',!!btBus)}
 // ---- screen
-function btHighlight(){const T=BT.track;if(!T)return;const b=T.bars[Math.max(0,btBar)],nm=namesFor(T.root,T.mode);
+function btHighlight(){const T=BT.track;if(!T||!T.bars.length)return;if(btBar>=T.bars.length)btBar=-1;const b=T.bars[Math.max(0,btBar)],nm=namesFor(T.root,T.mode);
   document.querySelectorAll('#btChart .btc').forEach((el,i)=>el.classList.toggle('on',btBar>=0&&+el.dataset.ci===b.ci));
   $('btNowChord').textContent=btName(b.ch,T.root,T.mode);$('btNowTones').textContent=b.ch.iv.map(i=>nm[(b.ch.r+i)%12]).join(' · ');
   document.querySelectorAll('#btTab [data-bar]').forEach(el=>el.setAttribute('opacity',btBar<0||+el.dataset.bar===btBar?1:.35))}
@@ -3436,19 +3447,19 @@ function btRender(){
     for(let q=0;q<4;q++)h+=`<text x="${X0+q*4*W+W/2}" y="${y0+SY[3]+14}" text-anchor="middle" font-size="10" fill="var(--muted)">${q+1}</text>`;
     h+='</g>'});
   $('btTab').innerHTML=h+'</svg>';
-  $('btBassHint').textContent={roots:'Roots on every beat.',root8:'Driving 8th-note roots, with a pickup into the next chord.',eighths:'8th-note roots with the 5th and a chromatic approach into the next chord.',root5:'Root and 5th, with a lead-in to the next chord.',octaves:'Root and octave, disco style.',pedal16:'Palm-muted 16th roots, accents on the beat.',walking:'Walking quarter notes: root, chord tone, scale tone, then a half step into the next root.',boogie:'Boogie line: 1, 3, 5, 6, ♭7, 6, 5, 3.',funk:'Funk: root and octave with dead notes on the 16ths.',reggae:'Reggae: skips the one, root and 5th around the chord.',bossa:'Bossa nova: root on 1, 5th anticipating 3.'}[T.bassType]||'';
+  $('btBassHint').textContent={roots:'Roots on every beat.',root8:'Driving 8th-note roots, with a pickup into the next chord.',eighths:'8th-note roots with the 5th and a chromatic approach into the next chord.',root5:'Root and 5th, with a lead-in to the next chord.',octaves:'Root and octave, disco style.',pedal16:'Palm-muted 16th roots, accents on the beat.',riff:'Locked to the guitar: palm-muted pedal on the key\'s root, chord roots on the hits.',walking:'Walking quarter notes: root, chord tone, scale tone, then a half step into the next root.',boogie:'Boogie line: 1, 3, 5, 6, ♭7, 6, 5, 3.',funk:'Funk: root and octave with dead notes on the 16ths.',reggae:'Reggae: skips the one, root and 5th around the chord.',bossa:'Bossa nova: root on 1, 5th anticipating 3.'}[T.bassType]||'';
   btHighlight();btRenderControls()}
 function btRenderControls(){
   const STY=BT_STYLES[BT.style],T=BT.track;
   $('btStyle').innerHTML=Object.entries(BT_STYLES).map(([k,s])=>opt(k,s.name)).join('');$('btStyle').value=BT.style;
   const nm=SHARP;$('btKeySel').innerHTML=nm.map((n,i)=>opt(i,(FLAT[i]!==n?n+'/'+FLAT[i]:n))).join('');$('btKeySel').value=String(BT.key);
   $('btModeSel').innerHTML=opt('auto','Style recommended')+MODES.map((m,i)=>opt(i,m.name+(m.label?` (${m.label})`:''))).join('');$('btModeSel').value=STY.blues?'auto':String(BT.mode);$('btModeSel').disabled=!!STY.blues;
-  if(T){const L=btProgList(T.mode,BT.style);$('btProg').innerHTML=(STY.blues?'':opt('auto','Random for this mode'))+L.map(p=>{const cs=(p.d).map(d=>btChord(T.root,T.mode,d,STY.chord));return opt(p.id,(p.name?p.name+': ':'')+cs.map(c=>c.rn).join(' – ')+'   ('+cs.map(c=>btName(c,T.root,T.mode)).join(' ')+')')}).join('');$('btProg').value=STY.blues?'blues12':(BT.prog!=='auto'&&L.some(p=>p.id===BT.prog)?BT.prog:'auto')}
+  if(T){const L=btProgList(T.mode,BT.style);$('btProg').innerHTML=(STY.blues?'':opt('auto','Random for this mode'))+L.map(p=>{const cs=btChordsFor(T.root,T.mode,p,STY.chord);return opt(p.id,(p.name?p.name+': ':'')+cs.map(c=>c.rn).join(' – ')+'   ('+cs.map(c=>btName(c,T.root,T.mode)).join(' ')+')')}).join('');$('btProg').value=STY.blues?'blues12':(BT.prog!=='auto'&&L.some(p=>p.id===BT.prog)?BT.prog:'auto')}
   $('btBpc').value=String(BT.bpc);
   const bl=['rock','funk','pop','metal','walking'];$('btBeat').innerHTML=opt('auto','Style default')+bl.map(st=>`<optgroup label="${st==='walking'?'Swing, shuffle and Latin':st[0].toUpperCase()+st.slice(1)}">${BEATS[st].map((B,i)=>opt(st+':'+i,B.name)).join('')}</optgroup>`).join('');$('btBeat').value=BT.beat;
   $('btTempo').value=BT.tempo;$('btTempoVal').textContent=BT.tempo;
-  const BTYPES={auto:'Style default',roots:'Roots',root8:'Root 8ths',eighths:'Rock 8ths',root5:'Root and 5th',octaves:'Octaves',pedal16:'Palm-muted 16ths',walking:'Walking',boogie:'Boogie',funk:'Funk with dead notes',reggae:'Reggae',bossa:'Bossa nova'};
-  const GS={auto:'Style default',clean:'Clean',crunch:'Amp: crunch',heavy:'Amp: heavy',metal:'Amp: metal',steel:'Acoustic',nylon:'Nylon'};
+  const BTYPES={auto:'Style default',riff:'Metal: locked to the riff',roots:'Roots',root8:'Root 8ths',eighths:'Rock 8ths',root5:'Root and 5th',octaves:'Octaves',pedal16:'Palm-muted 16ths',walking:'Walking',boogie:'Boogie',funk:'Funk with dead notes',reggae:'Reggae',bossa:'Bossa nova'};
+  const GS={auto:'Style default',clean:'Clean',crunch:'Amp: crunch',heavy:'Amp: heavy',metal:'Amp: metal',hgain:'Amp: high gain',steel:'Acoustic',nylon:'Nylon'};
   const row=(k,name,extra)=>`<div class="btrow${BT.on[k]?'':' off'}"><div class="bth"><button class="btsw" data-on="${k}" aria-pressed="${!!BT.on[k]}" aria-label="${name} on or off"></button><b>${name}</b></div><input type="range" min="0" max="100" value="${Math.round(BT.vol[k]*100)}" data-vol="${k}" aria-label="${name} volume">${extra||''}</div>`;
   $('btInst').innerHTML=row('drums','Drums')+row('gtr','Guitar',`<select data-sel="gtrSnd" aria-label="Guitar sound">${Object.entries(GS).map(([k,v])=>opt(k,v)).join('')}</select>`)+row('pad','Pad (choir)')+row('bass','Suggested bass line',`<select data-sel="bassType" aria-label="Bass line type">${Object.entries(BTYPES).map(([k,v])=>opt(k,v)).join('')}</select>`);
   $('btInst').querySelector('[data-sel=gtrSnd]').value=BT.gtrSnd;$('btInst').querySelector('[data-sel=bassType]').value=BT.bassType}
