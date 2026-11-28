@@ -644,7 +644,7 @@ input[type=range]{accent-color:var(--acc)}
         <label class="fld"><span>Key</span><select id="srKeySel"></select></label>
         <label class="fld"><span>Mode</span><select id="srModeSel"></select></label>
         <label class="fld full"><span>Time signature</span><select id="srTs"><option value="4/4">4/4 (normal)</option><option value="3/4">3/4</option><option value="6/8">6/8</option><option value="5/4">5/4</option><option value="7/8">7/8</option><option value="7/4">7/4</option></select></label>
-        <label class="fld full"><span>Length</span><select id="srBars"><option value="1">1 bar</option><option value="2">2 bars: call &amp; response</option><option value="4">4 bars: call, response ×2</option><option value="8">8 bars: two phrases with a new call in the middle</option></select></label>
+        <label class="fld full"><span>Length</span><select id="srBars"><option value="1">1 bar</option><option value="2">2 bars: call &amp; response</option><option value="4">4 bars: call, response ×2</option><option value="8">8 bars: two phrases with a new call in the middle</option><option value="L2" class="longopt">2 bars: long riff, one phrase (no call &amp; response)</option><option value="L4" class="longopt">4 bars: long riff, one phrase</option></select></label>
         <label class="fld"><span>Space</span><select id="srSpace"><option value="0">Busy: fill the gaps</option><option value="1">Natural for the player</option><option value="2">More space</option><option value="3">Lots of space</option></select></label>
         <label class="fld"><span>Dead notes</span><select id="srGhosts"><option value="0">Few</option><option value="1">Some</option><option value="2">Lots</option></select></label>
         <label class="fld"><span>Backing</span><select id="srBack"><option value="drums">Drums</option><option value="click">Click only</option><option value="none">Nothing</option></select></label>
@@ -739,7 +739,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-1617';
+const APP_VERSION='2026.11.28-1630';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2074,7 +2074,7 @@ const SPB=r=>(r&&r.spb)||16;
 function meterMaps(ts){const M=METERS[ts]||METERS['4/4'];if(M.beats)return M.beats.map(bs=>bs.flatMap(b=>[b*4,b*4+1,b*4+2,b*4+3]));
   if(M.drops)return M.drops.map(d=>Array.from({length:16},(_,i)=>i).filter(i=>!d.includes(i)));return [Array.from({length:16},(_,i)=>i)]}
 // re-cut a 4/4 riff: copies of the source steps; hammer-ons/pull-offs whose first note was cut become plain notes
-function meterize(r,ts,mi){if(!ts||ts==='4/4'||!METERS[ts])return r;const maps=meterMaps(ts);if(mi==null||!maps[mi])mi=rnd(maps.length);const map=maps[mi],L=map.length;
+function meterize(r,ts,mi){if(!ts||ts==='4/4'||!METERS[ts]||r.long)return r;const maps=meterMaps(ts);if(mi==null||!maps[mi])mi=rnd(maps.length);const map=maps[mi],L=map.length;
   const src=r.steps,nb=Math.max(1,Math.round(src.length/16)),out=[];
   for(let b=0;b<nb;b++)map.forEach(j=>{const x=JSON.parse(JSON.stringify(src[b*16+j]||{s:'-'}));x.src=b*16+j;out.push(x)});
   out.forEach((x,k)=>{const p=out[(k-1+out.length)%out.length],n=out[(k+1)%out.length];
@@ -2746,11 +2746,48 @@ function genBand(st,ST,root,mode,nb,fixed){
       barOf=(b,fresh)=>sec(b)?b2(b,fresh):b1(b,fresh)}}
   // one bar at a time, each with its own random stream so a regenerated bar leaves the others exactly as they were
   const SP=SR.space??1,bars=[];
-  for(let b=0;b<nb;b++){const fresh=b===regen;R=fresh?Math.random:mkRng(seed*7+b*131+17);
+  const LONG=fixed&&fixed.long!=null?!!fixed.long:!!SR.long,TS=LONG?(fixed&&fixed.ts||SR.ts||'4/4'):'4/4',BL=LONG?(METERS[TS]||METERS['4/4']).L:16;
+  let longKind='';
+  const spaceMap=(bar,i0)=>bar.map((x,i)=>{if(SP===0&&!x)return i%2&&R()<.5?null:{k:'X'};if(SP>=2&&x&&i+i0!==0&&x.k!=='C'&&R()<(SP===3?.5:.25))return null;if(SP===3&&x&&x.k==='C'&&i%4&&R()<.3)return null;return x});
+  if(LONG){
+    // Long riff: one phrase that runs through every bar and then loops, like Outshined or Spoonman, instead of
+    // call and response. Each bar is cut into the meter's groups (7/4 as 4+3 or 3+4, 5/4 as 3+2...), and the groups
+    // carry the phrase: the hook, the hook moved or varied, a contrasting idea (chords, a run, stabs, a pedal),
+    // the hook again in a new place, and a turnaround that pulls back to the top.
+    const GR={'4/4':[[8,8]],'3/4':[[12]],'6/8':[[6,6]],'5/4':[[12,8],[8,12]],'7/8':[[8,6],[4,4,6]],'7/4':[[16,12],[12,16],[8,8,12]]};
+    R=mkRng(seed*7+17);const grp=pick(GR[TS]||GR['4/4']),segs=[];for(let b=0;b<nb;b++)grp.forEach(n=>segs.push({b,n}));
+    const N=segs.length,roleSets={2:['A','T'],3:['A','B','T'],4:['A','A2','B','T'],5:['A','A2','B','C','T'],6:['A','A2','B','A3','C','T'],8:['A','A2','B','B2','A3','C','A2','T'],9:['A','A2','B','A3','B2','C','A','C2','T'],12:['A','A2','B','A3','B2','C','A','A2','D','C2','A3','T']};
+    const roles=roleSets[N]||Array.from({length:N},(_,i)=>i===0?'A':i===N-1?'T':['A2','B','A3','C','B2'][i%5]);
+    const H=mkHook(0),Hc=C.chords?withCfg(C.chords,()=>mkHook(0)):null,mv=pick(C.moves||[5,3,7,-2]),mv2=pick((C.moves||[5,3,7,-2]).filter(x=>x!==mv).concat([mv]));
+    const pedalCell=n=>{const p=parse(pick(C.pedals||['XNXNXNXN','X.XNX.XN','XXNXXNXN']),{fig:pick(C.figs)});return Array.from({length:n},(_,i)=>p[i%p.length])};
+    const fit=(a,n,tail)=>{a=a.slice(0,n);while(a.length<n){const add=tail?tail(n-a.length):[null];a=a.concat(add.slice(0,n-a.length))}return a};
+    const contrast=()=>{const o=[];if(Hc)o.push(['chords',3]);if(C.stabs)o.push(['stabs',2]);if(C.runs)o.push(['run',1.2]);o.push(['pedal',1]);if(C.groups)o.push(['group',.8]);if(C.stomps)o.push(['stomp',1]);return W(Object.fromEntries(o))};
+    const cKind=contrast(),cKind2=contrast();
+    const mat=(kind,n)=>{switch(kind){
+      case 'chords':return fit(Hc,n,k=>pedalCell(k));
+      case 'stabs':return fit(parse(pick(C.stabs)),n,k=>parse(pick(C.stabs)));
+      case 'run':return fit(parse(pick(C.runs)),n,k=>pedalCell(k));
+      case 'stomp':return fit(parse(pick(C.stomps)),n);
+      case 'group':{const G=pick(C.groups),o=[];G.forEach((g,i)=>{o.push({k:'N',d:pick(C.acc)[i%4]||0});for(let j=1;j<g;j++)o.push(R()<(C.fillP??.6)?{k:C.fill||'X'}:null)});return fit(o,n,k=>pedalCell(k))}
+      default:return pedalCell(n)}};
+    const hookFill=(h,n)=>fit(h,n,k=>k>=8?ANS[pickAns('repeat')](h):k>=4?parse(pick(C.ends),{fig:pick(C.figs),ch:[pick(C.ch2)]}):pedalCell(k));
+    const segOf=(role,n)=>{switch(role){
+      case 'A':return hookFill(H,n);
+      case 'A2':return hookFill(R()<.6?shift(H,mv):ANS.vary(H),n);
+      case 'A3':return hookFill(shift(H,R()<.5?mv2:0).map((x,i)=>i>=4&&R()<.5?null:x),n);
+      case 'B':return mat(cKind,n);case 'B2':return mat(cKind,n);
+      case 'C':return hookFill(mkHook(C.secT??5),n);case 'C2':return mat(cKind2,n);
+      case 'D':return mat(cKind2,n);
+      case 'T':{const T=mkTurn(H);return n>8?fit(R()<.5?H:pedalCell(8),n-8).concat(T):T.slice(8-n).length===n?T.slice(8-n):fit(T,n)}}
+      return pedalCell(n)};
+    const flat=[];segs.forEach((s,k)=>{R=s.b===regen?Math.random:mkRng(seed*7+k*131+29);flat.push(...segOf(roles[k],s.n))});
+    for(let b=0;b<nb;b++){R=b===regen?Math.random:mkRng(seed*7+b*131+17);bars.push(spaceMap(flat.slice(b*BL,b*BL+BL),b*BL))}
+    longKind=`long riff, one phrase${TS!=='4/4'?' in '+TS+(grp.length>1?' ('+grp.map(n=>TS==='6/8'||TS==='7/8'?n/2:n/4).join('+')+')':''):''}`}
+  else for(let b=0;b<nb;b++){const fresh=b===regen;R=fresh?Math.random:mkRng(seed*7+b*131+17);
     let bar=barOf(b,fresh).slice(0,16);while(bar.length<16)bar.push(null);
-    bar=bar.map((x,i)=>{if(SP===0&&!x)return i%2&&R()<.5?null:{k:'X'};if(SP>=2&&x&&i!==0&&x.k!=='C'&&R()<(SP===3?.5:.25))return null;if(SP===3&&x&&x.k==='C'&&i%4&&R()<.3)return null;return x});
+    bar=spaceMap(bar,b*16);
     bars.push(bar)}
-  let prev=null;const sR=(i,d)=>mkRng(seed^Math.imul(i%16+1,2654435761)^Math.imul((d??0)+50,40503))();
+  let prev=null;const sR=(i,d)=>mkRng(seed^Math.imul(i%BL+1,2654435761)^Math.imul((d??0)+50,40503))();
   const out=[];const steps=bars.flat().map((x,i)=>{const r=(()=>{
     if(!x)return {s:'-'};
     if(x.k==='X'){const mm=x.mc?chordAt(x.d).m:rE;return {s:'T',muted:true,mm}}
@@ -2769,10 +2806,10 @@ function genBand(st,ST,root,mode,nb,fixed){
   if(C.pullP)for(let i=0;i<steps.length-1;i++){const a=steps[i],b=steps[i+1];
     if(a.m!=null&&a.m2==null&&!a.muted&&a.pos.f>0&&a.pos.f<=9&&(b.s==='-'||b.muted)&&!a.pull&&sR(i+11,a.m)<C.pullP){a.pull=true;steps[i+1]={s:'L',m:TU[a.pos.s],pos:{s:a.pos.s,f:0},muted:false}}}
   const QV=bars.flat().map(x=>!!(x&&x.q));
-  steps.forEach((x,i)=>{x.bar=Math.floor(i/16);x.blk=i>>1;x.k=i&1;const on=i%4===0;
+  steps.forEach((x,i)=>{x.bar=Math.floor(i/BL);x.blk=i>>1;x.k=i&1;const on=i%4===0;
     x.vel=x.s==='-'?0:x.muted?(C.chugV||.8)*(on?1.08:1):x.m2!=null?(on?1.08:1):x.pedal?.84:on?.98:.9;
     x.vel*=(x.open?.7:x.s==='L'?.9:1)*(QV[i]?.78:1);x.len=x.open?.5:x.m2!=null?1:x.pedal?.55:.85;delete x.pedal;delete x.open});
-  return {id:'s'+Date.now().toString(36)+rnd(1e6).toString(36),root,mode,steps,box:[Math.max(1,rf),Math.max(1,rf)+3],style:st,inst:'guitar',seed,tune:drop?DROPD.slice():undefined,kind:{hook:'hook riff',group:'accent groups',poly:'pattern across the bar line',stomp:'half-time stomp',drone:'drone',prog:'chord progression',vc:'verse into chorus',chords:'power-chord riff',break:'single notes breaking into heavy chords'}[way]+(nb===8?' (new section in bars 5–6)':'')};
+  return {id:'s'+Date.now().toString(36)+rnd(1e6).toString(36),root,mode,steps,box:[Math.max(1,rf),Math.max(1,rf)+3],style:st,inst:'guitar',seed,tune:drop?DROPD.slice():undefined,...(LONG?{long:true,spb:BL,ts:TS}:{}),kind:longKind||{hook:'hook riff',group:'accent groups',poly:'pattern across the bar line',stomp:'half-time stomp',drone:'drone',prog:'chord progression',vc:'verse into chorus',chords:'power-chord riff',break:'single notes breaking into heavy chords'}[way]+(nb===8?' (new section in bars 5–6)':'')};
 }
 // ---- Mode colour ----
 // The notes that change between modes: 2nd (b2/2), 3rd (b3/3), 6th (b6/6), 7th (b7/7), and the 4th in Lydian (#4).
@@ -3141,7 +3178,7 @@ function renderSRControls(){
   // the rhythm yardstick is a slap tool: shown (open) only for slap players
   $('yardBox').hidden=ci!=='slap';if(ci==='slap')$('yardBox').open=true;
   {const [fi,fs]=featKey(),fl=featList(fi,fs);$('srFeatF').hidden=!fl.length;$('srFeat').innerHTML=fl.map(f=>`<button type="button" class="slchip" data-feat="${f.id}" aria-pressed="${f.on}">${f.name}</button>`).join('')}
-  $('srTs').value=SR.ts||'4/4';$('srBars').value=SR.bars;$('srSpace').value=SR.space;$('srGhosts').value=SR.ghosts;$('srBack').value=SR.back;$('srFx').value=SR.fx||'none';
+  $('srTs').value=SR.ts||'4/4';{const canLong=crMode==='guitar'&&!!(STY()[SR.style]||{}).cmp;$('srBars').querySelectorAll('.longopt').forEach(o=>{o.hidden=!canLong;o.disabled=!canLong});$('srBars').value=SR.long&&canLong?'L'+SR.bars:String(SR.bars)}$('srSpace').value=SR.space;$('srGhosts').value=SR.ghosts;$('srBack').value=SR.back;$('srFx').value=SR.fx||'none';
   $('srBeat').innerHTML=beatOpts();$('srBeat').value=slBeatKey(SR);$('srBeat').disabled=SR.back!=='drums';
   $('srTone').value=SL.tone||'real';$('srNames').checked=SR.showNames;
   $('srTempo').value=SR.tempo;$('srTempoVal').textContent=SR.tempo;
@@ -3170,7 +3207,8 @@ const srNew=()=>{SR.riff=genSlapRiff();SR.barOn=null;SR.pos=0;saveS();renderSR()
 function srKeyChange(v){SR.key=v;const r=SR.riff;if(r&&v!=='random'){srTranspose(r,+v);saveS();renderSR();slSoftRestart()}else saveS()}
 function srModeChange(v){SR.mode=v;const r=SR.riff;if(r&&v!=='random'){if(!r.base)r.base={steps:JSON.parse(JSON.stringify(r.steps)),mode:r.mode,bandMode:!!r.bandMode};
     r.steps=recolorSteps(r.base.steps,r.root,+v,r.tune||TUNING[geomOf(r.inst||'slap')]);r.mode=+v;r.bandMode=false;r.colorMode=+v;r.v=(r.v||0)+1;saveS();renderSR();slSoftRestart()}else saveS()}
-function srBarsChange(v){const r=SR.riff,nb=+v;SR.bars=nb;if(!r){srNew();return}const L=SPB(r),cur=r.steps.length/L;if(cur===nb){saveS();return}
+function srBarsChange(v){if(/^L/.test(v)||SR.long){const L=/^L/.test(v);SR.long=L;SR.bars=+String(v).replace('L','');saveS();srNew();if(L)toast('Long riffs: one phrase that loops, in '+(SR.ts||'4/4'));return}
+  const r=SR.riff,nb=+v;SR.bars=nb;if(!r){srNew();return}const L=SPB(r),cur=r.steps.length/L;if(cur===nb){saveS();return}
   if(nb<cur){r.steps=r.steps.slice(0,nb*L)}
   else{// keep your bars, write the new ones to fit (same player, key and mode)
     const f=meterize(genStyledRiff(r.style||'mix',{root:r.root,mode:r.mode,band:!!r.bandMode,fv:r.fv,lo:r.box?r.box[0]:undefined,seed:r.seed,tune:r.seed!=null?r.tune||null:undefined},r.inst||'slap'),r.ts,r.tmap);
@@ -3187,7 +3225,7 @@ function srRegenBar(b){
   const r=SR.riff;if(!r)return;const L=SPB(r),nb=r.steps.length/L,keepBars=SR.bars,sig=a=>a.map(x=>x.s+(x.m??'')+(x.muted?'x':'')).join();
   const cur=sig(r.steps.slice(b*L,b*L+L));let bar=null;
   SR.bars=nb;
-  try{for(let k=0;k<8&&!bar;k++){const FX={root:r.root,mode:r.mode,band:!!r.bandMode,fv:r.fv,lo:r.box[0],seed:r.seed,regen:r.seed!=null?b:null,tune:r.seed!=null?r.tune||null:undefined},f=/^slap_of_/.test(r.style||'')?toSlap(genStyledRiff(r.style.slice(8),FX,'bass'),'mix'):genStyledRiff(r.style||'mix',FX,r.inst||'slap'),fm=meterize(f,r.ts,r.tmap),cand=fm.steps.slice(b*L,b*L+L);if(sig(cand)!==cur)bar=cand}}
+  try{for(let k=0;k<8&&!bar;k++){const FX={long:!!r.long,ts:r.ts,root:r.root,mode:r.mode,band:!!r.bandMode,fv:r.fv,lo:r.box[0],seed:r.seed,regen:r.seed!=null?b:null,tune:r.seed!=null?r.tune||null:undefined},f=/^slap_of_/.test(r.style||'')?toSlap(genStyledRiff(r.style.slice(8),FX,'bass'),'mix'):genStyledRiff(r.style||'mix',FX,r.inst||'slap'),fm=meterize(f,r.ts,r.tmap),cand=fm.steps.slice(b*L,b*L+L);if(sig(cand)!==cur)bar=cand}}
   finally{SR.bars=keepBars}
   if(!bar){toast('Couldn’t find a different version, try again');return}
   r.steps.splice(b*L,L,...bar.map(x=>Object.assign({},x,{bar:b})));
