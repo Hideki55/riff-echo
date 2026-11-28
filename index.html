@@ -734,7 +734,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-1013';
+const APP_VERSION='2026.11.28-1257';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -1280,11 +1280,11 @@ function renderPlayBtn(){const on=!!playSched||loopMode>0,b=$('playBtn');b.query
 const ksCache=new Map();
 const SOUNDS={
   bass:[{id:'finger',name:'Fingers',d:'Real, clear',real:1},{id:'fingerpunch',name:'Fingers (punchy)',d:'Real, snappy',real:1},{id:'fingerdeep',name:'Fingers (deep)',d:'Real, dark',real:1},{id:'pick',name:'Pick',d:'Real bass',real:1},{id:'slap',name:'Slap',d:'Real bass',real:1},{id:'fretless',name:'Fretless',d:'Real bass',real:1},{id:'upright',name:'Upright',d:'Real acoustic',real:1},{id:'pluck',name:'Plucked',d:'Synth string'},{id:'muted',name:'Palm mute',d:'Synth, thumpy'},{id:'synth',name:'Retro',d:'Synth buzz'}],
-  guitar:[{id:'clean',name:'Clean',d:'Real electric',real:1},{id:'steel',name:'Acoustic',d:'Real acoustic',real:1},{id:'nylon',name:'Nylon',d:'Real classical',real:1},{id:'muted',name:'Muted',d:'Real palm mute',real:1},{id:'heavy',name:'Amp: heavy',d:'Real guitar, heavy amp',real:1},{id:'crunch',name:'Amp: crunch',d:'Real guitar, crunchy amp',real:1},{id:'metal',name:'Amp: metal',d:'Real guitar, tight high-gain',real:1},{id:'hgain',name:'Amp: high gain',d:'Real guitar, modern metal gain',real:1},{id:'drive',name:'Overdrive (GM)',d:'Recorded overdrive',real:1},{id:'pluck',name:'Plucked',d:'Synth string'},{id:'synth',name:'Retro',d:'Synth buzz'}],
+  guitar:[{id:'clean',name:'Clean',d:'Real electric',real:1},{id:'steel',name:'Acoustic',d:'Real acoustic',real:1},{id:'nylon',name:'Nylon',d:'Real classical',real:1},{id:'muted',name:'Muted',d:'Real palm mute',real:1},{id:'heavy',name:'Amp: heavy',d:'Real guitar, heavy amp',real:1},{id:'crunch',name:'Amp: crunch',d:'Real guitar, crunchy amp',real:1},{id:'metal',name:'Amp: metal',d:'Real guitar, tight high-gain',real:1},{id:'strat',name:'Amp: funk Strat',d:'Real guitar, bright single-coil funk',real:1},{id:'hgain',name:'Amp: high gain',d:'Real guitar, modern metal gain',real:1},{id:'drive',name:'Overdrive (GM)',d:'Recorded overdrive',real:1},{id:'pluck',name:'Plucked',d:'Synth string'},{id:'synth',name:'Retro',d:'Synth buzz'}],
   voice:[{id:'choir',name:'Choir "aah"',d:'Real voices',real:1},{id:'oohs',name:'Choir "ooh"',d:'Real voices',real:1},{id:'ah',name:'Solo "ah"',d:'Synth voice'},{id:'oo',name:'Solo "oo"',d:'Synth voice'},{id:'hum',name:'Hum',d:'Synth, mellow'}]};
 // Real recordings (Musyng Kite soundfont, CC BY-SA 3.0), one file per note, loaded when a sound is chosen
 const SAMPLED={'bass:finger':'fluid_electric_bass_finger','bass:fingerpunch':'fatboy_electric_bass_finger','bass:fingerdeep':'electric_bass_finger','bass:pick':'electric_bass_pick','bass:slap':'slap_bass_1','bass:fretless':'fretless_bass','bass:upright':'acoustic_bass',
-  'guitar:clean':'electric_guitar_clean','guitar:steel':'acoustic_guitar_steel','guitar:nylon':'acoustic_guitar_nylon','guitar:muted':'electric_guitar_muted','guitar:drive':'overdriven_guitar','guitar:heavy':'electric_guitar_clean','guitar:crunch':'electric_guitar_clean','guitar:metal':'electric_guitar_clean','guitar:hgain':'electric_guitar_clean',
+  'guitar:clean':'electric_guitar_clean','guitar:steel':'acoustic_guitar_steel','guitar:nylon':'acoustic_guitar_nylon','guitar:muted':'electric_guitar_muted','guitar:drive':'overdriven_guitar','guitar:heavy':'electric_guitar_clean','guitar:crunch':'electric_guitar_clean','guitar:metal':'electric_guitar_clean','guitar:strat':'electric_guitar_clean','guitar:hgain':'electric_guitar_clean',
   'voice:choir':'choir_aahs','voice:oohs':'voice_oohs'};
 const SRANGE={bass:[28,69],guitar:[40,88],voice:[36,84]};
 const FLATN=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
@@ -1368,11 +1368,24 @@ function singer(t,midi,len,kind){
 }
 // Guitar amp: the clean guitar recording through a real-time distortion and speaker-cabinet filter. Both notes of a
 // power chord go through the same distortion, like a real amp, which gives the thick, growling sound.
-const AMPS={heavy:{pre:3,k:14,mid:-4,out:.14},hgain:{pre:3.6,k:22,mid:-9,out:.12},metal:{pre:3,k:12,mid:-6,out:.14},crunch:{pre:2,k:5,mid:0,out:.13}},ampCache=new WeakMap();
+const AMPS={strat:{strat:1,pre:1.25,k:2.4,out:.13},heavy:{pre:3,k:14,mid:-4,out:.14},hgain:{pre:3.6,k:22,mid:-9,out:.12},metal:{pre:3,k:12,mid:-6,out:.14},crunch:{pre:2,k:5,mid:0,out:.13}},ampCache=new WeakMap();
 function ampCurve(k){const n=2048,c=new Float32Array(n),d=Math.tanh(k);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(k*x)/d}return c}
 function getAmp(dest,type){
   let m=ampCache.get(dest);if(!m){m={};ampCache.set(dest,m)}if(m[type])return m[type];const A=AMPS[type];
   const N=(tp,f,q,g)=>{const b=ctx.createBiquadFilter();b.type=tp;b.frequency.value=f;if(q!=null)b.Q.value=q;if(g!=null)b.gain.value=g;return b};
+  if(A.strat){
+    // funk Strat: single-coil pickups into a clean amp just at the edge of breakup. Tight lows, a compressor
+    // for snap, the bright 2.8 kHz "quack", a slight low-mid scoop, open-back cabinet, a touch of room.
+    const inp=ctx.createGain();inp.gain.value=A.pre;
+    const hp=N('highpass',170,.7),comp=ctx.createDynamicsCompressor();comp.threshold.value=-26;comp.ratio.value=4;comp.attack.value=.004;comp.release.value=.09;comp.knee.value=6;
+    const sh=ctx.createWaveShaper();sh.curve=ampCurve(A.k);sh.oversample='4x';
+    const lows=N('lowshelf',220,null,-4),scoop=N('peaking',650,1,-2.5),quack=N('peaking',2800,1.1,5.5),air=N('highshelf',5200,null,2.5),cab=N('lowpass',7800,.7);
+    const out=ctx.createGain();out.gain.value=A.out;
+    inp.connect(hp);hp.connect(comp);comp.connect(sh);sh.connect(lows);lows.connect(scoop);scoop.connect(quack);quack.connect(air);air.connect(cab);cab.connect(out);out.connect(dest);
+    const cv=ctx.createConvolver(),n=Math.floor(ctx.sampleRate*.3),ir=ctx.createBuffer(2,n,ctx.sampleRate);
+    for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,4)}
+    cv.buffer=ir;const rg=ctx.createGain();rg.gain.value=.08;out.connect(cv);cv.connect(rg);rg.connect(dest);
+    return m[type]=inp}
   const inp=ctx.createGain();inp.gain.value=A.pre;
   // pre-amp: cut the mud, push the mids (like a boost pedal in front of the amp)
   const hp=N('highpass',140,.7),tight=N('peaking',800,.8,6);
@@ -2100,7 +2113,7 @@ function slSamp(t,midi,len,vel,f,off,tau,rate,slide){
   node.connect(g);g.connect(slBus);s.start(t,off||0);s.stop(t+end+.05);
 }
 function slNoiseHit(t,dur,freq,q,vel,type){const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=slNoiseBuf();f.type=type||'bandpass';f.frequency.value=freq;f.Q.value=q;
-  g.gain.setValueAtTime(vel,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);g.connect(slBus);s.start(t);s.stop(t+dur+.02)}
+  g.gain.setValueAtTime(vel,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);g.connect(slBus||OUT());s.start(t);s.stop(t+dur+.02)}
 function slThud(t,f0,f1,dur,vel){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vel,t+.003);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(slBus);o.start(t);o.stop(t+dur+.02)}
 // Dead notes: a string struck while the left hand rests on it. Built from a heavily damped plucked string
@@ -3292,7 +3305,7 @@ const BT_STYLES={
     pats:['D-D-D-D-D-D-D-D-','D---D-U-D-U-D-U-','D-D-D-DUD-D-D-DU']},
   blues:{phrN:['Boogie','Shuffle strum','Boogie then strum'],phr:['B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-','D--UD--UD--UD--UD--UD--UD--UD-XU','B-B-B-B-B-B-B-B-D--UD--UD--UD-XU'],name:'Blues shuffle',tempo:92,beat:'walking:3',swing:true,gtr:'clean',bass:'boogie',bassSnd:'finger',pad:false,chord:'dom7',voice:'boogie',modes:{4:3},blues:true,
     pats:['B-B-B-B-B-B-B-B-']},
-  funk:{phrN:['16th scratch','Syncopated stabs','Offbeat chanks','Accents and ghosts'],phr:['XXAXXXA-XAXXXXA-XXAXXXA-XAXXA-XA','A-XXA-XAX-AXXA-XA-XXA-XAX-AXX-AA','-XAX-XAX-XAX-XAX-XAX-XAX-XAXAXAX','AXXaXXAXXaAXXaXAAXXaXXAXXaAXAXAX'],push:true,name:'Funk',tempo:100,beat:'funk:0',gtr:'clean',bass:'funk',bassSnd:'fingerpunch',pad:false,chord:'7th',voice:'funk',modes:{1:3,4:2,5:1},
+  funk:{phrN:['16th scratch','Syncopated stabs','Offbeat chanks','Accents and ghosts'],scratch:'chk',phr:['XXAXXXA-XAXXXXA-XXAXXXA-XAXXA-XA','A-XXA-XAX-AXXA-XA-XXA-XAX-AXX-AA','-XAX-XAX-XAX-XAX-XAX-XAX-XAXAXAX','AXXaXXAXXaAXXaXAAXXaXXAXXaAXAXAX'],push:true,name:'Funk',tempo:100,beat:'funk:0',gtr:'strat',bass:'funk',bassSnd:'fingerpunch',pad:false,chord:'7th',voice:'funk',modes:{1:3,4:2,5:1},
     pats:['S-MMS-MMM-S-MMS-','MMSMM-SMMMSMM-SM','S--MS-M-S--MS-MM']},
   pop:{phrN:['Classic strum','Boom-chick','Arpeggios','Busy strum','Strum with sus'],phr:['D---D-U--U-UD-U-D---D-U--U-Us-U-','N-d-u-d-n-d-u-d-N-d-u-d-n-dUd-u-','r-r-r-r-r-r-r-r-r-r-r-r-r-r-r-r-','D-UUD-U-D-UUD-UUD-UUD-U-D-UUDUDU','D--UD--UD-DUs-DUD--UD--UD-DU2-DU'],push:true,name:'Pop',tempo:100,beat:'pop:0',gtr:'steel',bass:'root8',bassSnd:'finger',pad:true,chord:'triad',voice:'open',modes:{0:4,5:2,4:1},
     pats:['D---D-U--U-UD-U-','D-D-D-U-D-D-D-U-','D--UD-U-D--UD-U-']},
@@ -3405,14 +3418,16 @@ function btPlayBar(bar,t0,e16,first){
         if(c==='s'||c==='2'){v=v.map(m=>{const pc=((m-ch.r)%12+12)%12;return pc===ch.third?m+(c==='s'?(ch.third===3?2:1):(ch.third===3?-1:-2)):m})}
         if(c==='M'){v.slice(0,2).forEach((m,k)=>{if(!chug(t+k*.003,m,.75))ghostNote('guitar',t,m)});continue}
         if(c==='P'){const K=40+((BT.track.root-40)%12+12)%12;[K,K+7].forEach((m,k)=>{if(!chug(t+k*.003,m,i%4===0?.95:.78))ghostNote('guitar',t,m)});continue}
-        if(c==='X'){const hi=v.filter(m=>m>=52).slice(-3);(hi.length?hi:[57,62,67]).forEach((m,k)=>ghostNote('guitar',t+k*.004,m));continue}
+        if(c==='X'){const hi=v.filter(m=>m>=52).slice(-3);
+          if(STY.scratch==='chk'){const up=i%2===1,vv=(i%4===0?.75:.55)*(up?.85:1);withAmp('guitar',()=>{slNoiseHit(t,.03,2600,1.1,vv*.5,'bandpass');(up?hi.slice().reverse():hi).forEach((m,k)=>playTone('guitar',t+k*.003,m,.028,vv*.38))});continue}
+          (hi.length?hi:[57,62,67]).forEach((m,k)=>ghostNote('guitar',t+k*.004,m));continue}
         if(c==='N'||c==='n'){const m=c==='N'?v[0]:v[0]+ch.fifth;playTone('guitar',t,m>v[0]+12?m-12:m,Math.min(n,4)*e16*.95,.85);continue}
         if(c==='r'){const m=v[AR[ar++%AR.length]%v.length];playTone('guitar',t,m,Math.min(n+2,6)*e16,.72);continue}
         if(c==='H'){v.forEach((m,k)=>playTone('guitar',t+k*.006,m,n*e16*.95,.98));continue}
         if(c==='B'){v.forEach((m,k)=>playTone('guitar',t+k*.008,m,Math.min(n,2)*e16*.9,.85));continue}
-        const short='AaSC'.includes(c),ring=(short?(c==='C'?Math.min(n,2):1):Math.min(n,8))*e16*(short?.7:.95);
+        const short='AaSC'.includes(c),ring=(short?(c==='C'?Math.min(n,2):1):Math.min(n,8))*e16*(short?(STY.scratch==='chk'?.5:.7):.95);
         const vel={D:.9,U:.62,d:.55,u:.45,A:1,a:.5,S:.8,C:.72,s:.85,'2':.85}[c]||.8,up=c==='U'||c==='u';
-        const notes=up?v.slice().reverse().slice(0,3):c==='d'?v.slice(0,3):v;
+        const notes=up||(STY.scratch==='chk'&&i%2===1)?v.slice().reverse().slice(0,3):c==='d'?v.slice(0,3):v;
         notes.forEach((m,k)=>playTone('guitar',t+k*(short?.004:.011),m,ring,vel*(1-k*.04)))}}
     if(BT.on.pad&&first!==null){OUTBUS=btBuses.pad;S.sounds.voice='oohs';const R=48+((bar.ch.r-48)%12+12)%12;[R,R+bar.ch.third,R+bar.ch.fifth].forEach((m,k)=>playTone('voice',t0+k*.02,m,16*e16*.98,.45))}
     if(BT.on.bass){OUTBUS=btBuses.bass;S.sounds.bass=STY.bassSnd;const st=bar.bass;
@@ -3479,7 +3494,7 @@ function btRenderControls(){
   const bl=['rock','funk','pop','metal','walking'];$('btBeat').innerHTML=opt('auto','Style default')+bl.map(st=>`<optgroup label="${st==='walking'?'Swing, shuffle and Latin':st[0].toUpperCase()+st.slice(1)}">${BEATS[st].map((B,i)=>opt(st+':'+i,B.name)).join('')}</optgroup>`).join('');$('btBeat').value=BT.beat;
   $('btTempo').value=BT.tempo;$('btTempoVal').textContent=BT.tempo;
   const BTYPES={auto:'Bass line: style default',riff:'Metal: locked to the riff',roots:'Roots',root8:'Root 8ths',eighths:'Rock 8ths',root5:'Root and 5th',octaves:'Octaves',pedal16:'Palm-muted 16ths',walking:'Walking',boogie:'Boogie',funk:'Funk with dead notes',reggae:'Reggae',bossa:'Bossa nova'};
-  const GS={auto:'Sound: style default',clean:'Clean',crunch:'Amp: crunch',heavy:'Amp: heavy',metal:'Amp: metal',hgain:'Amp: high gain',steel:'Acoustic',nylon:'Nylon'};
+  const GS={auto:'Sound: style default',strat:'Amp: funk Strat',clean:'Clean',crunch:'Amp: crunch',heavy:'Amp: heavy',metal:'Amp: metal',hgain:'Amp: high gain',steel:'Acoustic',nylon:'Nylon'};
   const row=(k,name,extra)=>`<div class="btrow${BT.on[k]?'':' off'}"><div class="bth"><button class="btsw" data-on="${k}" aria-pressed="${!!BT.on[k]}" aria-label="${name} on or off"></button><b>${name}</b></div><input type="range" min="0" max="100" value="${Math.round(BT.vol[k]*100)}" data-vol="${k}" aria-label="${name} volume">${extra||''}</div>`;
   $('btInst').innerHTML=row('drums','Drums')+row('gtr','Guitar',`<select data-sel="gtrSnd" aria-label="Guitar sound">${Object.entries(GS).map(([k,v])=>opt(k,v)).join('')}</select><select data-sel="gpat" aria-label="Guitar pattern">${opt('auto','Pattern: random each track')+opt('vary','Pattern: change every time round')+(STY.phrN||[]).map((n,i)=>opt(i,'Pattern: '+n)).join('')}</select><small class="hint" id="btPatNow" style="grid-column:1/-1;margin:0">${T&&STY.phrN?'Now: '+STY.phrN[T.pi]:''}</small>`)+row('pad','Pad (choir)')+row('bass','Suggested bass line',`<select data-sel="bassType" aria-label="Bass line type">${Object.entries(BTYPES).map(([k,v])=>opt(k,v)).join('')}</select>`);
   $('btInst').querySelector('[data-sel=gtrSnd]').value=BT.gtrSnd;$('btInst').querySelector('[data-sel=gpat]').value=String(BT.gpat);$('btInst').querySelector('[data-sel=bassType]').value=BT.bassType}
