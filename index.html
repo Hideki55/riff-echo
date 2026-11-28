@@ -675,7 +675,7 @@ input[type=range]{accent-color:var(--acc)}
       <div class="btnow"><div><span class="btlbl">Now</span><b id="btNowChord">–</b><small id="btNowTones"></small></div><div class="btcount" id="btCount"></div></div>
       <div class="btchart" id="btChart" aria-label="Chord chart"></div>
       <p class="btscale" id="btScale"></p>
-      <details class="tabwrap" id="btBassBox"><summary>Suggested bass line</summary><p class="hint" id="btBoardLbl" style="margin:8px 2px 4px"></p><div class="tabbox srboard" id="btBoard" aria-label="Bass line on the fretboard"></div><div class="srtab" id="btTab" style="margin-top:8px"></div><p class="hint" id="btBassHint" style="margin:6px 0 0"></p></details>
+      <details class="tabwrap" id="btBassBox"><summary>Suggested bass line</summary><div id="btBassCtl" class="btinst" style="margin-top:8px"></div><p class="hint" id="btBassHint" style="margin:6px 2px 0"></p><p class="hint" id="btBoardLbl" style="margin:8px 2px 4px"></p><div class="tabbox srboard" id="btBoard" aria-label="Bass line on the fretboard"></div><div class="srtab" id="btTab" style="margin-top:8px"></div></details>
       <div class="btns sl">
         <button class="big play" id="btPlay"><svg><use href="#i-play"/></svg><span>Play</span></button>
         <button class="big" id="btNew"><svg><use href="#i-dice"/></svg><span>New track</span></button>
@@ -737,7 +737,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-1513';
+const APP_VERSION='2026.11.28-1521';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -3650,8 +3650,9 @@ function btRenderControls(){
   const BTYPES={auto:'Bass line: style default',riff:'Metal: locked to the riff',roots:'Roots',root8:'Root 8ths',eighths:'Rock 8ths',root5:'Root and 5th',octaves:'Octaves',pedal16:'Palm-muted 16ths',walking:'Walking',boogie:'Boogie',funk:'Funk with dead notes',reggae:'Reggae',bossa:'Bossa nova'};
   const GS={auto:'Sound: style default',metallica:'Amp: Metallica',strat:'Amp: funk Strat',clean:'Clean',crunch:'Amp: crunch',heavy:'Amp: heavy',metal:'Amp: metal',hgain:'Amp: high gain',steel:'Acoustic',nylon:'Nylon'};
   const row=(k,name,extra)=>`<div class="btrow${BT.on[k]?'':' off'}"><div class="bth"><button class="btsw" data-on="${k}" aria-pressed="${!!BT.on[k]}" aria-label="${name} on or off"></button><b>${name}</b></div><input type="range" min="0" max="100" value="${Math.round(BT.vol[k]*100)}" data-vol="${k}" aria-label="${name} volume">${extra||''}</div>`;
-  $('btInst').innerHTML=row('drums','Drums')+row('gtr','Guitar',`<select data-sel="gtrSnd" aria-label="Guitar sound">${Object.entries(GS).map(([k,v])=>opt(k,v)).join('')}</select><select data-sel="gpat" aria-label="Guitar pattern">${(STY.cells?opt('gen','Pattern: generated (new each track)')+opt('genvary','Pattern: generated, changes every time round'):'')+opt('auto','Pattern: random each track')+opt('vary','Pattern: change every time round')+(STY.phrN||[]).map((n,i)=>opt(i,'Pattern: '+n)).join('')}</select><select data-sel="fxSel" aria-label="Guitar effect">${opt('auto','Effect: style picks (now '+((T&&T.fx)||'none')+')')+opt('none','Effect: none')+opt('wah','Effect: wah')+opt('phaser','Effect: phaser')+opt('flanger','Effect: flanger')}</select><small class="hint" id="btPatNow" style="grid-column:1/-1;margin:0">${T&&T.gen?'Generated part with fills into chord changes':T&&STY.phrN?'Now: '+STY.phrN[T.pi]:''}</small>`)+row('pad','Pad (choir)')+row('bass','Suggested bass line',`<select data-sel="bassType" aria-label="Bass line type">${Object.entries(BTYPES).map(([k,v])=>opt(k,v)).join('')}</select>`);
-  $('btInst').querySelector('[data-sel=gtrSnd]').value=BT.gtrSnd;$('btInst').querySelector('[data-sel=fxSel]').value=BT.fxSel;$('btInst').querySelector('[data-sel=gpat]').value=String(BT.gpat);$('btInst').querySelector('[data-sel=bassType]').value=BT.bassType}
+  $('btInst').innerHTML=row('drums','Drums')+row('gtr','Guitar',`<select data-sel="gtrSnd" aria-label="Guitar sound">${Object.entries(GS).map(([k,v])=>opt(k,v)).join('')}</select><select data-sel="gpat" aria-label="Guitar pattern">${(STY.cells?opt('gen','Pattern: generated (new each track)')+opt('genvary','Pattern: generated, changes every time round'):'')+opt('auto','Pattern: random each track')+opt('vary','Pattern: change every time round')+(STY.phrN||[]).map((n,i)=>opt(i,'Pattern: '+n)).join('')}</select><select data-sel="fxSel" aria-label="Guitar effect">${opt('auto','Effect: style picks (now '+((T&&T.fx)||'none')+')')+opt('none','Effect: none')+opt('wah','Effect: wah')+opt('phaser','Effect: phaser')+opt('flanger','Effect: flanger')}</select><small class="hint" id="btPatNow" style="grid-column:1/-1;margin:0">${T&&T.gen?'Generated part with fills into chord changes':T&&STY.phrN?'Now: '+STY.phrN[T.pi]:''}</small>`)+row('pad','Pad (choir)');
+  $('btBassCtl').innerHTML=row('bass','Bass',`<select data-sel="bassType" aria-label="Bass line type">${Object.entries(BTYPES).map(([k,v])=>opt(k,v)).join('')}</select>`);
+  $('btInst').querySelector('[data-sel=gtrSnd]').value=BT.gtrSnd;$('btInst').querySelector('[data-sel=fxSel]').value=BT.fxSel;$('btInst').querySelector('[data-sel=gpat]').value=String(BT.gpat);$('btBassCtl').querySelector('[data-sel=bassType]').value=BT.bassType}
 // ---- saved backing tracks: every setting plus the exact track (chords, bass line, guitar part)
 S.btSaved=S.btSaved||[];let btConfirm=-1;
 const BT_KEYS=['fxSel','style','key','mode','prog','bpc','tempo','beat','on','vol','bassType','gtrSnd','gpat'];
@@ -3691,6 +3692,7 @@ $('btInst').onchange=e=>{const k=e.target.dataset.sel;if(!k)return;BT[k]=e.targe
   if(k==='gpat'){const T=BT.track;if(T){if(String(BT.gpat).startsWith('gen')){const G=btGtrGen(T);if(G){T.gen=G.gen;T.fills=G.fills}}else{delete T.gen;delete T.fills;if(/^\d+$/.test(BT.gpat))btSetPat(+BT.gpat)}}saveS();btRenderControls();return}
   if(k==='fxSel'){saveS();btBuildFx();btRenderControls();return}
   if(k==='bassType')btChange('bass');else{saveS();btLoadSounds()}};
+$('btBassCtl').onclick=$('btInst').onclick;$('btBassCtl').oninput=$('btInst').oninput;$('btBassCtl').onchange=$('btInst').onchange;
 $('btChart').onclick=e=>{const b=e.target.closest('[data-ci]');if(!b||!BT.track)return;const T=BT.track,c=T.chords[+b.dataset.ci],nm=namesFor(T.root,T.mode);ensureCtx();const t=ctx.currentTime+.02;S.sounds.guitar=S.sounds.guitar;btVoicing(c,'open',0).forEach((m,k)=>playTone('guitar',t+k*.012,m,1.2,.7))};
 
 // ---- simple page routing (#home, #ear, #create, #slap, #backing) ----
