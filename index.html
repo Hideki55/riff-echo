@@ -739,7 +739,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-1657';
+const APP_VERSION='2026.11.28-1701';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2864,8 +2864,23 @@ function genBand(st,ST,root,mode,nb,fixed){
         out.push(...o)});
       const sn={arch:'climbs then falls',desc:'falls',lift:'falls, then lifts at the end'}[shape];
       return {flat:out,name:`${name} line that ${sn}${useC?', power chords':''}${fs==='chug'?' with chugs':' with a lick'}`}};
+    // Power-chord lines, after Outshined: a chord on nearly every 8th. The verse climbs and falls (D D F G F D F C
+    // Ab G F) and the chorus climbs in minor thirds to the flat 5, hammers it, falls and lifts home (D F Ab Ab Ab
+    // G F D C D). One shape per bar, the last bar takes the home-coming shape so the riff loops.
+    const CL={soundgarden:{p:.6,v:[[0,0,3,5,3,0,3,-2,6,5,3],[0,0,3,5,6,5,3,0,-2,0],[0,3,5,3,0,-2,0,3,5,6,5]],c:[[0,3,6,6,6,5,3,0,-2,0],[0,3,5,6,6,5,3,-2,0],[0,0,3,6,5,3,0,-2,-2,0]]},
+      stp:{p:.35,v:[[0,0,3,5,3,0,-2,0],[0,3,0,5,3,0,-2,0]],c:[[0,3,5,6,5,3,0,0],[5,5,3,0,-2,0]]},nirvana:{p:.35,v:[[0,0,3,3,5,5,-2,-2],[0,5,3,8,7,5]],c:[[0,0,5,5,3,3,0,0],[0,3,5,8,7,5,3,0]]},
+      slither:{p:.4,v:[[0,0,3,5,7,5,3,0],[0,3,5,6,7,6,5,3]],c:[[0,3,5,7,5,3,0,-2,0],[7,6,5,3,0,0]]},iommi:{p:.3,v:[[0,3,5,6,5,3,0],[0,0,3,0,5,6,5,3]],c:[[0,3,5,6,6,5,3,0],[0,-2,0,3,5,3,0]]}};
+    const chordLong=()=>{const P=CL[st];const vs=pick(P.v),cs=pick(P.c),Sb=BL/2,out=[];
+      const fitBar=seq=>{let s=seq.slice();while(s.length>Sb)s.splice(1+Math.floor(R()*(s.length-3)),1);
+        // spare 8ths are shared out evenly: those chords get a chug (or a second hit) after them
+        const dur=s.map(()=>1),extra=Sb-s.length;for(let k=0;k<extra;k++)dur[Math.floor((k+.5)*s.length/extra)%s.length]++;
+        const o=[];s.forEach((d,i)=>{o.push({k:'C',d},null);for(let j=1;j<dur[i];j++)o.push(R()<.65?{k:'X'}:{k:'C',d},R()<.25?{k:'X'}:null)});return o.slice(0,BL)};
+      for(let b=0;b<nb;b++){const lastB=b===nb-1;let seq=lastB?cs:b%2&&nb>2?vs.slice(0,-3).concat(cs.slice(-3)):vs;out.push(...fitBar(seq))}
+      return {flat:out,name:st==='soundgarden'?'power-chord line, Outshined-style (climbs to the flat 5, falls, lifts home)':'power-chord line that climbs, falls and lifts home'}};
     let flat=[];
-    if(LF[st]&&R()<1){R=mkRng(seed*7+31);const M1=motifLong();flat=M1.flat;longKind='long riff: '+M1.name;
+    if(CL[st]&&(R=mkRng(seed*7+37),R()<CL[st].p)){const M1=chordLong();flat=M1.flat;longKind='long riff: '+M1.name;
+      if(regen>=0){R=Math.random;const M2=chordLong();for(let i=regen*BL;i<regen*BL+BL;i++)flat[i]=M2.flat[i]}}
+    else if(LF[st]&&R()<1){R=mkRng(seed*7+31);const M1=motifLong();flat=M1.flat;longKind='long riff: '+M1.name;
       if(regen>=0){R=Math.random;const M2=motifLong();for(let i=regen*BL;i<regen*BL+BL;i++)flat[i]=M2.flat[i]}}
     else if(LF[st]){R=mkRng(seed*7+29);const L1=lineLong();flat=L1.flat;longKind='long riff: '+L1.name;
       if(regen>=0){R=Math.random;const L2=lineLong();for(let i=regen*BL;i<regen*BL+BL;i++)flat[i]=L2.flat[i]}}
