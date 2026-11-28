@@ -739,7 +739,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-1646';
+const APP_VERSION='2026.11.28-1657';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2831,34 +2831,39 @@ function genBand(st,ST,root,mode,nb,fixed){
     const LM={soundgarden:{fig:{lick:2,chug:1},ch:.55,seq:.3},slither:{fig:{chug:3,lick:.6},ch:.85,seq:.1},tool:{fig:{chug:1.5,lick:1.2},ch:.15,seq:.45},
       metallica:{fig:{chug:3,lick:.5},ch:.5,seq:.15},iommi:{fig:{lick:2,chug:1},ch:.6,seq:.35},nirvana:{fig:{chug:1.5,lick:.4},ch:.95,seq:0},
       stp:{fig:{chug:2,lick:1},ch:.7,seq:.15},ratm:{fig:{chug:1.5,lick:1.5},ch:.2,seq:.3}};
-    const motifLong=()=>{const F=LF[st]||LF.soundgarden,M=LM[st]||LM.soundgarden,lt=W(F.lines),sc=scaleOf(mode),PENT=[0,3,5,7,10,12],BLUES=[0,3,5,6,7,10,12],MODE=sc.concat([12]);
-      const K=segs.length,useC=lt==='chromC'||lt==='modeC'||R()<M.ch,seq=R()<M.seq;
-      // the anchors: a line of K-1 notes, then home (the last group's anchor sits low and leads back up)
-      const down=(set,s)=>set.filter(d=>d<=s).sort((a,b)=>b-a);
-      let src,name;
-      if(lt==='pent'){src=down(PENT,pick([7,10,12]));name='pentatonic descent'}
-      else if(lt==='blues'){src=down(BLUES,pick([7,10]));name='blues descent through the flat 5'}
-      else if(lt==='mode'||lt==='modeC'){src=R()<.75?down(MODE,7):MODE.filter(d=>d<=7);name=src[0]>src[1]?'scale descent':'scale climb'}
-      else if(lt==='climb'){src=pick([[0,3,5,7],[0,3,5,6],[0,2,3,5]]);name='pentatonic climb'}
-      else{const s=pick([0,3,5,7,5,7]);src=s===0?[0,1,2,3,4,5]:[s,s-1,s-2,s-3,s-4,s-5].filter(d=>d>=0);name=src[0]<src[1]?'chromatic climb':'chromatic descent'}
-      const half=K>4?Math.ceil(K/2):K,line=src.slice(0,Math.max(2,half));while(line.length<half)line.push(line[line.length-1]);
-      let anchors=K>4?line.concat(line.slice(0,K-half)):line.slice(0,K);
-      if(K>4){const last=anchors.length-1;anchors[last]=src[Math.min(src.length-1,half)]??anchors[last]}  // the second time round ends further along the line
-      if(anchors.length>=2&&anchors[0]===anchors[1])anchors[1]=src[1]??anchors[1];
-      const ftype=W(M.fig),fig4=FIGS[ftype].filter(f=>f.split(' ').length===4),figX=FIGS[ftype];
-      const minG=Math.min(...segs.map(s=>s.n)),fLen=minG>=12?pick([4,6,8].filter(n=>figX.some(f=>f.split(' ').length===n))):minG>=8?4:2;
-      const figStr=pick(figX.filter(f=>f.split(' ').length===fLen).concat(fLen===4?fig4:[]))||'X X',FIG=parse(figStr);
-      const aRe=pick([0,0,.5]),aHit=pick(['hold','hold','re','push']);
-      const anchorTok=d=>useC?{k:'C',d}:R()<.25?{k:'V',d}:{k:'N',d};
-      const grp=(n,a,last,next)=>{const o=Array(n).fill(null),fl=Math.min(FIG.length,Math.max(2,n-4)),fs=n-fl;
-        o[0]=anchorTok(a);if(aHit==='re'&&fs>=6)o[fs-2]=anchorTok(a);if(aHit==='push'&&fs>=6)o[3]=anchorTok(a);
-        const f=FIG.slice(FIG.length-fl);
-        if(!last)f.forEach((x,i)=>{o[fs+i]=x&&seq&&x.k==='N'?{...x,d:x.d+a}:x});
-        else{const hits=f.map((x,i)=>x?i:-1).filter(i=>i>=0),tgt=next,stp=R()<.5?1:2,dir=tgt-hits.length*stp<0?1:-1,app=hits.map((_,j)=>tgt+dir*(hits.length-j)*stp);
-          hits.forEach((i,j)=>{o[fs+i]={k:'N',d:app[j]}});if(!hits.length)o[n-2]={k:'N',d:tgt+1}}
-        return o};
-      const out=[];segs.forEach((s,k)=>out.push(...grp(s.n,anchors[k],k===K-1,anchors[0])));
-      return {flat:out,name:name+(useC?' in power chords':'')+(ftype==='chug'?' with chugs':' with a lick')}};
+    // Contours from the riffs: Slither climbs then falls (an arch), Spoonman falls with a small lift at the end.
+    const LC={slither:{arch:3,desc:.8},soundgarden:{lift:3,desc:1,arch:1},tool:{desc:1,arch:1,lift:1},metallica:{desc:2,arch:1,lift:.7},
+      iommi:{lift:2,desc:1,arch:.7},nirvana:{arch:1.2,desc:1,lift:.6},stp:{arch:1.5,lift:1,desc:.6},ratm:{lift:1,arch:1,desc:.8}};
+    const motifLong=()=>{const F=LF[st]||LF.soundgarden,M=LM[st]||LM.soundgarden,lt=W(F.lines),sc=scaleOf(mode);
+      const K=segs.length,useC=lt==='chromC'||lt==='modeC'||R()<M.ch,seq=R()<M.seq,shape=W(LC[st]||LC.soundgarden);
+      // the notes the line moves through, low to high
+      let set,name;
+      if(lt==='pent'){set=[0,3,5,7,10,12];name='pentatonic'}else if(lt==='blues'){set=[0,3,5,6,7,10,12];name='blues'}
+      else if(lt==='mode'||lt==='modeC'||lt==='climb'){set=sc.concat([12]);name='scale'}else{set=[0,1,2,3,4,5,6,7];name='chromatic'}
+      // each group carries one or two line notes (two when there's room), so the line moves often
+      const regions=segs.map((s,k)=>{const fl=Math.min(4,Math.max(2,s.n-6)),r=s.n-fl;return {n:s.n,fl,r,two:k<K-1&&r>=8}});
+      const L=regions.reduce((a,g,k)=>a+(k===K-1?1:g.two?2:1),0);
+      const top=Math.min(set.length-1,Math.max(2,Math.ceil(L/2)+(name==='chromatic'?0:1)));let idx=[];
+      if(shape==='arch'){const up=Math.ceil(L/2);for(let i=0;i<L;i++)idx.push(i<up?Math.round(i*top/Math.max(1,up-1)):Math.round(top*(L-1-i)/Math.max(1,L-up)))}
+      else{const st0=Math.min(set.length-1,Math.max(top,L-1));for(let i=0;i<L;i++)idx.push(Math.max(0,st0-i));if(shape==='lift'&&L>=3)idx[L-1]=Math.min(set.length-1,idx[L-2]+1)}
+      const line=idx.map(i=>set[Math.max(0,Math.min(set.length-1,i))]);
+      // the anchor part of each group is filled on the 8ths: line note, chug, line note... (pattern fixed for the riff)
+      const AP=R()<.35?pick(['A-pA','ApA-','AA-p','A-AA']):pick(['ApAp','AApA','ApAA','AAAp','AAAA','ApAp']),dbl=R()<(M.fig.chug>=2?.35:.15),ped=R()<.6?'X':'P';
+      const fs=W(M.fig),FD={lick:['X N3 N0 X','N3 N0 X X','X X N3 N0','N0 N3 N5 N3','X N10 N0 X','N5 N3 N0 X'],chug:['X X X X','X X X N0','X X N0 X','P X X X']};
+      const FIG=parse(pick(FD[fs]));
+      const tokA=d=>useC?{k:'C',d}:R()<.2?{k:'V',d}:{k:'N',d};
+      const out=[];let li=0;
+      regions.forEach((g,k)=>{const o=Array(g.n).fill(null),last=k===K-1,notes=last?[line[li++]]:g.two?[line[li++],line[li++]]:[line[li++]];
+        const slots=[];for(let i=0;i<g.r;i+=2)slots.push(i);
+        slots.forEach((p,j)=>{const a=notes[Math.min(notes.length-1,Math.floor(j*notes.length/slots.length))],c=AP[j%AP.length];
+          if(c==='A'||j===0||(notes.length>1&&j===Math.ceil(slots.length/2)))o[p]=tokA(a);else if(c==='-')o[p]=null;else{o[p]={k:ped};if(dbl&&p+1<g.r)o[p+1]={k:'X'}}});
+        // the answer figure on the 8ths of the group's last beats; the last group's figure walks back to the start
+        const fsl=[];for(let i=g.r;i<g.n;i+=2)fsl.push(i);
+        if(!last)fsl.forEach((p,j)=>{const x=FIG[(FIG.length-fsl.length+j+FIG.length)%FIG.length];o[p]=x&&seq&&x.k==='N'?{...x,d:x.d+notes[notes.length-1]}:x});
+        else{const tgt=line[0],from=notes[0],n=fsl.length,stp=R()<.5?1:2,dir=tgt>=from&&tgt-n*stp>=0?-1:1;fsl.forEach((p,j)=>{o[p]={k:'N',d:tgt+dir*(n-j)*stp}})}
+        out.push(...o)});
+      const sn={arch:'climbs then falls',desc:'falls',lift:'falls, then lifts at the end'}[shape];
+      return {flat:out,name:`${name} line that ${sn}${useC?', power chords':''}${fs==='chug'?' with chugs':' with a lick'}`}};
     let flat=[];
     if(LF[st]&&R()<1){R=mkRng(seed*7+31);const M1=motifLong();flat=M1.flat;longKind='long riff: '+M1.name;
       if(regen>=0){R=Math.random;const M2=motifLong();for(let i=regen*BL;i<regen*BL+BL;i++)flat[i]=M2.flat[i]}}
