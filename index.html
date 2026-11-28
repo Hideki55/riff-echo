@@ -196,7 +196,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--coral);margin:8px 0 
 .tabwrap summary{font-family:var(--fb);font-weight:600;font-size:17px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;min-height:30px;align-items:center}
 .tabwrap summary::-webkit-details-marker{display:none}
 .tabwrap summary::after{content:"+";font-size:24px;color:var(--muted)}.tabwrap[open] summary::after{content:"–"}
-.tabctl{display:flex;align-items:center;gap:8px;margin:6px 0 4px;flex-wrap:wrap}.tabedit{display:flex;align-items:center;gap:6px;margin:0 0 6px;flex-wrap:wrap}.tabedit .tenote{display:flex;flex-direction:column;min-width:76px;margin-right:auto}.tabedit .tenote small{font-size:10px;color:var(--muted);font-weight:700}.tabedit .tenote b{font-size:15px}.tabedit .btn{padding:8px 11px;font-size:13px;min-height:0}
+.tabctl{display:flex;align-items:center;gap:8px;margin:6px 0 4px;flex-wrap:wrap}.tabedit{display:flex;align-items:center;gap:6px;margin:0 0 6px;flex-wrap:wrap}.tabedit .tenote{display:flex;flex-direction:column;min-width:64px;margin-right:auto}.tabedit .tenote small{font-size:10px;color:var(--muted);font-weight:700}.tabedit .tenote b{font-size:15px}.tabedit .btn{padding:7px 9px;font-size:12.5px;min-height:0;white-space:nowrap}
 .tabctl .round{width:44px;height:44px}
 .tabctl .tabhint{font-size:12px;flex-basis:100%}
 .srtab svg{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -626,6 +626,7 @@ input[type=range]{accent-color:var(--acc)}
       <details class="tabwrap" id="srTabBox"><summary>Tab</summary>
         <div class="tabctl"><button class="round" id="tabStart" aria-label="Back to the start"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 5h2.5v14H6zM20 5v14l-10-7z"/></svg></button><button class="round" id="tabPlay" aria-label="Play or pause"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><span id="tabPos" class="muted"></span><span class="muted tabhint">Tap or drag the tab to move the line</span></div>
         <div class="tabedit" id="tabEdit"><span class="tenote"><small>Note at the line</small><b id="tabNote">–</b></span><button class="btn ghost" id="tabDn" aria-label="Move this note down to the next note in the mode">▼ Lower</button><button class="btn ghost" id="tabUp" aria-label="Move this note up to the next note in the mode">▲ Higher</button><button class="btn ghost" id="tabUndo" disabled>Undo</button></div>
+        <div class="tabedit"><span class="tenote"><small>Whole riff</small><b>Octave</b></span><button class="btn ghost" id="tabOctDn" aria-label="Whole riff an octave lower">▼ Octave</button><button class="btn ghost" id="tabOctUp" aria-label="Whole riff an octave higher">▲ Octave</button></div>
         <div class="srtab" id="srTab" aria-label="Tablature with a moving play line"></div>
       </details>
       <p class="hint" id="srKind" style="margin:10px 0 0"></p>
@@ -740,7 +741,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-1825';
+const APP_VERSION='2026.11.28-1834';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -3652,6 +3653,22 @@ function tabMove(dir){const r=SR.riff,i=tabSelIdx();if(i<0)return;const x=r.step
   tabUndo.push({id:r.id,steps:before});if(tabUndo.length>30)tabUndo.shift();$('tabUndo').disabled=false;
   delete r.base;r.colorMode=null;r.v=(r.v||0)+1;saveS();renderSR();
   ensureCtx();const t0=ctx.currentTime+.02,keepS=S.sounds[G];S.sounds[G]=SR.sound||keepS;try{playTone(G,t0,x.m,.7,.8);if(x.m2!=null)playTone(G,t0+.006,x.m2,.7,.7)}finally{S.sounds[G]=keepS}}
+// the whole riff an octave up or down: every note keeps its string and shape where it fits (12 frets along),
+// otherwise it moves to another string; if any note has nowhere to go, nothing changes
+function tabOctave(dir){const r=SR.riff;if(!r)return;const G=geomOf(r.inst||crMode),TU=r.tune||TUNING[G],d=12*dir,maxF=G==='guitar'?20:20;
+  const out=JSON.parse(JSON.stringify(r.steps));let fail=false;
+  for(const x of out){if(x.m==null||x.muted)continue;const ps=['pos','pos2','pos3'].filter(k=>x[k]);
+    if(ps.every(k=>x[k].f+d>=0&&x[k].f+d<=maxF)){x.m+=d;if(x.m2!=null)x.m2+=d;if(x.m3!=null)x.m3+=d;ps.forEach(k=>x[k]={s:x[k].s,f:x[k].f+d});continue}
+    // another string: single notes anywhere they fit; chords move their shape across by whole strings
+    const nm=x.m+d;if(x.m2==null){const c=TU.map((o,s)=>({s,f:nm-o})).filter(q=>q.f>=0&&q.f<=maxF).sort((a,b)=>Math.abs(a.f-x.pos.f)-Math.abs(b.f-x.pos.f))[0];if(!c){fail=true;break}x.m=nm;x.pos=c;continue}
+    let ok=false;for(const sh of dir>0?[1,2,3]:[-1,-2,-3]){const cand=ps.map(k=>({s:x[k].s+sh,m:(k==='pos'?x.m:k==='pos2'?x.m2:x.m3)+d}));if(cand.some(q=>q.s<0||q.s>=TU.length))continue;
+      const fs=cand.map(q=>({s:q.s,f:q.m-TU[q.s]}));if(fs.every(q=>q.f>=0&&q.f<=maxF)){x.m+=d;if(x.m2!=null)x.m2+=d;if(x.m3!=null)x.m3+=d;ps.forEach((k,j)=>x[k]=fs[j]);ok=true;break}}
+    if(!ok){fail=true;break}}
+  if(fail){toast('This riff can’t go an octave '+(dir>0?'higher':'lower')+' on this instrument');return}
+  // hammer-ons and pull-offs that no longer work on one string become picked notes
+  out.forEach((x,i)=>{const p=out[i-1];if((x.s==='O'||x.s==='L')&&!(p&&p.pos&&x.pos&&p.pos.s===x.pos.s&&(x.s==='O'?x.pos.f>p.pos.f:x.pos.f<p.pos.f))){x.s='T';if(p){delete p.ham;delete p.pull}}});
+  tabUndo.push({id:r.id,steps:JSON.stringify(r.steps)});$('tabUndo').disabled=false;r.steps=out;delete r.base;r.v=(r.v||0)+1;saveS();renderSR();toast('Whole riff an octave '+(dir>0?'higher':'lower'))}
+$('tabOctUp').onclick=()=>tabOctave(1);$('tabOctDn').onclick=()=>tabOctave(-1);
 $('tabUp').onclick=()=>tabMove(1);$('tabDn').onclick=()=>tabMove(-1);
 $('tabUndo').onclick=()=>{const u=tabUndo.pop();if(u&&SR.riff&&u.id===SR.riff.id){SR.riff.steps=JSON.parse(u.steps);SR.riff.v=(SR.riff.v||0)+1;saveS();renderSR()}$('tabUndo').disabled=!tabUndo.length};
 $('tabPlay').onclick=()=>{if(slBus&&slKind==='riff'){const p=SR.pos||0;slapStop();SR.pos=p;moveTabLine(p)}else slapPlay('riff',SR.pos||0)};
