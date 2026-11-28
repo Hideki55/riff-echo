@@ -734,7 +734,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-1331';
+const APP_VERSION='2026.11.28-1334';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -3305,7 +3305,7 @@ const BT_STYLES={
     pats:['D-D-D-D-D-D-D-D-','D---D-U-D-U-D-U-','D-D-D-DUD-D-D-DU']},
   blues:{gw:{boogie:2.5,ring:1,dstop:2,riff:2,hammer:1,slide:1.4,rest:.7,stab:.7},cells:{A:['B-B-'],B:['B-B-','D--U','B-D-','T-T-','h-B-'],end:['B-B-','F-FF','FFF-','B-FF','FxFF','FpF-']},phrN:['Boogie','Shuffle strum','Boogie then strum'],phr:['B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-','D--UD--UD--UD--UD--UD--UD--UD-XU','B-B-B-B-B-B-B-B-D--UD--UD--UD-XU'],name:'Blues shuffle',tempo:92,beat:'walking:3',swing:true,gtr:'clean',bass:'boogie',bassSnd:'finger',pad:false,chord:'dom7',voice:'boogie',modes:{4:3},blues:true,
     pats:['B-B-B-B-B-B-B-B-']},
-  funk:{gw:{scratch:3,stab:2,riff:2,dstop:1.5,rest:1,hammer:.6,slide:1},cells:{A:['XXAX','A-XX','-XAX','AXXa','A-XA'],B:['XAX-','X-AX','aXXA','XXAA','-AXX','xAxA','T-XT','XhXA'],end:['XAXA','FFX-','XXFF','A-FF','XFXF','FxFx','FpF-','TXTX']},phrN:['16th scratch','Syncopated stabs','Offbeat chanks','Accents and ghosts'],scratch:'chk',phr:['XXAXXXA-XAXXXXA-XXAXXXA-XAXXA-XA','A-XXA-XAX-AXXA-XA-XXA-XAX-AXX-AA','-XAX-XAX-XAX-XAX-XAX-XAX-XAXAXAX','AXXaXXAXXaAXXaXAAXXaXXAXXaAXAXAX'],push:true,name:'Funk',tempo:100,beat:'funk:0',gtr:'strat',bass:'funk',bassSnd:'fingerpunch',pad:false,chord:'7th',voice:'funk',modes:{1:3,4:2,5:1},
+  funk:{gw:{scratch:1.2,stab:2.6,riff:2.6,dstop:2,rest:1.6,hammer:1,slide:1.3,chank:2},cells:{A:['XXAX','A-XX','-XAX','AXXa','A-XA'],B:['XAX-','X-AX','aXXA','XXAA','-AXX','xAxA','T-XT','XhXA'],end:['XAXA','FFX-','XXFF','A-FF','XFXF','FxFx','FpF-','TXTX']},phrN:['16th scratch','Syncopated stabs','Offbeat chanks','Accents and ghosts'],scratch:'chk',phr:['XXAXXXA-XAXXXXA-XXAXXXA-XAXXA-XA','A-XXA-XAX-AXXA-XA-XXA-XAX-AXX-AA','-XAX-XAX-XAX-XAX-XAX-XAX-XAXAXAX','AXXaXXAXXaAXXaXAAXXaXXAXXaAXAXAX'],push:true,name:'Funk',tempo:100,beat:'funk:0',gtr:'strat',bass:'funk',bassSnd:'fingerpunch',pad:false,chord:'7th',voice:'funk',modes:{1:3,4:2,5:1},
     pats:['S-MMS-MMM-S-MMS-','MMSMM-SMMMSMM-SM','S--MS-M-S--MS-MM']},
   pop:{gw:{ring:2,strum8:2.4,strum16:.8,arp:2,hammer:1.2,dstop:.6,riff:.8,rest:.8,stab:.5,slide:.6},cells:{A:['D-DU','D--U','N-du','D-D-','h-DU'],B:['-UDU','-U-U','s-DU','2-DU','-UUD','h-DU','T-T-'],end:['D-DU','-FFF','D-FF','DU2U','FxFF','hFF-']},phrN:['Classic strum','Boom-chick','Arpeggios','Busy strum','Strum with sus'],phr:['D---D-U--U-UD-U-D---D-U--U-Us-U-','N-d-u-d-n-d-u-d-N-d-u-d-n-dUd-u-','r-r-r-r-r-r-r-r-r-r-r-r-r-r-r-r-','D-UUD-U-D-UUD-UUD-UUD-U-D-UUDUDU','D--UD--UD-DUs-DUD--UD--UD-DU2-DU'],push:true,name:'Pop',tempo:100,beat:'pop:0',gtr:'steel',bass:'root8',bassSnd:'finger',pad:true,chord:'triad',voice:'open',modes:{0:4,5:2,4:1},
     pats:['D---D-U--U-UD-U-','D-D-D-U-D-D-D-U-','D--UD-U-D--UD-U-']},
@@ -3337,6 +3337,8 @@ const ROMAN=['I','♭II','II','♭III','III','IV','♭V','V','♭VI','VI','♭VI
 const BTD={gpat:'gen',style:'rock',key:4,mode:'auto',prog:'auto',bpc:1,tempo:112,beat:'auto',
   on:{drums:true,gtr:true,pad:false,bass:true},vol:{drums:.8,gtr:.7,pad:.5,bass:.85},bassType:'auto',gtrSnd:'auto',track:null};
 S.bt=Object.assign({},BTD,S.bt||{});S.bt.on=Object.assign({},BTD.on,S.bt.on);S.bt.vol=Object.assign({},BTD.vol,S.bt.vol);
+// settings saved before the generated guitar existed kept the old fixed patterns: move them to generated once
+if(!S.bt.gv2){S.bt.gv2=1;if(['auto','vary'].includes(String(S.bt.gpat)))S.bt.gpat='gen';if(S.bt.track)delete S.bt.track.gen}
 const BT=S.bt;
 // the chord on scale degree i of a mode: triad, 7th, dominant 7th (blues) or power chord
 function btChord(root,mode,deg,kind){
@@ -3482,7 +3484,7 @@ function btGtrGen(T){const STY=BT_STYLES[T.style];if(!STY.cells)return null;
     strum16:['DUDU','DUXU','D-DU'],palm:['MMMM','MM-M','M-MM','MMD-','MMMMD---'],scratch:['D-XU','XUXU','XXAX','A-XX','-XAX','XAX-'],
     arp:['rrrr','r-r-','r-rr','rrrrrrrr'],riff:['FFF-','F-FF','FF-F','FxFF','F-F-','FpF-','FFxF','F--F'],dstop:['T-T-','T--T','T---','TT-T'],
     hammer:['h---','h-DU','h-T-'],slide:['g---','g-DU','g-A-'],rest:['----','--X-','---U'],boogie:['B-B-','B-B-B-B-'],
-    comp:['C---','C-----C-','--C-','C--C'],skank:['--S-','--SS','X-S-']};
+    comp:['C---','C-----C-','--C-','C--C'],skank:['--S-','--SS','X-S-'],chank:['x-F-','-xF-','F-x-','xxF-','F--x']};
   const W=STY.gw||{ring:2,strum8:2,palm:1,stab:1,riff:1,rest:.6},pick=o=>{const k=Object.keys(o);let s=k.reduce((a,x)=>a+o[x],0)*Math.random();for(const x of k){s-=o[x];if(s<=0)return x}return k[0]};
   const sc=STY.blues?[0,3,5,6,7,10].map(x=>(T.root+x)%12):scaleOf(T.mode).map(x=>(T.root+x)%12);
   const pool=[];for(let m=52;m<=74;m++)if(sc.includes(m%12))pool.push(m);
@@ -3547,7 +3549,7 @@ function btRenderControls(){
   const row=(k,name,extra)=>`<div class="btrow${BT.on[k]?'':' off'}"><div class="bth"><button class="btsw" data-on="${k}" aria-pressed="${!!BT.on[k]}" aria-label="${name} on or off"></button><b>${name}</b></div><input type="range" min="0" max="100" value="${Math.round(BT.vol[k]*100)}" data-vol="${k}" aria-label="${name} volume">${extra||''}</div>`;
   $('btInst').innerHTML=row('drums','Drums')+row('gtr','Guitar',`<select data-sel="gtrSnd" aria-label="Guitar sound">${Object.entries(GS).map(([k,v])=>opt(k,v)).join('')}</select><select data-sel="gpat" aria-label="Guitar pattern">${(STY.cells?opt('gen','Pattern: generated (new each track)')+opt('genvary','Pattern: generated, changes every time round'):'')+opt('auto','Pattern: random each track')+opt('vary','Pattern: change every time round')+(STY.phrN||[]).map((n,i)=>opt(i,'Pattern: '+n)).join('')}</select><small class="hint" id="btPatNow" style="grid-column:1/-1;margin:0">${T&&T.gen?'Generated part with fills into chord changes':T&&STY.phrN?'Now: '+STY.phrN[T.pi]:''}</small>`)+row('pad','Pad (choir)')+row('bass','Suggested bass line',`<select data-sel="bassType" aria-label="Bass line type">${Object.entries(BTYPES).map(([k,v])=>opt(k,v)).join('')}</select>`);
   $('btInst').querySelector('[data-sel=gtrSnd]').value=BT.gtrSnd;$('btInst').querySelector('[data-sel=gpat]').value=String(BT.gpat);$('btInst').querySelector('[data-sel=bassType]').value=BT.bassType}
-function btEnter(){fetchKit('zep');fetchKit('pearl');fetchKit('jazz');if(!BT.track)btNew();else btRender()}
+function btEnter(){fetchKit('zep');fetchKit('pearl');fetchKit('jazz');if(!BT.track||String(BT.gpat).startsWith('gen')&&!BT.track.gen&&BT_STYLES[BT.track.style].cells)btNew();else btRender()}
 $('btPlay').onclick=()=>btStart();
 $('btNew').onclick=()=>{btNew();btRestart()};
 chg('btStyle',v=>{BT.style=v;const s=BT_STYLES[v];if(!['vary','gen','genvary'].includes(BT.gpat))BT.gpat='gen';if(String(BT.gpat).startsWith('gen')&&!s.cells)BT.gpat='auto';BT.tempo=s.tempo;BT.mode='auto';BT.prog='auto';BT.beat='auto';BT.gtrSnd='auto';BT.bassType='auto';BT.on.pad=s.pad;btNew();btRestart()});
