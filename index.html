@@ -739,7 +739,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-1541';
+const APP_VERSION='2026.11.28-1610';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2067,6 +2067,8 @@ const SLCOL={T:'var(--coral)',P:'var(--blue)',S:'#9b5de5',H:'var(--mint)',O:'var
 // keeping, repeating or dropping beats (or 8ths) of the 4/4 bar. Drums get beats written for each meter.
 const METERS={'4/4':{L:16,eighth:false},'3/4':{L:12,beats:[[0,1,3],[0,1,2],[0,2,3]]},'6/8':{L:12,eighth:true,beats:[[0,1,3],[0,2,3]],acc:[0,6]},
   '5/4':{L:20,beats:[[0,1,2,1,3],[0,1,2,2,3],[0,1,0,2,3]]},'7/8':{L:14,eighth:true,drops:[[14,15],[12,13],[8,9]],acc:[0,4,8]},'7/4':{L:28,beats:[[0,1,2,3,0,1,3],[0,1,2,3,1,2,3]]}};
+// the pulse of one bar: quarters, or 8ths in 6/8 (3+3) and 7/8 (2+2+3); acc marks the start of each group
+function meterPulse(ts){const M=METERS[ts]||METERS['4/4'],L=M.L||16,sp=M.eighth?2:4,acc=M.acc||[0],out=[];for(let i=0;i<L;i+=sp)out.push({i,acc:acc.includes(i),down:i===0});return out}
 const TS_LIST=['4/4','3/4','6/8','5/4','7/8','7/4'];
 const SPB=r=>(r&&r.spb)||16;
 function meterMaps(ts){const M=METERS[ts]||METERS['4/4'];if(M.beats)return M.beats.map(bs=>bs.flatMap(b=>[b*4,b*4+1,b*4+2,b*4+3]));
@@ -2289,7 +2291,7 @@ async function slapPlay(kind,from){
       slapHit(x,t0+i*e16+(feel&&feel.swing&&i%2?feel.swing*e16:0),e16,i%4===0,rings[i],feel,inst)}
     if(P.back==='drums'){const keep=DRUMBUS,sb=slBeatSel(P);playDrums(t0,N,sb.st,e16,slBars===0&&from0===0,BL===16?sb.B:meterBeat(SR.riff.ts,sb.st,sb.B),from0,BL);
       const db=drumBuses[drumBuses.length-1];try{db.disconnect();db.connect(slDrum||slBus)}catch(e){}DRUMBUS=keep}
-    else if(P.back==='click'){for(let b=Math.ceil(from0/4);b<N/4;b++)slNoiseHit(t0+b*4*e16,.03,(b*4)%BL?2200:3200,4,(b*4)%BL?.35:.6)}
+    else if(P.back==='click'){const PU=meterPulse(BL===16?'4/4':SR.riff.ts);for(let b0=0;b0<N;b0+=BL)PU.forEach(p=>{const s=b0+p.i;if(s<from0||s>=N)return;slNoiseHit(t0+s*e16,.03,p.down?3200:p.acc?2700:2200,4,p.down?.6:p.acc?.48:.35)})}
     slBars+=N/BL;t0+=N*e16;
     slTimer=setTimeout(cycle,Math.max(10,(t0-ctx.currentTime-.35)*1000));
   };
@@ -3591,7 +3593,7 @@ async function btStart(){
   if(g!==btGen)return;
   const e16=()=>60/BT.tempo/4;let t0=ctx.currentTime+.15,bi=0,first=true;
   // count-in: one bar of sticks (quarters, or 8ths in 6/8 and 7/8)
-  {const k=KITS[bs]||'zep',ko=OUTBUS,M=METERS[BT.track.ts]||METERS['4/4'],L=M.L||16,sp=M.eighth?2:4,nc=Math.round(L/sp);for(let i=0;i<nc;i++){const tt=t0+i*sp*e16();OUTBUS=btBuses.drums;try{drumHit(k,'stick',tt,i?.7:1)}finally{OUTBUS=ko}btSched.push({t:tt,bar:-1,count:nc-i})}t0+=L*e16()}
+  {const k=KITS[bs]||'zep',ko=OUTBUS,M=METERS[BT.track.ts]||METERS['4/4'],L=M.L||16;meterPulse(BT.track.ts).forEach((p,n)=>{const tt=t0+p.i*e16();OUTBUS=btBuses.drums;try{drumHit(k,'stick',tt,p.down?1:p.acc?.85:.55)}finally{OUTBUS=ko}btSched.push({t:tt,bar:-1,count:n+1})});t0+=L*e16()}
   const cycle=()=>{if(g!==btGen)return;const T=BT.track;if(!T)return;
     while(t0<ctx.currentTime+.6){if(BT.gpat==='genvary'&&bi>0&&bi%T.bars.length===0){const G=btGtrGen(T);if(G){T.gen=G.gen;T.fills=G.fills}}
       if(BT.gpat==='vary'&&bi>0&&bi%T.bars.length===0){const L=(BT_STYLES[T.style].pairs||BT_STYLES[T.style].phr||[]).length;if(L>1)btSetPat(T.pi+1+rnd(L-1))}
