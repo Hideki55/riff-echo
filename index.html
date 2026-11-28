@@ -740,7 +740,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-1809';
+const APP_VERSION='2026.11.28-1825';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2877,9 +2877,9 @@ function genBand(st,ST,root,mode,nb,fixed){
     // Power-chord lines, after Outshined: a chord on nearly every 8th. The verse climbs and falls (D D F G F D F C
     // Ab G F) and the chorus climbs in minor thirds to the flat 5, hammers it, falls and lifts home (D F Ab Ab Ab
     // G F D C D). One shape per bar, the last bar takes the home-coming shape so the riff loops.
-    const CL={soundgarden:{p:.6,v:[[0,0,3,5,3,0,3,-2,6,5,3],[0,0,3,5,6,5,3,0,-2,0],[0,3,5,3,0,-2,0,3,5,6,5]],c:[[0,3,6,6,6,5,3,0,-2,0],[0,3,5,6,6,5,3,-2,0],[0,0,3,6,5,3,0,-2,-2,0]]},
-      stp:{p:.35,v:[[0,0,3,5,3,0,-2,0],[0,3,0,5,3,0,-2,0]],c:[[0,3,5,6,5,3,0,0],[5,5,3,0,-2,0]]},nirvana:{p:.35,v:[[0,0,3,3,5,5,-2,-2],[0,5,3,8,7,5]],c:[[0,0,5,5,3,3,0,0],[0,3,5,8,7,5,3,0]]},
-      slither:{p:.4,v:[[0,0,3,5,7,5,3,0],[0,3,5,6,7,6,5,3]],c:[[0,3,5,7,5,3,0,-2,0],[7,6,5,3,0,0]]},iommi:{p:.3,v:[[0,3,5,6,5,3,0],[0,0,3,0,5,6,5,3]],c:[[0,3,5,6,6,5,3,0],[0,-2,0,3,5,3,0]]}};
+    const CL={soundgarden:{p:.7,v:[[0,0,3,5,3,0,3,-2,6,5,3],[0,0,3,5,6,5,3,0,-2,0],[0,3,5,3,0,-2,0,3,5,6,5]],c:[[0,3,6,6,6,5,3,0,-2,0],[0,3,5,6,6,5,3,-2,0],[0,0,3,6,5,3,0,-2,-2,0]]},
+      stp:{p:.5,v:[[0,0,3,5,3,0,-2,0],[0,3,0,5,3,0,-2,0]],c:[[0,3,5,6,5,3,0,0],[5,5,3,0,-2,0]]},nirvana:{p:.35,v:[[0,0,3,3,5,5,-2,-2],[0,5,3,8,7,5]],c:[[0,0,5,5,3,3,0,0],[0,3,5,8,7,5,3,0]]},
+      slither:{p:.55,v:[[0,0,3,5,7,5,3,0],[0,3,5,6,7,6,5,3]],c:[[0,3,5,7,5,3,0,-2,0],[7,6,5,3,0,0]]},iommi:{p:.5,v:[[0,3,5,6,5,3,0],[0,0,3,0,5,6,5,3]],c:[[0,3,5,6,6,5,3,0],[0,-2,0,3,5,3,0]]}};
     const chordLong=()=>{const P=CL[st];const vs=pick(P.v),cs=pick(P.c),Sb=BL/2,out=[];
       const fitBar=seq=>{let s=seq.slice();while(s.length>Sb)s.splice(1+Math.floor(R()*(s.length-3)),1);
         // spare 8ths are shared out evenly: those chords get a chug (or a second hit) after them
@@ -2897,8 +2897,8 @@ function genBand(st,ST,root,mode,nb,fixed){
     //  spoon (Spoonman):   10h12 12 12 12 x 10 12 \7 5 7 0 0 3h5 5 5 0 0 0   single notes: b7 hammered to the octave,
     //                      pulsed, slid down to the 5th, a wiggle, open roots, b3 hammered to the 4th, open roots
     //  pedal (Slither):    the open low string pulsing between chords that climb, then fall back
-    const TLB={soundgarden:{p:1,t:{verse:2,chorus:1.8,spoon:1.5,gesture:2,pedal:.8},ch:.75},slither:{p:1,t:{pedal:3,gesture:1.2,verse:.6},ch:.7},
-      stp:{p:.6,t:{verse:1,chorus:1,pedal:1,gesture:1},ch:.7},iommi:{p:.55,t:{verse:1.5,chorus:1,gesture:1},ch:.6},tool:{p:.45,t:{spoon:2,pedal:.8,gesture:1.2},ch:.2},
+    const TLB={soundgarden:{p:.55,t:{verse:2,chorus:1.8,spoon:1.5,gesture:2,pedal:.8},ch:.75},slither:{p:.6,t:{pedal:3,gesture:1.2,verse:.6},ch:.7},
+      stp:{p:.45,t:{verse:1,chorus:1,pedal:1,gesture:1},ch:.7},iommi:{p:.45,t:{verse:1.5,chorus:1,gesture:1},ch:.6},tool:{p:.45,t:{spoon:2,pedal:.8,gesture:1.2},ch:.2},
       ratm:{p:.5,t:{spoon:1,pedal:1,gesture:1},ch:.25},nirvana:{p:.35,t:{chorus:1,pedal:.5,gesture:.6},ch:.95},metallica:{p:.4,t:{pedal:1,spoon:.6,gesture:.8},ch:.5}};
     const tabLong=()=>{const P=TLB[st],ty=W(P.t),S8=BL/2,total=nb*S8;
       // the frets the riff lives on: blues (0 3 5 6 7 10), pentatonic, dorian-ish (with the 2) or phrygian-ish (with the b2)
@@ -2907,7 +2907,7 @@ function genBand(st,ST,root,mode,nb,fixed){
       const chordy=R()<P.ch,oct=!chordy&&R()<.3;
       // cells, each one 8th (two 16ths); f() = a fretted hit in this riff's voice (power chord, single note or octave)
       const f=d=>[d===0&&!chordy?{k:'N',d:0}:chordy?{k:'C',d}:oct&&d>0?{k:'V',d}:{k:'N',d},null],ff=d=>[f(d)[0],f(d)[0]],
-        ham=(x,y)=>[{k:chordy?'C':'N',d:x},{k:chordy?'CO':'NO',d:y}],pul=x=>[{k:chordy?'C':'N',d:x},{k:chordy?'CL':'NL',d:0}],
+        ham=(x,y)=>R()<.5?[f(y)[0],null]:[{k:chordy?'C':'N',d:x},{k:chordy?'CO':'NO',d:y}],pul=x=>R()<.5?[f(x)[0],null]:[{k:chordy?'C':'N',d:x},{k:chordy?'CL':'NL',d:0}],
         hold=()=>[null,null],mute=()=>[{k:'X'},null],R0=()=>f(0);
       const pk=a=>a[Math.floor(R()*a.length)];
       let tag='';
@@ -3112,10 +3112,58 @@ function varySt(S0,fixed,inst,st){if(!S0||S0.cmp||S0.compose)return S0;
     for(const x in k)if(x!=='w'&&x!=='name')S1[x]=k[x];if(k.linear===false)delete S1.linear;S1.kindName=k.name}
   if(S1.shape&&!S1.linear){const alt=[S1.shape,S1.shape,'AABC','ABBC','ABCC','ABAB','AAAB'];S1.shape=alt[fv.sh%alt.length]}
   return featCellAfter(S1)}
+// ---- Long riffs for the cell-based players (bass, slap and the non-band guitarists) ----
+// The same phrase shapes as the bands' long riffs (a landing gesture, a pedal riff with the root returning in groups,
+// a travelling line, a hammered verse figure), voiced in the player's own way: their scale (pentatonic for some),
+// their dead notes, octaves and density. Chancellor leans on drones and odd groupings, Rocco on muted 16ths.
+const LONG_W={chancellor:{pedal:2.2,gesture:2,spoon:1.6},jaco:{spoon:2,gesture:1.5,pedal:1},rocco:{pedal:2.5,gesture:1.2},jamerson:{gesture:2,spoon:1.6,verse:.8},
+  kaye:{gesture:2,spoon:1.2,verse:1},claypool:{pedal:2,spoon:1.5,gesture:1},flea:{spoon:2,gesture:1.5,pedal:1},rodgers:{pedal:2,gesture:1.5},page:{verse:2,gesture:1.5,spoon:1},
+  hendrix:{spoon:2,verse:1.5,gesture:1},angus:{pedal:2,verse:1.5,gesture:1}};
+function genLongCell(st,ST,root,mode,nb,fixed,inst){
+  const G=geomOf(inst),TU=TUNING[G],NS=TU.length,seed=fixed&&fixed.seed!=null?fixed.seed:Math.floor(Math.random()*4294967295),regen=fixed&&fixed.regen!=null?fixed.regen:-1;
+  const TS=fixed&&fixed.ts||SR.ts||'4/4',BL=(METERS[TS]||METERS['4/4']).L,S8=BL/2,total=nb*S8;
+  let R=mkRng(seed);const pk=a=>a[Math.floor(R()*a.length)],W=o=>{const k=Object.keys(o);let s=Object.values(o).reduce((a,b)=>a+b,0)*R();for(const x of k){s-=o[x];if(s<=0)return x}return k[k.length-1]};
+  const box=srBox(root,TU),lo=fixed&&fixed.lo||box.lo,hi=lo+3,rootM=box.rootM;
+  const sc=scaleOf(mode),BS=(ST.pent?[0,3,5,7,10]:sc.filter(d=>d!==0&&d!==1&&d!==6||st==='chancellor')).filter(d=>d<12).concat([12]);const SET=[0,...BS.filter(d=>d>0)];
+  const up=d=>SET.find(x=>x>d)??d+2,dn=d=>[...SET].reverse().find(x=>x<d)??Math.max(0,d-2);
+  const ghostP=Math.min(.45,(ST.ghost||.2)*.6),octP=Math.min(.5,ST.oct||0),busy=st==='rocco'||st==='jaco'||st==='flea';
+  const build=()=>{const ty=W(LONG_W[st]||{gesture:2,pedal:1.5,spoon:1.5,verse:1});
+    const n=d=>[{k:'N',d},busy&&R()<ghostP?{k:'X'}:null],R0=()=>[R()<ghostP*.6?{k:'X'}:{k:'N',d:0},null],hold=()=>[null,null],ham=(a,b)=>[{k:'N',d:a},{k:'NO',d:b}];
+    const lift=d=>R()<octP&&d>0&&d<12?d+12:d;let cells=[],name='';
+    if(ty==='gesture'){const X=pk(SET.filter(d=>d>=3&&d<=7)),s0=pk([1,1,2]),L=SET.slice(1),asc=[L[Math.min(L.length-1,s0-1)],L[Math.min(L.length-1,s0)],L[Math.min(L.length-1,s0+2)]];
+      const lands=pk([asc,asc,[asc[2],asc[1],asc[0]],[asc[0],asc[2],asc[1]]]);const g=Ld=>[R0(),R0(),hold(),n(X),hold(),R0(),n(lift(Ld)),hold()],k=Math.max(1,Math.floor((total-4)/8));
+      for(let i=0;i<k;i++)cells.push(...g(lands[i%3]));while(cells.length<total-4)cells.push(R0());const l=lands[(k-1)%3];let w=[l,dn(l),dn(dn(l)),dn(dn(dn(l)))];w=w.map((d,i)=>i&&d>=w[i-1]?Math.max(0,w[i-1]-1):d);cells.push(...w.map(n));name='landing riff'}
+    else if(ty==='pedal'){const parts={7:[[3,2,2],[2,2,3]],8:[[3,3,2],[3,2,3]],6:[[3,3],[2,2,2]],10:[[3,3,2,2],[3,2,3,2]],14:[[3,3,2,3,3],[3,2,3,3,3]],12:[[3,3,3,3],[3,3,2,2,2]],5:[[3,2],[2,3]]};
+      const line=pk([[3,5,7],[5,7,10],[2,3,5,7],[3,5,7,10]].map(a=>a.filter(d=>SET.includes(d)||d===12)).filter(a=>a.length>=2))||[3,5,7],cont=line.concat(line.slice(0,-1).reverse());let ci=0;const span=Math.max(1,total*.6);
+      for(let b=0;b<nb;b++){const Gp=(parts[S8]||[[S8]])[b%((parts[S8]||[[S8]]).length)];Gp.forEach(gl=>{cells.push(R0());for(let j=1;j<gl;j++){const d=cont[Math.min(cont.length-1,Math.floor(ci*cont.length/span))];cells.push(n(lift(d)));ci++}})}
+      name='pedal riff (root returning in groups)'}
+    else if(ty==='spoon'){const top=pk([12,SET[SET.length-2]||10,7]),lo2=dn(top),mid=dn(lo2),c3=pk(SET.filter(d=>d>0&&d<=5)),c4=up(c3);
+      const phrase=sec=>[ham(lo2,top),n(top),n(top),busy?[{k:'X'},null]:n(top),n(lo2),n(top),n(mid),n(dn(mid)),n(mid),R0(),...(sec?[ham(c3,c4),n(c3),R0()]:[R0(),ham(c3,c4),n(c4),R0(),R0()])];
+      const p1=phrase(false),kb=Math.max(1,Math.min(nb,Math.round(p1.length/S8)));for(let b=0,j=0;b<nb;b+=kb,j++){let p=phrase(j%2===1);const len=Math.min(kb,nb-b)*S8;while(p.length>len)p.splice(6,1);while(p.length<len)p.splice(p.length-2,0,R0());cells.push(...p)}
+      name='travelling line (high pulses down to the low root, hammered climb)'}
+    else{const a=pk(SET.filter(d=>d>=3&&d<=7)),b2=up(a),top=pk(SET.filter(d=>d>a));
+      const phrase=sec=>[R0(),R0(),ham(a,b2),n(a),R0(),n(a),hold(),...(sec?[n(dn(top)),ham(dn(top),top)]:[n(top),n(dn(top)),n(dn(dn(top)))]),n(a),R0()];
+      for(let b=0;b<nb;b++){let p=phrase(b%2===1);while(p.length>S8)p.splice(7,1);while(p.length<S8)p.splice(p.length-1,0,hold());cells.push(...p)}name='verse riff (open root, hammer, one long note, short descent)'}
+    while(cells.length<total)cells.push(R0());return {flat:cells.flat().slice(0,nb*BL),name}};
+  let B=build();if(regen>=0){R=Math.random;const B2=build();for(let i=regen*BL;i<regen*BL+BL;i++)B.flat[i]=B2.flat[i]}
+  // notes onto the neck: near the player's hand position, the low root on an open string when it is one
+  const steps=[];let prevPos=null;
+  B.flat.forEach((x,i)=>{let st0={s:'-'};
+    if(x&&x.k==='X')st0={s:'T',muted:true};
+    else if(x){let m=rootM+x.d;if(m>TU[NS-1]+15)m-=12;
+      if(x.k==='NO'&&prevPos&&steps[i-1]&&steps[i-1].m!=null){const f=m-TU[prevPos.s];if(f>prevPos.f&&f<=prevPos.f+5){steps[i-1].ham=true;st0={s:'O',m,pos:{s:prevPos.s,f},muted:false};prevPos=st0.pos;steps.push(st0);return}}
+      const q=posFor(m,Array.from({length:NS},(_,k)=>k),lo,hi,TU)||(()=>{let b=null;TU.forEach((o,s)=>{const f=m-o;if(f>=0&&f<=17&&(!b||Math.abs(f-lo)<Math.abs(b.f-lo)))b={s,f}});return b})();
+      if(q){st0={s:'T',m,pos:q,muted:false};prevPos=q}}
+    steps.push(st0)});
+  steps.forEach((x,i)=>{x.bar=Math.floor(i/BL);x.blk=i>>1;x.k=i&1});
+  return {id:newId(),root,mode,steps,box:[lo,hi],style:st,inst:G==='guitar'?'guitar':'bass',fv:ST.__fv,seed,long:true,spb:BL,ts:TS,kind:'long riff: '+B.name+(TS!=='4/4'?' in '+TS:'')}}
 function genStyledRiff(st,fixed,instIn){
   const inst=instIn||crMode,ST=varySt(styOf(inst)[st],fixed,inst,st),mk=Object.keys(ST.modes).map(Number),G=geomOf(inst),TU=TUNING[G],NS=TU.length,LOW=G==='guitar'?[0,1,2]:[0,1],HIGH=G==='guitar'?[3,4,5]:[2,3];
   const root=fixed?fixed.root:SR.key==='random'?(ST.keys?slPick(Object.keys(ST.keys).map(Number),Object.values(ST.keys)):rnd(12)):+SR.key,mode=fixed?fixed.mode:SR.mode==='random'?slPick(mk,mk.map(k=>ST.modes[k])):+SR.mode;
   const explicit=fixed?!fixed.band:SR.mode!=='random';
+  if(!ST.cmp&&(fixed&&fixed.long!=null?fixed.long:SR.long)){const nbL=+SR.bars||2;
+    if(inst==='slap'){const r=genLongCell(st,ST,root,mode,nbL,fixed,'bass');return toSlap(r,SR_STYLES[st]?st:'mix')}
+    return genLongCell(st,ST,root,mode,nbL,fixed,inst)}
   if(ST.compose==='sabbath')return bandColor(genSabbath(ST,root,mode,+SR.bars||1),ST,explicit,mode);
   if(ST.cmp)return bandColor(genBand(st,ST,root,mode,+SR.bars||1,fixed),ST,explicit,mode);
   const sc=ST.notes?ST.notes.map(x=>(root+x)%12):scaleOf(mode).map(x=>(root+x)%12),inS=m=>sc.includes(m%12),deg=m=>((m-root)%12+12)%12;
@@ -3363,7 +3411,7 @@ function renderSRControls(){
   // the rhythm yardstick is a slap tool: shown (open) only for slap players
   $('yardBox').hidden=ci!=='slap';if(ci==='slap')$('yardBox').open=true;
   {const [fi,fs]=featKey(),fl=featList(fi,fs);$('srFeatF').hidden=!fl.length;$('srFeat').innerHTML=fl.map(f=>`<button type="button" class="slchip" data-feat="${f.id}" aria-pressed="${f.on}">${f.name}</button>`).join('')}
-  $('srTs').value=SR.ts||'4/4';{const canLong=crMode==='guitar'&&!!(STY()[SR.style]||{}).cmp;$('srBars').querySelectorAll('.longopt').forEach(o=>{o.hidden=!canLong;o.disabled=!canLong});$('srBars').value=SR.long&&canLong?'L'+SR.bars:String(SR.bars)}$('srSpace').value=SR.space;$('srGhosts').value=SR.ghosts;$('srBack').value=SR.back;$('srFx').value=SR.fx||'none';
+  $('srTs').value=SR.ts||'4/4';{const canLong=true;$('srBars').querySelectorAll('.longopt').forEach(o=>{o.hidden=!canLong;o.disabled=!canLong});$('srBars').value=SR.long&&canLong?'L'+SR.bars:String(SR.bars)}$('srSpace').value=SR.space;$('srGhosts').value=SR.ghosts;$('srBack').value=SR.back;$('srFx').value=SR.fx||'none';
   $('srBeat').innerHTML=beatOpts();$('srBeat').value=slBeatKey(SR);$('srBeat').disabled=SR.back!=='drums';
   $('srTone').value=SL.tone||'real';$('srNames').checked=SR.showNames;
   $('srTempo').value=SR.tempo;$('srTempoVal').textContent=SR.tempo;
