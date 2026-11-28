@@ -739,7 +739,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-1747';
+const APP_VERSION='2026.11.28-1801';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -1571,7 +1571,16 @@ const MBEATS={
   '5/4':{rock:{k:[0,8,12],s:[4,16],h:rng(20,2),c:[0]},funk:{k:[0,3,8,11],s:[4,16],gh:[7,14,19],h:rng(20,1),c:[0]},metal:{k:[0,2,8,10,12,14],s:[4,16],r:rng(20,4),c:[0]},swing:{k:[0,12],s:[16],r:[0,4,6,8,12,16,18],p:[4,12],c:[0]}},
   '7/8':{rock:{k:[0,8],s:[4,10],h:rng(14,2),acc:[0,4,8],c:[0]},funk:{k:[0,6,8],s:[4,10],gh:[3,13],h:rng(14,1),acc:[0,4,8],c:[0]},metal:{k:[0,2,6,8,12],s:[4,10],r:[0,4,8],c:[0]},swing:{k:[0,8],s:[4,10],r:rng(14,2),acc:[0,4,8],c:[0]}},
   '7/4':{rock:{k:[0,8,16,22],s:[4,12,20,24],h:rng(28,2),c:[0]},funk:{k:[0,3,10,16,19],s:[4,12,20,24],gh:[7,15,27],h:rng(28,1),c:[0]},metal:{k:[0,2,8,10,16,18,22],s:[4,12,20,24],r:rng(28,4),c:[0]},swing:{k:[0,16],s:[12,24],r:[0,4,6,8,12,16,20,22,24],p:[4,12,20],c:[0]}}};
-function meterBeat(ts,style,B4){const T=MBEATS[ts];if(!T)return B4;const fam=style==='funk'?'funk':style==='metal'?'metal':style==='walking'&&!(B4&&B4.straight)?'swing':'rock';
+// a beat in another meter. The beat you picked is re-cut to the meter (its kick, snare, hats, ghosts and cymbals
+// follow the same beats the riffs are cut by), so every beat choice still sounds different; 6/8 keeps its own
+// lilting family beats (a 4/4 beat can't be re-cut into a 3+3 feel) but takes the hats or ride of the beat you picked.
+function meterBeat(ts,style,B4){const T=MBEATS[ts];if(!T)return B4;
+  if(B4&&ts!=='6/8'&&METERS[ts]){const map=meterMaps(ts)[0],o={};for(const k in B4){const v=B4[k];
+      if(Array.isArray(v)&&v.every(x=>typeof x==='number')){o[k]=k==='c'?(v.includes(0)?[0]:[]):map.map((src,j)=>v.includes(src)?j:-1).filter(j=>j>=0)}else o[k]=v}
+    if(METERS[ts].acc)o.acc=METERS[ts].acc;return o}
+  if(B4&&ts==='6/8'){const fam=style==='funk'?'funk':style==='metal'?'metal':style==='walking'&&!B4.straight?'swing':'rock',B={...T[fam]};
+    if(B4.r&&!B4.h&&B.h){B.r=B.h;delete B.h}if(B4.o&&B.h)B.o=[10];return B}
+const fam=style==='funk'?'funk':style==='metal'?'metal':style==='walking'&&!(B4&&B4.straight)?'swing':'rock';
   const B={...T[fam]};if(fam==='rock'&&B4&&B4.r&&!B4.h){B.r=B.h;delete B.h}return B}
 function playDrumsSynth(t0,n16,style,e16){
   const g=GROOVES[style]||GROOVES.rock;
