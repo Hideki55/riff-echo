@@ -734,7 +734,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-1324';
+const APP_VERSION='2026.11.28-1331';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -3301,15 +3301,15 @@ $('ystick').onclick=e=>{const g=e.target.closest('[data-i]');if(!g)return;const 
 // modes and progressions suit it. Chords are built from the chosen mode (diatonic triads or 7ths), so the
 // progression and the scale shown for improvising always agree.
 const BT_STYLES={
-  rock:{cells:{A:['D-DU','D--U','D-X-','DUDU','D-D-','h-DU','D-M-','MMDU'],B:['-UDU','XUDU','s-DU','D-sU','-U-U','T-TU','x-DU','Dh-U','MMD-'],end:['D-DU','F-FF','FFF-','DUFF','D-FF','FxF-','T-FF','hFF-','FpF-']},phrN:['Push 3-3-2','Muted backbeat','Open and scratchy','Driving with sus2'],phr:['D--D--D-D-DUDUDUD-DUD-sUD--UD-DU','D-X-D-X-DUD-s-D-D-X-D-XUDUDXD-DU','D---DUXUD---DUXUD---DUXUs-sUD-DU','D-DUD-DUD-sUs-DUD-DUD-DU2-2UDUDU'],push:true,name:'Rock',tempo:112,beat:'rock:1',gtr:'crunch',bass:'eighths',bassSnd:'pick',pad:false,chord:'triad',voice:'barre',modes:{0:3,5:3,4:2,1:1},
+  rock:{gw:{ring:2,stab:1.3,strum8:2,strum16:.6,palm:1.8,scratch:1,arp:.5,riff:1.6,dstop:1,hammer:1,slide:1,rest:.7},cells:{A:['D-DU','D--U','D-X-','DUDU','D-D-','h-DU','D-M-','MMDU'],B:['-UDU','XUDU','s-DU','D-sU','-U-U','T-TU','x-DU','Dh-U','MMD-'],end:['D-DU','F-FF','FFF-','DUFF','D-FF','FxF-','T-FF','hFF-','FpF-']},phrN:['Push 3-3-2','Muted backbeat','Open and scratchy','Driving with sus2'],phr:['D--D--D-D-DUDUDUD-DUD-sUD--UD-DU','D-X-D-X-DUD-s-D-D-X-D-XUDUDXD-DU','D---DUXUD---DUXUD---DUXUs-sUD-DU','D-DUD-DUD-sUs-DUD-DUD-DU2-2UDUDU'],push:true,name:'Rock',tempo:112,beat:'rock:1',gtr:'crunch',bass:'eighths',bassSnd:'pick',pad:false,chord:'triad',voice:'barre',modes:{0:3,5:3,4:2,1:1},
     pats:['D-D-D-D-D-D-D-D-','D---D-U-D-U-D-U-','D-D-D-DUD-D-D-DU']},
-  blues:{cells:{A:['B-B-'],B:['B-B-','D--U','B-D-','T-T-','h-B-'],end:['B-B-','F-FF','FFF-','B-FF','FxFF','FpF-']},phrN:['Boogie','Shuffle strum','Boogie then strum'],phr:['B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-','D--UD--UD--UD--UD--UD--UD--UD-XU','B-B-B-B-B-B-B-B-D--UD--UD--UD-XU'],name:'Blues shuffle',tempo:92,beat:'walking:3',swing:true,gtr:'clean',bass:'boogie',bassSnd:'finger',pad:false,chord:'dom7',voice:'boogie',modes:{4:3},blues:true,
+  blues:{gw:{boogie:2.5,ring:1,dstop:2,riff:2,hammer:1,slide:1.4,rest:.7,stab:.7},cells:{A:['B-B-'],B:['B-B-','D--U','B-D-','T-T-','h-B-'],end:['B-B-','F-FF','FFF-','B-FF','FxFF','FpF-']},phrN:['Boogie','Shuffle strum','Boogie then strum'],phr:['B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-','D--UD--UD--UD--UD--UD--UD--UD-XU','B-B-B-B-B-B-B-B-D--UD--UD--UD-XU'],name:'Blues shuffle',tempo:92,beat:'walking:3',swing:true,gtr:'clean',bass:'boogie',bassSnd:'finger',pad:false,chord:'dom7',voice:'boogie',modes:{4:3},blues:true,
     pats:['B-B-B-B-B-B-B-B-']},
-  funk:{cells:{A:['XXAX','A-XX','-XAX','AXXa','A-XA'],B:['XAX-','X-AX','aXXA','XXAA','-AXX','xAxA','T-XT','XhXA'],end:['XAXA','FFX-','XXFF','A-FF','XFXF','FxFx','FpF-','TXTX']},phrN:['16th scratch','Syncopated stabs','Offbeat chanks','Accents and ghosts'],scratch:'chk',phr:['XXAXXXA-XAXXXXA-XXAXXXA-XAXXA-XA','A-XXA-XAX-AXXA-XA-XXA-XAX-AXX-AA','-XAX-XAX-XAX-XAX-XAX-XAX-XAXAXAX','AXXaXXAXXaAXXaXAAXXaXXAXXaAXAXAX'],push:true,name:'Funk',tempo:100,beat:'funk:0',gtr:'strat',bass:'funk',bassSnd:'fingerpunch',pad:false,chord:'7th',voice:'funk',modes:{1:3,4:2,5:1},
+  funk:{gw:{scratch:3,stab:2,riff:2,dstop:1.5,rest:1,hammer:.6,slide:1},cells:{A:['XXAX','A-XX','-XAX','AXXa','A-XA'],B:['XAX-','X-AX','aXXA','XXAA','-AXX','xAxA','T-XT','XhXA'],end:['XAXA','FFX-','XXFF','A-FF','XFXF','FxFx','FpF-','TXTX']},phrN:['16th scratch','Syncopated stabs','Offbeat chanks','Accents and ghosts'],scratch:'chk',phr:['XXAXXXA-XAXXXXA-XXAXXXA-XAXXA-XA','A-XXA-XAX-AXXA-XA-XXA-XAX-AXX-AA','-XAX-XAX-XAX-XAX-XAX-XAX-XAXAXAX','AXXaXXAXXaAXXaXAAXXaXXAXXaAXAXAX'],push:true,name:'Funk',tempo:100,beat:'funk:0',gtr:'strat',bass:'funk',bassSnd:'fingerpunch',pad:false,chord:'7th',voice:'funk',modes:{1:3,4:2,5:1},
     pats:['S-MMS-MMM-S-MMS-','MMSMM-SMMMSMM-SM','S--MS-M-S--MS-MM']},
-  pop:{cells:{A:['D-DU','D--U','N-du','D-D-','h-DU'],B:['-UDU','-U-U','s-DU','2-DU','-UUD','h-DU','T-T-'],end:['D-DU','-FFF','D-FF','DU2U','FxFF','hFF-']},phrN:['Classic strum','Boom-chick','Arpeggios','Busy strum','Strum with sus'],phr:['D---D-U--U-UD-U-D---D-U--U-Us-U-','N-d-u-d-n-d-u-d-N-d-u-d-n-dUd-u-','r-r-r-r-r-r-r-r-r-r-r-r-r-r-r-r-','D-UUD-U-D-UUD-UUD-UUD-U-D-UUDUDU','D--UD--UD-DUs-DUD--UD--UD-DU2-DU'],push:true,name:'Pop',tempo:100,beat:'pop:0',gtr:'steel',bass:'root8',bassSnd:'finger',pad:true,chord:'triad',voice:'open',modes:{0:4,5:2,4:1},
+  pop:{gw:{ring:2,strum8:2.4,strum16:.8,arp:2,hammer:1.2,dstop:.6,riff:.8,rest:.8,stab:.5,slide:.6},cells:{A:['D-DU','D--U','N-du','D-D-','h-DU'],B:['-UDU','-U-U','s-DU','2-DU','-UUD','h-DU','T-T-'],end:['D-DU','-FFF','D-FF','DU2U','FxFF','hFF-']},phrN:['Classic strum','Boom-chick','Arpeggios','Busy strum','Strum with sus'],phr:['D---D-U--U-UD-U-D---D-U--U-Us-U-','N-d-u-d-n-d-u-d-N-d-u-d-n-dUd-u-','r-r-r-r-r-r-r-r-r-r-r-r-r-r-r-r-','D-UUD-U-D-UUD-UUD-UUD-U-D-UUDUDU','D--UD--UD-DUs-DUD--UD--UD-DU2-DU'],push:true,name:'Pop',tempo:100,beat:'pop:0',gtr:'steel',bass:'root8',bassSnd:'finger',pad:true,chord:'triad',voice:'open',modes:{0:4,5:2,4:1},
     pats:['D---D-U--U-UD-U-','D-D-D-U-D-D-D-U-','D--UD-U-D--UD-U-']},
-  grunge:{cells:{A:['D-D-','D-M-','D--M','MMD-','D-DD'],B:['D-DM','-MD-','D-DD','M-D-','DMDM','h-D-'],end:['D-DD','DMDM','FFD-','D-FF','FxFD']},phrN:['8ths with mutes','Push and mute','Big and open','Chug and hit'],phr:['D-D-M-D-D-D-M-D-D-D-M-D-D-DMDMD-','D--MD--MD-D-M-D-D--MD--MD-D-DDD-','D-------D-M-D---D-------D-M-DUDU','MMD-MMD-MMD-D-D-MMD-MMD-MMD-DDD-'],push:true,name:'Grunge',tempo:104,beat:'rock:7',gtr:'heavy',bass:'eighths',bassSnd:'pick',pad:false,chord:'power',voice:'power',modes:{5:3,2:1,1:1},
+  grunge:{gw:{ring:2.5,palm:2,strum8:1.5,riff:1.2,rest:1,slide:1,stab:1},cells:{A:['D-D-','D-M-','D--M','MMD-','D-DD'],B:['D-DM','-MD-','D-DD','M-D-','DMDM','h-D-'],end:['D-DD','DMDM','FFD-','D-FF','FxFD']},phrN:['8ths with mutes','Push and mute','Big and open','Chug and hit'],phr:['D-D-M-D-D-D-M-D-D-D-M-D-D-DMDMD-','D--MD--MD-D-M-D-D--MD--MD-D-DDD-','D-------D-M-D---D-------D-M-DUDU','MMD-MMD-MMD-D-D-MMD-MMD-MMD-DDD-'],push:true,name:'Grunge',tempo:104,beat:'rock:7',gtr:'heavy',bass:'eighths',bassSnd:'pick',pad:false,chord:'power',voice:'power',modes:{5:3,2:1,1:1},
     pats:['D-D-D-DMD-D-D-DM','D--MD-M-D--MD-M-','D-------D-M-D---']},
   metal:{phrN:['Gallop','Gallop hits','16th chug','Thrash 8ths','Thrash hits','Half-time','Chug and slam'],name:'Metal',tempo:120,beat:'metal:1',gtr:'hgain',bass:'riff',bassSnd:'pick',pad:false,chord:'power',voice:'power',modes:{2:3,5:2,6:.5},
     // progressions as semitones above the key: flat 2, flat 3, flat 5 (tritone), flat 6, flat 7 moves
@@ -3317,11 +3317,11 @@ const BT_STYLES={
     pairs:[{pat:'H-PPP-PPH-PPP-PPH-PPP-PPH-H-H-HH',beat:'metal:2'},{pat:'H-PPH-PPP-PPH---H-PPH-PPP-PPHHHH',beat:'metal:2'},{pat:'HPPPPPPPH-PPPPPPHPPPPPPPH-PPH-H-',beat:'metal:0'},
       {pat:'H---PPPPH---PPPPH---PPPPH-H-H-H-',beat:'metal:1'},{pat:'H-P-P-P-H-P-P-H-H-P-P-P-H-PPH-H-',beat:'metal:1'},{pat:'H--PP--PH--PP-H-H--PP--PH-H-H---',beat:'metal:5'},{pat:'PPPPH---PPPPH-H-PPPPH---PPH-H-H-',beat:'metal:0'}],
     pats:['H-PPP-PPH-PPP-PP']},
-  jazz:{cells:{A:['C---','C--C','--C-'],B:['C---','-C--','C-C-','---C'],end:['C---','--C-','F-F-','C-FF','FxF-']},phrN:['Four to the bar','Charleston','Anticipations','Mixed comping'],phr:['C---C---C---C---C---C---C---C---','C-----C---------C-----C-----C---','C--C----C--C----C-----C-C-----C-','C---C---C-----C-C---C---C---C-C-'],push:true,name:'Jazz swing',tempo:132,beat:'walking:0',swing:true,gtr:'clean',bass:'walking',bassSnd:'upright',pad:false,chord:'7th',voice:'shell',modes:{0:3,1:2,5:1},
+  jazz:{gw:{comp:3,rest:2,riff:1,stab:.8},cells:{A:['C---','C--C','--C-'],B:['C---','-C--','C-C-','---C'],end:['C---','--C-','F-F-','C-FF','FxF-']},phrN:['Four to the bar','Charleston','Anticipations','Mixed comping'],phr:['C---C---C---C---C---C---C---C---','C-----C---------C-----C-----C---','C--C----C--C----C-----C-C-----C-','C---C---C-----C-C---C---C---C-C-'],push:true,name:'Jazz swing',tempo:132,beat:'walking:0',swing:true,gtr:'clean',bass:'walking',bassSnd:'upright',pad:false,chord:'7th',voice:'shell',modes:{0:3,1:2,5:1},
     pats:['C---C---C---C---','C---C--CC---C---','C--C--C-C---C---']},
-  reggae:{cells:{A:['--S-','--SS'],B:['--S-','X-S-','--SS'],end:['--S-','--SS','--SF']},phrN:['Skank','Double skank','Skank with mutes'],phr:['--S---S---S---S---S---S---S---SS','--SS--S---SS--S---S---S---S-S-S-','--S-X-S-X-S-X-S---S-X-S-X-S-XSS-'],name:'Reggae',tempo:76,beat:'pop:5',gtr:'clean',bass:'reggae',bassSnd:'finger',pad:true,chord:'triad',voice:'skank',modes:{0:2,5:2,1:2},
+  reggae:{gw:{skank:4,rest:.6,riff:.4},cells:{A:['--S-','--SS'],B:['--S-','X-S-','--SS'],end:['--S-','--SS','--SF']},phrN:['Skank','Double skank','Skank with mutes'],phr:['--S---S---S---S---S---S---S---SS','--SS--S---SS--S---S---S---S-S-S-','--S-X-S-X-S-X-S---S-X-S-X-S-XSS-'],name:'Reggae',tempo:76,beat:'pop:5',gtr:'clean',bass:'reggae',bassSnd:'finger',pad:true,chord:'triad',voice:'skank',modes:{0:2,5:2,1:2},
     pats:['--S---S---S---S-','--S---S---SS--S-']},
-  bossa:{cells:{A:['S--S','N-S-'],B:['--S-','S--S','n-S-'],end:['--S-','S--S','F-S-']},phrN:['Classic bossa','Thumb and chords','Variation'],phr:['S--S--S---S--S--S--S--S--S--S---','N-S-n-S-N-S-n-SSN-S-n-S-N-S-n-S-','S--S--S---S--S--S--S---S-S--S---'],push:true,name:'Bossa nova',tempo:128,beat:'walking:4',gtr:'nylon',bass:'bossa',bassSnd:'upright',pad:true,chord:'7th',voice:'shell',modes:{0:3,1:2,5:1},
+  bossa:{gw:{comp:1,stab:1,arp:1.2,rest:.6,riff:.5,slide:.4},cells:{A:['S--S','N-S-'],B:['--S-','S--S','n-S-'],end:['--S-','S--S','F-S-']},phrN:['Classic bossa','Thumb and chords','Variation'],phr:['S--S--S---S--S--S--S--S--S--S---','N-S-n-S-N-S-n-SSN-S-n-S-N-S-n-S-','S--S--S---S--S--S--S---S-S--S---'],push:true,name:'Bossa nova',tempo:128,beat:'walking:4',gtr:'nylon',bass:'bossa',bassSnd:'upright',pad:true,chord:'7th',voice:'shell',modes:{0:3,1:2,5:1},
     pats:['S--S--S---S--S--','S--S--S--S--S---']}};
 // common progressions as scale degrees (0 = I), with the modes they suit
 const BT_PROGS=[
@@ -3353,7 +3353,7 @@ function btModeFor(st){const M=BT_STYLES[st].modes;return BT.mode==='auto'?+slPi
 // power-chord styles skip chords whose 5th isn't in the scale (e.g. ii in Aeolian), so the riffs never clash
 function btProgList(mode,st){if(BT_STYLES[st].blues)return [BT_BLUES];
   if(BT_STYLES[st].semis){const sc=scaleOf(mode);return BT_STYLES[st].semis.filter(p=>p.every(s=>s===6||sc.includes(s))).map(p=>({id:'s'+p.join('-'),d:p,semi:true}))}const sc=scaleOf(mode),p5=d=>((sc[(d+4)%7]+12*Math.floor((d+4)/7))-sc[d])===7;
-  let L=BT_PROGS.filter(p=>p.m.includes(mode));if(BT_STYLES[st].chord==='triad'){const L2=L.filter(p=>p.d.every(p5));if(L2.length)L=L2}if(BT_STYLES[st].chord==='power'){const L2=L.filter(p=>p.d.every(p5));L=L2.length?L2:[{d:[0,5,6,0].filter(p5).length===4?[0,5,6,0]:[0,0]}]}
+  let L=BT_PROGS.filter(p=>p.m.includes(mode));if(st!=='jazz'){const L2=L.filter(p=>p.d.every(p5));if(L2.length)L=L2}if(BT_STYLES[st].chord==='power'){const L2=L.filter(p=>p.d.every(p5));L=L2.length?L2:[{d:[0,5,6,0].filter(p5).length===4?[0,5,6,0]:[0,0]}]}
   return L.map(p=>({id:p.d.join('-'),d:p.d}))}
 // ---- one bar of suggested bass for a chord (16 sixteenths), heading for the next chord's root
 function btBassBar(type,ch,next,root,mode,swing,pat){
@@ -3435,6 +3435,7 @@ function btPlayBar(bar,t0,e16,first){
         if(c==='N'||c==='n'){const m=c==='N'?v[0]:v[0]+ch.fifth;playTone('guitar',t,m>v[0]+12?m-12:m,Math.min(n,4)*e16*.95,.85);continue}
         if(c==='r'){const m=v[AR[ar++%AR.length]%v.length];playTone('guitar',t,m,Math.min(n+2,6)*e16,.72);continue}
         if(c==='H'){v.forEach((m,k)=>playTone('guitar',t+k*.006,m,n*e16*.95,.98));continue}
+        if(c==='g'){v.forEach((m,k)=>playTone('guitar',t+k*.009,m,Math.min(n,8)*e16*.95,.9,-1));continue}
         if(c==='B'){v.forEach((m,k)=>playTone('guitar',t+k*.008,m,Math.min(n,2)*e16*.9,.85));continue}
         const short='AaSC'.includes(c),ring=(short?(c==='C'?Math.min(n,2):1):Math.min(n,8))*e16*(short?(STY.scratch==='chk'?.5:.7):.95);
         const vel={D:.9,U:.62,d:.55,u:.45,A:1,a:.5,S:.8,C:.72,s:.85,'2':.85}[c]||.8,up=c==='U'||c==='u';
@@ -3474,21 +3475,36 @@ function btRenderPlay(){const b=$('btPlay');b.querySelector('span').textContent=
 // variations, and on the bar before a chord change an ending cell that often holds a single-note fill. Fill notes
 // come from the mode's scale (the blues scale for blues) and walk into a note of the next chord, so the part
 // always follows the progression.
-function btGtrGen(T){const STY=BT_STYLES[T.style],C=STY.cells;if(!C)return null;
-  const pk=a=>a[rnd(a.length)],m1=pk(C.A),m2=pk(C.A),b1=pk(C.B),b2=pk(C.B);
+function btGtrGen(T){const STY=BT_STYLES[T.style];if(!STY.cells)return null;
+  // gestures a guitarist strings together (4 or 8 sixteenths). F = single note, x = dead note, p = pull-off,
+  // g = chord slid into from a fret below, T = double stop, h = hammer-on, r = arpeggio note, M = palm mute
+  const GS={ring:['D---','D-------','g-------','D---D---'],stab:['A---','A-A-','-A--','A--A','a-A-'],strum8:['D-DU','D-U-','D-DU','-UDU'],
+    strum16:['DUDU','DUXU','D-DU'],palm:['MMMM','MM-M','M-MM','MMD-','MMMMD---'],scratch:['D-XU','XUXU','XXAX','A-XX','-XAX','XAX-'],
+    arp:['rrrr','r-r-','r-rr','rrrrrrrr'],riff:['FFF-','F-FF','FF-F','FxFF','F-F-','FpF-','FFxF','F--F'],dstop:['T-T-','T--T','T---','TT-T'],
+    hammer:['h---','h-DU','h-T-'],slide:['g---','g-DU','g-A-'],rest:['----','--X-','---U'],boogie:['B-B-','B-B-B-B-'],
+    comp:['C---','C-----C-','--C-','C--C'],skank:['--S-','--SS','X-S-']};
+  const W=STY.gw||{ring:2,strum8:2,palm:1,stab:1,riff:1,rest:.6},pick=o=>{const k=Object.keys(o);let s=k.reduce((a,x)=>a+o[x],0)*Math.random();for(const x of k){s-=o[x];if(s<=0)return x}return k[0]};
   const sc=STY.blues?[0,3,5,6,7,10].map(x=>(T.root+x)%12):scaleOf(T.mode).map(x=>(T.root+x)%12);
-  const pool=[];for(let m=55;m<=74;m++)if(sc.includes(m%12))pool.push(m);
+  const pool=[];for(let m=52;m<=74;m++)if(sc.includes(m%12))pool.push(m);
+  const near=(pcs,c=62)=>pool.filter(m=>pcs.includes(m%12)).reduce((a,x)=>Math.abs(x-c)<Math.abs(a-c)?x:a,c);
+  // a bar: gestures until 16 steps are filled, never the same kind three times running
+  const mkBar=()=>{let pos=0,last=[],out=[];while(pos<16){let k,tries=0;do{k=pick(W);tries++}while(tries<8&&last.length>=2&&last[0]===k&&last[1]===k);
+      const opts=GS[k].filter(s=>s.length<=16-pos);if(!opts.length){out.push({k:'rest',s:'----'.slice(0,16-pos)});break}
+      const s=opts[Math.floor(Math.random()*opts.length)];out.push({k,s});pos+=s.length;last=[k,last[0]]}return out};
+  const A=mkBar(),B=A.map(g=>({...g}));
+  {// the answer bar changes its second half
+    let pos=0,i=0;for(;i<B.length&&pos<8;i++)pos+=B[i].s.length;const tail=mkBar();let need=16-pos,nb=[];for(const g of tail){if(need<=0)break;if(g.s.length<=need){nb.push(g);need-=g.s.length}}if(need>0)nb.push({k:'rest',s:'-'.repeat(need)});B.splice(i,B.length-i,...nb)}
+  const endG=()=>{const r=Math.random();const k=r<.6?'riff':r<.75?'dstop':r<.9?'slide':'hammer';return {k,s:GS[k].filter(s=>s.length===4)[Math.floor(Math.random()*GS[k].filter(s=>s.length===4).length)],end:true}};
   const gen=[],fills=[];
   T.bars.forEach((b,k)=>{const change=b.last&&b.next&&b.next.r!==b.ch.r,lastBar=k===T.bars.length-1;
-    let cells=k%2===0?[m1,m2,m1,b1]:[m1,m2,b2,Math.random()<.5?b1:m2];
-    if((change||lastBar)&&Math.random()<.8)cells[3]=pk(C.end);
-    else if(Math.random()<.15)cells[2]=pk(C.B);
-    const s=cells.join('');gen.push(s);
-    // fill notes: walk down (or up) the scale into the next chord's root or 3rd
-    const nF=(s.match(/[Fxp]/g)||[]).length;let f=[];
-    if(nF){const nx=b.next||b.ch,tg=[nx.r,(nx.r+nx.third)%12],targets=pool.filter(m=>tg.includes(m%12));
-      const tgt=targets.length?targets.reduce((a,c)=>Math.abs(c-64)<Math.abs(a-64)?c:a):64,ti=pool.indexOf(tgt),up=Math.random()<.35;
-      for(let j=nF;j>=1;j--){const idx=ti+(up?-j:j);f.push(pool[Math.max(0,Math.min(pool.length-1,idx))])}}
+    let G=(k%4===3?B:k%2?B:A).map(g=>({...g}));
+    if((change||lastBar)&&Math.random()<.75){let pos=0;const out=[];for(const g of G){if(pos+g.s.length>12){if(pos<12)out.push({k:'rest',s:'-'.repeat(12-pos)});break}out.push(g);pos+=g.s.length}out.push(endG());G=out}
+    const s=G.map(g=>g.s).join('').slice(0,16).padEnd(16,'-');gen.push(s);
+    // notes for single-note gestures: riffs move around the chord's tones, endings walk into the next chord
+    const f=[],ch=b.ch,ctones=[ch.r,(ch.r+ch.third)%12,(ch.r+ch.fifth)%12];
+    G.forEach(g=>{const n=(g.s.match(/[Fxp]/g)||[]).length;if(!n)return;
+      if(g.end){const nx=b.next||ch,tgt=near([nx.r,(nx.r+nx.third)%12],62),ti=pool.indexOf(tgt),up=Math.random()<.35;for(let j=n;j>=1;j--)f.push(pool[Math.max(0,Math.min(pool.length-1,ti+(up?-j:j)))])}
+      else{let cur=pool.indexOf(near(ctones,58+rnd(8)));const dir=Math.random()<.5?1:-1;for(let j=0;j<n;j++){f.push(pool[Math.max(0,Math.min(pool.length-1,cur))]);cur+=Math.random()<.75?dir:(Math.random()<.5?2*dir:-dir)}}});
     fills.push(f)});
   return {gen,fills}}
 // switch the guitar to another pattern of the same style (the riff-locked bass and matched drums follow)
