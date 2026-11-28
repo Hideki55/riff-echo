@@ -643,6 +643,7 @@ input[type=range]{accent-color:var(--acc)}
         <label class="fld full" id="srSoundF"><span>Sound</span><select id="srSound"></select></label>
         <label class="fld"><span>Key</span><select id="srKeySel"></select></label>
         <label class="fld"><span>Mode</span><select id="srModeSel"></select></label>
+        <label class="fld full"><span>Time signature</span><select id="srTs"><option value="4/4">4/4 (normal)</option><option value="3/4">3/4</option><option value="6/8">6/8</option><option value="5/4">5/4</option><option value="7/8">7/8</option><option value="7/4">7/4</option></select></label>
         <label class="fld full"><span>Length</span><select id="srBars"><option value="1">1 bar</option><option value="2">2 bars: call &amp; response</option><option value="4">4 bars: call, response ×2</option><option value="8">8 bars: two phrases with a new call in the middle</option></select></label>
         <label class="fld"><span>Space</span><select id="srSpace"><option value="0">Busy: fill the gaps</option><option value="1">Natural for the player</option><option value="2">More space</option><option value="3">Lots of space</option></select></label>
         <label class="fld"><span>Dead notes</span><select id="srGhosts"><option value="0">Few</option><option value="1">Some</option><option value="2">Lots</option></select></label>
@@ -694,6 +695,7 @@ input[type=range]{accent-color:var(--acc)}
         <label class="fld"><span>Key</span><select id="btKeySel"></select></label>
         <label class="fld"><span>Mode</span><select id="btModeSel"></select></label>
         <label class="fld full"><span>Chord progression</span><select id="btProg"></select></label>
+        <label class="fld"><span>Time signature</span><select id="btTs"><option value="4/4">4/4 (normal)</option><option value="3/4">3/4</option><option value="6/8">6/8</option><option value="5/4">5/4</option><option value="7/8">7/8</option><option value="7/4">7/4</option></select></label>
         <label class="fld"><span>Bars per chord</span><select id="btBpc"><option value="1">1 bar</option><option value="2">2 bars</option></select></label>
         <label class="fld"><span>Drum beat</span><select id="btBeat"></select></label>
       </div>
@@ -737,7 +739,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-1526';
+const APP_VERSION='2026.11.28-1541';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -1543,17 +1545,17 @@ function drumHit(kit,kind,t,v){
   g.gain.value=o.g*(DRUMMIX[kind]||.3)*(.5+.5*v);s.connect(g);g.connect(DRUMBUS||OUT());s.start(t);
 }
 function beatFor(style){const list=BEATS[style]||BEATS.rock;return list[Math.min(list.length-1,(S.beats||{})[style]||0)]}
-function playDrums(t0,n16,style,e16,first,Bo,from){
+function playDrums(t0,n16,style,e16,first,Bo,from,BL){BL=BL||16;
   const B=Bo||beatFor(style),kit=KITS[style]||'zep',sw=style==='walking'&&!B.straight?.67*e16:0,hum=()=>(Math.random()-.5)*.008;
   const db=ctx.createGain();db.gain.value=S.drumVol;db.connect(OUT());drumBuses.push(db);DRUMBUS=db;
   setTimeout(()=>{const i=drumBuses.indexOf(db);if(i>=0)drumBuses.splice(i,1)},(n16*e16+3)*1000);
   const hit=(arr,kind,i,b,vf)=>{if(arr&&arr.includes(b))drumHit(kit,kind,Math.max(t0,t0+i*e16+(b%4===2?sw:0)+hum()),Math.min(1,vf(b)*(.92+Math.random()*.12)))};
-  for(let i=from||0;i<n16;i++){const b=i%16;
+  for(let i=from||0;i<n16;i++){const b=i%BL;
     hit(B.k,'kick',i,b,b=>B.soft?.3:B.dk?(b%4===0?.95:.78):b===0?1:.85);
     hit(B.s,'snare',i,b,()=>.95);hit(B.gh,'snare',i,b,()=>.25);hit(B.x,'stick',i,b,()=>.85);
-    hit(B.h,'hat',i,b,b=>b%4===0?.95:b%2===0?.72:.45);hit(B.o,'hatopen',i,b,()=>.85);hit(B.p,'pedal',i,b,()=>.7);
+    hit(B.h,'hat',i,b,b=>B.acc?(B.acc.includes(b)?.95:b%2===0?.68:.45):b%4===0?.95:b%2===0?.72:.45);hit(B.o,'hatopen',i,b,()=>.85);hit(B.p,'pedal',i,b,()=>.7);
     hit(B.r,'ride',i,b,b=>b%4===0?.9:.6);hit(B.b,'bell',i,b,()=>.8);hit(B.t,'tamb',i,b,()=>.7);
-    hit(B.tm,'tom',i,b,()=>.85);hit(B.fl,'floor',i,b,()=>.9);if(first&&i<16)hit(B.c,'crash',i,b,()=>.9);
+    hit(B.tm,'tom',i,b,()=>.85);hit(B.fl,'floor',i,b,()=>.9);if(first&&i<BL)hit(B.c,'crash',i,b,()=>.9);
   }
   DRUMBUS=null;
 }
@@ -1561,6 +1563,16 @@ function playDrums(t0,n16,style,e16,first,Bo,from){
 function waitFor(test,ms){return new Promise(res=>{const t0=performance.now();(function poll(){if(test()||performance.now()-t0>ms)return res();setTimeout(poll,80)})()})}
 function soundReady(inst,id){const f=SAMPLED[inst+':'+id];if(!f||!/^https?:/.test(location.protocol))return Promise.resolve();fetchSamples(inst,id);if(sampleState[f]==='fetched')decodeSamples();if(sampleState[f]==='failed'){}return waitFor(()=>sampleState[f]==='ready'||sampleState[f]==='failed',6000)}
 function kitReady(style){const k=KITS[style]||'zep';if(!/^https?:/.test(location.protocol))return Promise.resolve();fetchKit(k);if(kitState[k]==='fetched')decodeDrums();return waitFor(()=>kitState[k]==='ready',6000)}
+// drum beats for other meters, by feel (rock/pop, funk, metal, swing); hats accent where the meter's groups start
+const rng=(n,s)=>Array.from({length:Math.ceil(n/s)},(_,k)=>k*s);
+const MBEATS={
+  '3/4':{rock:{k:[0],s:[4,8],h:rng(12,2),c:[0]},funk:{k:[0,3,10],s:[4,8],gh:[7,11],h:rng(12,1),c:[0]},metal:{k:[0,2,3,6,7,10,11],s:[4,8],r:[0,4,8],c:[0]},swing:{k:[0],s:[8],r:[0,4,6,8,10],p:[4,8],c:[0]}},
+  '6/8':{rock:{k:[0,10],s:[6],h:rng(12,2),acc:[0,6],c:[0]},funk:{k:[0,4,10],s:[6],gh:[3,9,11],h:rng(12,1),acc:[0,6],c:[0]},metal:{k:[0,2,4,8,10],s:[6],r:[0,6],c:[0]},swing:{k:[0],s:[6],r:rng(12,2),acc:[0,6],c:[0]}},
+  '5/4':{rock:{k:[0,8,12],s:[4,16],h:rng(20,2),c:[0]},funk:{k:[0,3,8,11],s:[4,16],gh:[7,14,19],h:rng(20,1),c:[0]},metal:{k:[0,2,8,10,12,14],s:[4,16],r:rng(20,4),c:[0]},swing:{k:[0,12],s:[16],r:[0,4,6,8,12,16,18],p:[4,12],c:[0]}},
+  '7/8':{rock:{k:[0,8],s:[4,10],h:rng(14,2),acc:[0,4,8],c:[0]},funk:{k:[0,6,8],s:[4,10],gh:[3,13],h:rng(14,1),acc:[0,4,8],c:[0]},metal:{k:[0,2,6,8,12],s:[4,10],r:[0,4,8],c:[0]},swing:{k:[0,8],s:[4,10],r:rng(14,2),acc:[0,4,8],c:[0]}},
+  '7/4':{rock:{k:[0,8,16,22],s:[4,12,20,24],h:rng(28,2),c:[0]},funk:{k:[0,3,10,16,19],s:[4,12,20,24],gh:[7,15,27],h:rng(28,1),c:[0]},metal:{k:[0,2,8,10,16,18,22],s:[4,12,20,24],r:rng(28,4),c:[0]},swing:{k:[0,16],s:[12,24],r:[0,4,6,8,12,16,20,22,24],p:[4,12,20],c:[0]}}};
+function meterBeat(ts,style,B4){const T=MBEATS[ts];if(!T)return B4;const fam=style==='funk'?'funk':style==='metal'?'metal':style==='walking'&&!(B4&&B4.straight)?'swing':'rock';
+  const B={...T[fam]};if(fam==='rock'&&B4&&B4.r&&!B4.h){B.r=B.h;delete B.h}return B}
 function playDrumsSynth(t0,n16,style,e16){
   const g=GROOVES[style]||GROOVES.rock;
   for(let i=0;i<n16;i++){const b=i%16,t=t0+i*e16;
@@ -1975,7 +1987,7 @@ const SPACE_P=[0,.3,.5];
 const SLD={tempo:80,blocks:SL_EXAMPLE.slice(),bm:0,ss:0,back:'drums',beat:'funk:0',sound:'taught',adv:0,use:SL_CORE.slice(),preset:'',space:0,tone:'thunk'};
 S.slap=Object.assign({},SLD,S.slap||{});
 const SL=S.slap;if(!SL.toneV2){SL.tone='real';SL.toneV2=1}SL.use=SL.use.filter(k=>SL_ALL.includes(k));if(!SL.use.length)SL.use=SL_CORE.slice();
-const SRD={tempo:84,key:'random',mode:'random',bars:1,space:1,ghosts:1,back:'drums',beat:'funk:0',riff:null,showNames:true};
+const SRD={ts:'4/4',tempo:84,key:'random',mode:'random',bars:1,space:1,ghosts:1,back:'drums',beat:'funk:0',riff:null,showNames:true};
 S.sriff=Object.assign({},SRD,{yardOpen:true},S.sriff||{});
 S.cbass=Object.assign({},SRD,{tempo:100,sound:'finger',tabOpen:true,yardOpen:false},S.cbass||{});
 S.cguit=Object.assign({},SRD,{tempo:100,sound:'clean',tabOpen:true,yardOpen:false},S.cguit||{});
@@ -2051,38 +2063,55 @@ const SLCOL={T:'var(--coral)',P:'var(--blue)',S:'#9b5de5',H:'var(--mint)',O:'var
 // Repeated bars: each bar is compared with every other bar. If it matches one exactly, the whole bar is marked;
 // if it's mostly the same (12+ of 16 steps and most of its notes), only the matching stretches (3+ steps in a row) are marked, so the
 // part that changes stays clear. Returns per bar {mask, of (the other bar), full}.
-function barRepeats(steps){
-  const nb=steps.length/16,sig=x=>x.s==='-'?'-':x.s+'|'+(x.muted?'x':(x.m??''))+'|'+(x.m2??'')+'|'+(x.ham?'h':'')+(x.pull?'p':'');
+// ---- time signatures: riffs and tracks are written in 4/4, then each bar is re-cut to the chosen meter by
+// keeping, repeating or dropping beats (or 8ths) of the 4/4 bar. Drums get beats written for each meter.
+const METERS={'4/4':{L:16,eighth:false},'3/4':{L:12,beats:[[0,1,3],[0,1,2],[0,2,3]]},'6/8':{L:12,eighth:true,beats:[[0,1,3],[0,2,3]],acc:[0,6]},
+  '5/4':{L:20,beats:[[0,1,2,1,3],[0,1,2,2,3],[0,1,0,2,3]]},'7/8':{L:14,eighth:true,drops:[[14,15],[12,13],[8,9]],acc:[0,4,8]},'7/4':{L:28,beats:[[0,1,2,3,0,1,3],[0,1,2,3,1,2,3]]}};
+const TS_LIST=['4/4','3/4','6/8','5/4','7/8','7/4'];
+const SPB=r=>(r&&r.spb)||16;
+function meterMaps(ts){const M=METERS[ts]||METERS['4/4'];if(M.beats)return M.beats.map(bs=>bs.flatMap(b=>[b*4,b*4+1,b*4+2,b*4+3]));
+  if(M.drops)return M.drops.map(d=>Array.from({length:16},(_,i)=>i).filter(i=>!d.includes(i)));return [Array.from({length:16},(_,i)=>i)]}
+// re-cut a 4/4 riff: copies of the source steps; hammer-ons/pull-offs whose first note was cut become plain notes
+function meterize(r,ts,mi){if(!ts||ts==='4/4'||!METERS[ts])return r;const maps=meterMaps(ts);if(mi==null||!maps[mi])mi=rnd(maps.length);const map=maps[mi],L=map.length;
+  const src=r.steps,nb=Math.max(1,Math.round(src.length/16)),out=[];
+  for(let b=0;b<nb;b++)map.forEach(j=>{const x=JSON.parse(JSON.stringify(src[b*16+j]||{s:'-'}));x.src=b*16+j;out.push(x)});
+  out.forEach((x,k)=>{const p=out[(k-1+out.length)%out.length],n=out[(k+1)%out.length];
+    if((x.s==='O'||x.s==='L')&&p.src!==x.src-1){x.s=x.pos&&x.pos.s>=2&&(r.inst||'slap')==='slap'?'P':'T'}
+    if((x.ham||x.pull)&&n.src!==x.src+1){delete x.ham;delete x.pull}});
+  out.forEach((x,k)=>{delete x.src;x.bar=Math.floor(k/L)});
+  const res={...r,steps:out,spb:L,ts,tmap:mi};delete res.base;return res}
+function barRepeats(steps,L){L=L||16;
+  const nb=steps.length/L,sig=x=>x.s==='-'?'-':x.s+'|'+(x.muted?'x':(x.m??''))+'|'+(x.m2??'')+'|'+(x.ham?'h':'')+(x.pull?'p':'');
   const S=steps.map(sig),out=[];
   for(let b=0;b<nb;b++){let best=null;
-    for(let o=0;o<nb;o++){if(o===b)continue;let eq=0,snd=0,nb1=0,nb2=0;const m=[];for(let i=0;i<16;i++){const e=S[b*16+i]===S[o*16+i];m.push(e);if(S[b*16+i]!=='-')nb1++;if(S[o*16+i]!=='-')nb2++;if(e){eq++;if(S[b*16+i]!=='-')snd++}}
+    for(let o=0;o<nb;o++){if(o===b)continue;let eq=0,snd=0,nb1=0,nb2=0;const m=[];for(let i=0;i<L;i++){const e=S[b*L+i]===S[o*L+i];m.push(e);if(S[b*L+i]!=='-')nb1++;if(S[o*L+i]!=='-')nb2++;if(e){eq++;if(S[b*L+i]!=='-')snd++}}
       const r=snd/Math.max(1,nb1,nb2);if(!best||eq+r>best.eq+best.r)best={o,eq,snd,m,r}}
     // mostly the same: 12+ of 16 steps equal and 70%+ of the notes shared
-    if(!best||best.eq<12||best.r<.7||best.snd<3){out.push(null);continue}
-    const full=best.eq===16,mask=best.m.slice();
-    if(!full)for(let i=0;i<16;){if(!mask[i]){i++;continue}let j=i;while(j<16&&mask[j])j++;if(j-i<3)for(let k=i;k<j;k++)mask[k]=false;i=j}
+    if(!best||best.eq<Math.round(L*.75)||best.r<.7||best.snd<3){out.push(null);continue}
+    const full=best.eq===L,mask=best.m.slice();
+    if(!full)for(let i=0;i<L;){if(!mask[i]){i++;continue}let j=i;while(j<L&&mask[j])j++;if(j-i<3)for(let k=i;k<j;k++)mask[k]=false;i=j}
     out.push({mask,of:best.o,full})}
   return out}
 const REPCOL='rgba(52,199,89,.17)';
-function repRects(mask,x0,w,y,h){let s='';for(let i=0;i<16;){if(!mask[i]){i++;continue}let j=i;while(j<16&&mask[j])j++;s+=`<rect x="${x0+i*w}" y="${y}" width="${(j-i)*w}" height="${h}" rx="5" fill="${REPCOL}"/>`;i=j}return s}
+function repRects(mask,x0,w,y,h){let s='';const L=mask.length;for(let i=0;i<L;){if(!mask[i]){i++;continue}let j=i;while(j<L&&mask[j])j++;s+=`<rect x="${x0+i*w}" y="${y}" width="${(j-i)*w}" height="${h}" rx="5" fill="${REPCOL}"/>`;i=j}return s}
 function yardRow(get,y0,opts){
-  const W=20,X0=16,cnt=['1','e','&','a'];let h='';
+  const W=20,X0=16,cnt=['1','e','&','a'],L=opts.L||16,E8=!!opts.e8;let h='';
   if(opts.label){const ck=opts.check!=null,c=opts.labelC||'var(--muted)';
     if(ck)h+=`<g data-bar="${opts.bar}" style="cursor:pointer" role="checkbox" aria-checked="${opts.check}"><rect x="${X0-6}" y="${y0-4}" width="200" height="22" fill="transparent"/><circle cx="${X0+5}" cy="${y0+6.5}" r="7" fill="${opts.check?c:'var(--bg)'}" stroke="${c}" stroke-width="2"/>${opts.check?`<path d="M${X0+1.8} ${y0+6.8}l2.3 2.4 4.4-4.8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`:''}`;
     h+=`<text x="${X0+(ck?17:0)}" y="${y0+10}" font-size="10" font-weight="800" fill="${c}" letter-spacing=".06em">${opts.label}</text>`;if(ck)h+='</g>';
-    if(opts.regen)h+=regenIcon(X0+16*20-30,Math.max(0,y0-5),opts.bar);y0+=14}
+    if(opts.regen)h+=regenIcon(X0+L*20-30,Math.max(0,y0-5),opts.bar);y0+=14}
   if(opts.rep)h+=repRects(opts.rep.mask,X0,W,y0+2,38);
   const pill=(x,w,dash,op)=>`<rect x="${x}" y="${y0+6}" width="${w}" height="30" rx="${dash?8:15}" fill="var(--soft)" stroke="var(--line)" stroke-width="1.5" opacity="${op}"${dash?' stroke-dasharray="3 3"':''}/>`;
-  for(let i=0;i<16;i++){const a=get(i),b=get(i+1),op=opts.fade(i)?.45:1;
-    if(a.k===0&&b&&b.blk===a.blk&&b.k===1&&b.bar===a.bar){if(i<15)h+=pill(X0+i*W+3,2*W-6,0,op);else if(opts.wrap)h+=pill(X0+15*W+3,W-3,1,op)+pill(X0,W-3,1,1)}}
+  for(let i=0;i<L;i++){const a=get(i),b=get(i+1),op=opts.fade(i)?.45:1;
+    if(a.k===0&&b&&b.blk===a.blk&&b.k===1&&b.bar===a.bar){if(i<L-1)h+=pill(X0+i*W+3,2*W-6,0,op);else if(opts.wrap)h+=pill(X0+(L-1)*W+3,W-3,1,op)+pill(X0,W-3,1,1)}}
   // slur: the hammer-on (O) is sounded by the left hand from the note before it
-  for(let i=0;i<15;i++){const a=get(i),b=get(i+1);if(b&&(b.s==='O'||b.s==='L')&&a.s!=='-'){const x1=X0+i*W+W/2,x2=x1+W,op=opts.fade(i)?.45:1;
+  for(let i=0;i<L-1;i++){const a=get(i),b=get(i+1);if(b&&(b.s==='O'||b.s==='L')&&a.s!=='-'){const x1=X0+i*W+W/2,x2=x1+W,op=opts.fade(i)?.45:1;
     h+=`<path d="M${x1} ${y0+11}Q${x1+W/2} ${y0+1} ${x2} ${y0+11}" fill="none" stroke="var(--mint)" stroke-width="2.4" stroke-linecap="round" opacity="${op}"/>`}}
   // ringing notes held through rests
-  for(let i=0;i<16;i++){const a=get(i);if(a.s==='-'||a.muted)continue;let j=i+1;while(j<16&&get(j).s==='-')j++;
+  for(let i=0;i<L;i++){const a=get(i);if(a.s==='-'||a.muted)continue;let j=i+1;while(j<L&&get(j).s==='-')j++;
     if(j>i+1)h+=`<rect x="${X0+i*W+W/2}" y="${y0+18}" width="${(j-i-1)*W+2}" height="6" rx="3" fill="${SLCOL[a.s]}" opacity="${opts.fade(i)?.25:.5}"/>`}
-  h+=`<line x1="${X0}" y1="${y0+52}" x2="${X0+16*W}" y2="${y0+52}" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>`;
-  for(let i=0;i<16;i++){const x=X0+i*W+W/2,len=i%4===0?24:i%2===0?16:9,s=get(i),on=opts.on(i),op=opts.fade(i)&&!on?.45:1;
+  h+=`<line x1="${X0}" y1="${y0+52}" x2="${X0+L*W}" y2="${y0+52}" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>`;
+  for(let i=0;i<L;i++){const x=X0+i*W+W/2,len=i%4===0||E8&&i%2===0?24:i%2===0?16:9,s=get(i),on=opts.on(i),op=opts.fade(i)&&!on?.45:1;
     h+=`<g data-i="${opts.idx(i)}"><rect x="${X0+i*W}" y="${y0}" width="${W}" height="${opts.RH}" fill="${on?'rgba(255,201,60,.4)':'transparent'}"/>`;
     h+=`<line x1="${x}" y1="${y0+52}" x2="${x}" y2="${y0+52+len}" stroke="var(--ink)" stroke-width="${i%4===0?2.5:1.6}"/><g opacity="${op}">`;
     if(s.s==='-')h+=`<line x1="${x-4}" y1="${y0+21}" x2="${x+4}" y2="${y0+21}" stroke="var(--muted)" stroke-width="2.4" stroke-linecap="round"/>`;
@@ -2091,7 +2120,7 @@ function yardRow(get,y0,opts){
     const lab=opts.nmIn?(s.muted||s.m==null?'x':opts.nmIn[s.m%12]):s.s;
     if(s.s!=='-')h+=`<circle cx="${x}" cy="${y0+21}" r="${opts.nmIn?9:8}" fill="${s.muted?'var(--bg)':SLCOL[s.s]}" stroke="${SLCOL[s.s]}" stroke-width="2.4"/><text x="${x}" y="${y0+25.5}" text-anchor="middle" font-size="${lab.length>1?7.5:12.5}" font-weight="800" fill="${s.muted?SLCOL[s.s]:'#fff'}">${lab}</text>`;
     if(opts.names&&s.s!=='-')h+=`<text x="${x}" y="${y0+44}" text-anchor="middle" font-size="${s.m2!=null?7.5:9.5}" font-weight="800" fill="${s.muted||s.m==null?'var(--muted)':'var(--ink)'}">${s.muted||s.m==null?'x':(s.m2!=null?opts.names[s.m2%12]+'+':'')+opts.names[s.m%12]}</text>`;
-    h+=`</g><text x="${x}" y="${y0+100}" text-anchor="middle" font-size="${i%4===0?14:11}" font-weight="800" fill="${i%4===0?'var(--ink)':'var(--muted)'}">${i%4===0?i/4+1:cnt[i%4]}</text></g>`}
+    h+=`</g><text x="${x}" y="${y0+100}" text-anchor="middle" font-size="${(E8?i%2===0:i%4===0)?14:11}" font-weight="800" fill="${(E8?i%2===0:i%4===0)?'var(--ink)':'var(--muted)'}">${E8?(i%2===0?i/2+1:'&'):i%4===0?i/4+1:cnt[i%4]}</text></g>`}
   return h;
 }
 function renderYard(stIn){
@@ -2124,8 +2153,8 @@ let slSoftT=0;
 function slSoftRestart(){if(!slBus||slKind!=='riff')return;clearTimeout(slSoftT);const cur=slSteps[0];
   if(!cur||slPlayingStep<0){slRestart();return}
   const j=cur.st.idx?cur.st.idx.indexOf(slPlayingStep):-1;if(j<0){slRestart();return}
-  const nb=SR.riff?SR.riff.steps.length:16,next=(Math.floor(slPlayingStep/16)+1)*16,from=next%nb;
-  const tNext=cur.t0+(Math.floor(j/16)+1)*16*cur.e16,wait=Math.max(0,(tNext-ctx.currentTime-.14)*1000);
+  const L=SPB(SR.riff),nb=SR.riff?SR.riff.steps.length:L,next=(Math.floor(slPlayingStep/L)+1)*L,from=next%nb;
+  const tNext=cur.t0+(Math.floor(j/L)+1)*L*cur.e16,wait=Math.max(0,(tNext-ctx.currentTime-.14)*1000);
   slSoftT=setTimeout(()=>{if(slBus&&slKind==='riff')slapPlay('riff',from)},wait)}
 // move a riff to another key: same shape, every note shifted, positions kept on the same strings where they fit
 function srTranspose(r,to){let d=((to-r.root)%12+12)%12;if(d>6)d-=12;if(!d)return;const TU=r.tune||TUNING[geomOf(r.inst||'slap')],mx=r.inst==='guitar'?17:15;
@@ -2247,21 +2276,21 @@ async function slapPlay(kind,from){
     let st;
     if(kind==='drill'){if(SL.adv&&slBars>0&&slBars%SL.adv===0){SL.bm=(SL.bm+1)%(2*slLen());saveS()}
       const g16=slapSteps();st=Array.from({length:16},(_,i)=>g16[i%g16.length]);st.src=g16}
-    else{if(!SR.riff)SR.riff=genSlapRiff();const all=SR.riff.steps,nb=all.length/16,on=srBarsOn(nb);st=[];st.idx=[];
-      for(let b=0;b<nb;b++)if(on[b])for(let i=0;i<16;i++){st.push(all[b*16+i]);st.idx.push(b*16+i)}}
-    const N=st.length,rings=slRings(st);
+    else{if(!SR.riff)SR.riff=genSlapRiff();const all=SR.riff.steps,L=SPB(SR.riff),nb=all.length/L,on=srBarsOn(nb);st=[];st.idx=[];
+      for(let b=0;b<nb;b++)if(on[b])for(let i=0;i<L;i++){st.push(all[b*L+i]);st.idx.push(b*L+i)}}
+    const N=st.length,rings=slRings(st),BL=kind==='riff'?SPB(SR.riff):16;
     // start part-way through (after a pause or a tap on the tab): shift the first pass back so that step lands now
     let from0=0;if(slBars===0&&from>0&&st.idx){const j=st.idx.indexOf(from);from0=j>0?j:0;t0-=from0*e16}
     slSteps.push({t0,e16,st});
     const feel=kind==='riff'?styOf(inst)[SR.riff.style]||styOf(inst).mix:null;
     for(let i=from0;i<N;i++){const x=st[i];
       // each pass varies a little, like a player: the odd dead note left out
-      if(feel&&x.muted&&x.s!=='S'&&i%16!==0&&Math.random()<(feel.vary||0))continue;
+      if(feel&&x.muted&&x.s!=='S'&&i%BL!==0&&Math.random()<(feel.vary||0))continue;
       slapHit(x,t0+i*e16+(feel&&feel.swing&&i%2?feel.swing*e16:0),e16,i%4===0,rings[i],feel,inst)}
-    if(P.back==='drums'){const keep=DRUMBUS,sb=slBeatSel(P);playDrums(t0,N,sb.st,e16,slBars===0&&from0===0,sb.B,from0);
+    if(P.back==='drums'){const keep=DRUMBUS,sb=slBeatSel(P);playDrums(t0,N,sb.st,e16,slBars===0&&from0===0,BL===16?sb.B:meterBeat(SR.riff.ts,sb.st,sb.B),from0,BL);
       const db=drumBuses[drumBuses.length-1];try{db.disconnect();db.connect(slDrum||slBus)}catch(e){}DRUMBUS=keep}
-    else if(P.back==='click'){for(let b=Math.ceil(from0/4);b<N/4;b++)slNoiseHit(t0+b*4*e16,.03,b%4?2200:3200,4,b%4?.35:.6)}
-    slBars+=N/16;t0+=N*e16;
+    else if(P.back==='click'){for(let b=Math.ceil(from0/4);b<N/4;b++)slNoiseHit(t0+b*4*e16,.03,(b*4)%BL?2200:3200,4,(b*4)%BL?.35:.6)}
+    slBars+=N/BL;t0+=N*e16;
     slTimer=setTimeout(cycle,Math.max(10,(t0-ctx.currentTime-.35)*1000));
   };
   cycle();
@@ -3025,7 +3054,8 @@ function genStyledRiff(st,fixed,instIn){
     x.vel=x.s==='-'?0:x.muted?(x.s==='S'?.85:.78):i%16===0?1.08:i%4===0?.98:x.s==='P'?(deg(x.m)===0?1.05:.96):x.s==='O'||x.s==='L'?.9:i%2===0?.9:.84});
   return {id:'s'+Date.now().toString(36)+rnd(1e6).toString(36),root,mode,steps,box:[lo,hi],style:st,inst,fv:ST.__fv,kind:ST.kindName};
 }
-function genSlapRiff(){
+function genSlapRiff(){const r=genSlapRiff0();return SR.ts&&SR.ts!=='4/4'?meterize(r,SR.ts):r}
+function genSlapRiff0(){
   // a fingerstyle player's line, slapped: write it in their style, then convert (thumbs, pops, left-hand slaps)
   if(crMode==='bass'&&/^slap_of_/.test(SR.style)){const k=SR.style.slice(8);if(BASS_STYLES[k])return {...toSlap(genStyledRiff(k,null,'bass'),'mix'),style:SR.style}}
   if(isSlapKey(SR.style)&&crMode==='bass'){const k=SR.style.slice(5);return genStyledRiff(SR_STYLES[k]?k:'mix',null,'slap')}
@@ -3072,16 +3102,16 @@ function genSlapRiff(){
 }
 function srBarsOn(nb){const a=SR.barOn||[];const on=Array.from({length:nb},(_,b)=>a[b]!==false);return on.some(Boolean)?on:on.map(()=>true)}
 function renderSR(){
-  const r=SR.riff||(SR.riff=genSlapRiff()),st=r.steps,nb=st.length/16,nm=namesFor(r.root,r.mode);
+  const r=SR.riff||(SR.riff=genSlapRiff()),st=r.steps,L=SPB(r),E8=!!(METERS[r.ts]||{}).eighth,nb=st.length/L,nm=namesFor(r.root,r.mode),VW=Math.max(352,16+L*20+16);
   const RH=nb>1?122:108,LB=nb===8?['CALL','RESPONSE','CALL','RESPONSE','NEW CALL','RESPONSE','CALL','RESPONSE (ENDING)']:['CALL','RESPONSE','CALL','RESPONSE (ENDING)'];
-  let h=`<svg viewBox="0 0 352 ${RH*nb}" role="img">`;
+  let h=`<svg viewBox="0 0 ${VW} ${RH*nb}" role="img">`;
   const on=srBarsOn(nb);
   const inst=r.inst||'slap';
   syncYard(inst);
-  const REP=nb>1?barRepeats(st):[];
-  for(let b=0;b<nb;b++)h+=yardRow(i=>st[b*16+i]||null,b*RH,{rep:REP[b],RH:108,wrap:false,fade:()=>!on[b],check:nb>1?on[b]:null,regen:nb>1,bar:b,on:i=>b*16+i===slPlayingStep,idx:i=>b*16+i,names:inst==='slap'&&SR.showNames?nm:null,nmIn:inst==='slap'?null:nm,label:nb>1?`BAR ${b+1} · ${LB[b]}${REP[b]?(REP[b].full?' · = BAR '+(REP[b].of+1):' · ≈ BAR '+(REP[b].of+1)):''}`:'',labelC:b%2?'var(--blue)':'var(--coral)'});
+  const REP=nb>1?barRepeats(st,L):[];
+  for(let b=0;b<nb;b++)h+=yardRow(i=>st[b*L+i]||null,b*RH,{L,e8:E8,rep:REP[b],RH:108,wrap:false,fade:()=>!on[b],check:nb>1?on[b]:null,regen:nb>1,bar:b,on:i=>b*L+i===slPlayingStep,idx:i=>b*L+i,names:inst==='slap'&&SR.showNames?nm:null,nmIn:inst==='slap'?null:nm,label:nb>1?`BAR ${b+1} · ${LB[b]}${REP[b]?(REP[b].full?' · = BAR '+(REP[b].of+1):' · ≈ BAR '+(REP[b].of+1)):''}`:'',labelC:b%2?'var(--blue)':'var(--coral)'});
   $('srStick').innerHTML=h+'</svg>';
-  $('srKey').textContent=`${nm[r.root]} ${MODES[r.mode].name}${r.tune?' · Drop D':''}`;
+  $('srKey').textContent=`${nm[r.root]} ${MODES[r.mode].name}${r.tune?' · Drop D':''}${r.ts&&r.ts!=='4/4'?' · '+r.ts:''}`;
   {const k=$('srKind');if(k){k.textContent=r.kind?'This riff: '+r.kind:'';k.hidden=!r.kind}}
   {const opt=(v,l)=>`<option value="${v}">${l}</option>`,c=$('srColor');if(c&&r){const base=r.base?r.base.mode:r.mode;const bm=r.base?r.base.bandMode:r.bandMode,why=bm?'band recommended':(STY()[r.style]||{}).cmp||(STY()[r.style]||{}).compose?'from your Mode setting':'';c.innerHTML=opt('orig',`As written (${MODES[base].name}${why?' · '+why:''})`)+MODES.map((m,i)=>opt(i,m.name+(m.label?` (${m.label})`:''))).join('');c.value=r.colorMode!=null?String(r.colorMode):'orig'}}
   const cur=slKind==='riff'&&slPlayingStep>=0?st[slPlayingStep]:null;
@@ -3109,7 +3139,7 @@ function renderSRControls(){
   // the rhythm yardstick is a slap tool: shown (open) only for slap players
   $('yardBox').hidden=ci!=='slap';if(ci==='slap')$('yardBox').open=true;
   {const [fi,fs]=featKey(),fl=featList(fi,fs);$('srFeatF').hidden=!fl.length;$('srFeat').innerHTML=fl.map(f=>`<button type="button" class="slchip" data-feat="${f.id}" aria-pressed="${f.on}">${f.name}</button>`).join('')}
-  $('srBars').value=SR.bars;$('srSpace').value=SR.space;$('srGhosts').value=SR.ghosts;$('srBack').value=SR.back;$('srFx').value=SR.fx||'none';
+  $('srTs').value=SR.ts||'4/4';$('srBars').value=SR.bars;$('srSpace').value=SR.space;$('srGhosts').value=SR.ghosts;$('srBack').value=SR.back;$('srFx').value=SR.fx||'none';
   $('srBeat').innerHTML=beatOpts();$('srBeat').value=slBeatKey(SR);$('srBeat').disabled=SR.back!=='drums';
   $('srTone').value=SL.tone||'real';$('srNames').checked=SR.showNames;
   $('srTempo').value=SR.tempo;$('srTempoVal').textContent=SR.tempo;
@@ -3138,27 +3168,27 @@ const srNew=()=>{SR.riff=genSlapRiff();SR.barOn=null;SR.pos=0;saveS();renderSR()
 function srKeyChange(v){SR.key=v;const r=SR.riff;if(r&&v!=='random'){srTranspose(r,+v);saveS();renderSR();slSoftRestart()}else saveS()}
 function srModeChange(v){SR.mode=v;const r=SR.riff;if(r&&v!=='random'){if(!r.base)r.base={steps:JSON.parse(JSON.stringify(r.steps)),mode:r.mode,bandMode:!!r.bandMode};
     r.steps=recolorSteps(r.base.steps,r.root,+v,r.tune||TUNING[geomOf(r.inst||'slap')]);r.mode=+v;r.bandMode=false;r.colorMode=+v;r.v=(r.v||0)+1;saveS();renderSR();slSoftRestart()}else saveS()}
-function srBarsChange(v){const r=SR.riff,nb=+v;SR.bars=nb;if(!r){srNew();return}const cur=r.steps.length/16;if(cur===nb){saveS();return}
-  if(nb<cur){r.steps=r.steps.slice(0,nb*16)}
+function srBarsChange(v){const r=SR.riff,nb=+v;SR.bars=nb;if(!r){srNew();return}const L=SPB(r),cur=r.steps.length/L;if(cur===nb){saveS();return}
+  if(nb<cur){r.steps=r.steps.slice(0,nb*L)}
   else{// keep your bars, write the new ones to fit (same player, key and mode)
-    const f=genStyledRiff(r.style||'mix',{root:r.root,mode:r.mode,band:!!r.bandMode,fv:r.fv,lo:r.box?r.box[0]:undefined,seed:r.seed,tune:r.seed!=null?r.tune||null:undefined},r.inst||'slap');
-    const add=f.steps.slice(cur*16,nb*16).map(x=>({...x}));r.steps=r.steps.concat(add)}
-  r.steps.forEach((x,i)=>{x.bar=Math.floor(i/16)});delete r.base;r.colorMode=null;r.v=(r.v||0)+1;SR.barOn=null;saveS();renderSR();slSoftRestart()}
+    const f=meterize(genStyledRiff(r.style||'mix',{root:r.root,mode:r.mode,band:!!r.bandMode,fv:r.fv,lo:r.box?r.box[0]:undefined,seed:r.seed,tune:r.seed!=null?r.tune||null:undefined},r.inst||'slap'),r.ts,r.tmap);
+    const add=f.steps.slice(cur*L,nb*L).map(x=>({...x}));r.steps=r.steps.concat(add)}
+  r.steps.forEach((x,i)=>{x.bar=Math.floor(i/L)});delete r.base;r.colorMode=null;r.v=(r.v||0)+1;SR.barOn=null;saveS();renderSR();slSoftRestart()}
 $('srPlay').onclick=()=>slBus&&slKind==='riff'?slapStop():slapPlay('riff');
 
 // Turn one bar on/off (from the yardstick or the tab)
-function srToggleBar(b){const nb=SR.riff.steps.length/16,on=srBarsOn(nb);
+function srToggleBar(b){const nb=SR.riff.steps.length/SPB(SR.riff),on=srBarsOn(nb);
   if(on[b]&&on.filter(Boolean).length===1){toast('Keep at least one bar on');return}on[b]=!on[b];SR.barOn=on;saveS();renderSR();if(slKind==='riff')slapPlay('riff',SR.pos||0)}
 // New version of one bar that still fits the song: same key, mode, hand position and player, and the same role
 // in the phrase (a call stays open, a response comes home to the root, bars 5-6 of 8 keep their new centre)
 function srRegenBar(b){
-  const r=SR.riff;if(!r)return;const nb=r.steps.length/16,keepBars=SR.bars,sig=a=>a.map(x=>x.s+(x.m??'')+(x.muted?'x':'')).join();
-  const cur=sig(r.steps.slice(b*16,b*16+16));let bar=null;
+  const r=SR.riff;if(!r)return;const L=SPB(r),nb=r.steps.length/L,keepBars=SR.bars,sig=a=>a.map(x=>x.s+(x.m??'')+(x.muted?'x':'')).join();
+  const cur=sig(r.steps.slice(b*L,b*L+L));let bar=null;
   SR.bars=nb;
-  try{for(let k=0;k<8&&!bar;k++){const FX={root:r.root,mode:r.mode,band:!!r.bandMode,fv:r.fv,lo:r.box[0],seed:r.seed,regen:r.seed!=null?b:null,tune:r.seed!=null?r.tune||null:undefined},f=/^slap_of_/.test(r.style||'')?toSlap(genStyledRiff(r.style.slice(8),FX,'bass'),'mix'):genStyledRiff(r.style||'mix',FX,r.inst||'slap'),cand=f.steps.slice(b*16,b*16+16);if(sig(cand)!==cur)bar=cand}}
+  try{for(let k=0;k<8&&!bar;k++){const FX={root:r.root,mode:r.mode,band:!!r.bandMode,fv:r.fv,lo:r.box[0],seed:r.seed,regen:r.seed!=null?b:null,tune:r.seed!=null?r.tune||null:undefined},f=/^slap_of_/.test(r.style||'')?toSlap(genStyledRiff(r.style.slice(8),FX,'bass'),'mix'):genStyledRiff(r.style||'mix',FX,r.inst||'slap'),fm=meterize(f,r.ts,r.tmap),cand=fm.steps.slice(b*L,b*L+L);if(sig(cand)!==cur)bar=cand}}
   finally{SR.bars=keepBars}
   if(!bar){toast('Couldn’t find a different version, try again');return}
-  r.steps.splice(b*16,16,...bar.map(x=>Object.assign({},x,{bar:b})));
+  r.steps.splice(b*L,L,...bar.map(x=>Object.assign({},x,{bar:b})));
   r.steps.forEach((x,i)=>{x.blk=i>>1;x.k=i&1});
   if((r.inst||'slap')==='slap'){const fl=featList('slap',String(r.style||'mix').replace(/^slap_/,''));slHands(r.steps,SR.tempo,(styOf('slap')[r.style]||{}).maxThumb,fl.some(f=>f.id==='lhs'&&!f.on))}
   r.v=(r.v||0)+1;saveS();renderSR();renderSRSaved();toast(`New version of bar ${b+1}`);
@@ -3181,7 +3211,7 @@ chg('srColor',v=>{const r=SR.riff;if(!r)return;if(!r.base)r.base={steps:JSON.par
 $('srStick').onclick=e=>{const rg=e.target.closest('[data-regen]');if(rg){srRegenBar(+rg.dataset.regen);return}const g=e.target.closest('[data-bar]');if(g)srToggleBar(+g.dataset.bar)};
 // Switching a bass line between fingerstyle and slap keeps the line (same notes and rhythm) and changes the technique
 const newId=()=>'s'+Date.now().toString(36)+rnd(1e6).toString(36);
-function slapAccents(st){st.forEach((x,i)=>{x.vel=x.s==='-'?0:x.muted?(x.s==='S'?.85:.78):i%16===0?1.08:i%4===0?.98:x.s==='P'?1:x.s==='O'||x.s==='L'?.9:i%2===0?.9:.84;x.blk=i>>1;x.k=i&1})}
+function slapAccents(st,L){L=L||16;st.forEach((x,i)=>{x.vel=x.s==='-'?0:x.muted?(x.s==='S'?.85:.78):i%L===0?1.08:i%4===0?.98:x.s==='P'?1:x.s==='O'||x.s==='L'?.9:i%2===0?.9:.84;x.blk=i>>1;x.k=i&1})}
 function toSlap(r,key){
   const ST=SR_STYLES[key]||SR_STYLES.mix,st=r.steps.map(x=>({...x})),N=st.length,LH=x=>x.s==='O'||x.s==='L';
   // ringing notes: low strings are thumbed, D and G strings popped
@@ -3195,10 +3225,10 @@ function toSlap(r,key){
     if(n.m!=null&&!n.muted&&Math.random()<fill)Object.assign(x,{s:'T',muted:true});
     else if(i%2===1&&p.s!=='-'&&p.s!=='S'&&!LH(p)&&n.s!=='-'&&Math.random()<fill*.8)Object.assign(x,{s:'S',muted:true})});
   // pops: if a bar has fewer than two, turn a thumbed note on an off-beat 8th into its octave pop (same note, octave up)
-  for(let b=0;b<N/16;b++){let pops=st.slice(b*16,b*16+16).filter(x=>x.s==='P'&&!x.muted).length;
-    for(const i of [2,6,10,14,7,15,3,11]){if(pops>=2)break;const x=st[b*16+i],prev=st[b*16+i-1];
+  const BL=SPB(r);for(let b=0;b<N/BL;b++){let pops=st.slice(b*BL,b*BL+BL).filter(x=>x.s==='P'&&!x.muted).length;
+    for(const i of [2,6,10,14,7,15,3,11,18,22,26]){if(pops>=2)break;if(i>=BL)continue;const x=st[b*BL+i],prev=st[b*BL+i-1];
       if(x.s==='T'&&!x.muted&&x.m!=null&&!x.ham&&x.m2==null){const q=posFor(x.m+12,[2,3],Math.max(1,x.pos.f-1),x.pos.f+3);if(q){Object.assign(x,{s:'P',m:x.m+12,pos:q,slide:0});pops++}}}}
-  slapAccents(st);slHands(st,SR.tempo,ST.maxThumb);
+  slapAccents(st,BL);slHands(st,SR.tempo,ST.maxThumb);
   return {...r,steps:st,inst:'slap',style:key,id:newId(),v:0};
 }
 function toFinger(r,key){
@@ -3216,7 +3246,7 @@ const onStyle=v=>{const was=SR.riff&&(SR.riff.inst||'slap'),now=crMode==='guitar
   if(X.tempo){SR.tempo=X.tempo;SR.beat=X.beat;SR.back=SR.back==='none'?'drums':SR.back}saveS();renderSRControls();srNew();if(now==='slap'&&was!=='slap')setTimeout(()=>$('yardBox').scrollIntoView({behavior:'smooth',block:'start'}),50)};
 chg('srStyle',onStyle);
 chg('srKeySel',srKeyChange);chg('srModeSel',srModeChange);
-chg('srBars',srBarsChange);chg('srSpace',v=>{SR.space=+v;srNew()});chg('srGhosts',v=>{SR.ghosts=+v;srNew()});
+chg('srTs',v=>{SR.ts=v;saveS();srNew();toast(v==='4/4'?'Back to 4/4':'New riffs in '+v+' until you change it')});chg('srBars',srBarsChange);chg('srSpace',v=>{SR.space=+v;srNew()});chg('srGhosts',v=>{SR.ghosts=+v;srNew()});
 chg('srFx',v=>{SR.fx=v;saveS();slBuildFx()});
 chg('srBack',v=>{SR.back=v;saveS();renderSRControls();slSoftRestart()});
 chg('srBeat',v=>{SR.beat=v;saveS();slSoftRestart()});
@@ -3244,7 +3274,7 @@ function renderSRSaved(){
   const flt=SR.savedFilter&&groups.includes(SR.savedFilter)?SR.savedFilter:'';
   let shown=mine.filter(([s])=>!flt||who(s)===flt).reverse();const total=shown.length,more=$('srSavedMore');
   if(!SR.savedAll&&total>5){shown=shown.slice(0,5);more.hidden=false;more.textContent=`Show all ${total}`}else{more.hidden=total<=5;more.textContent='Show fewer'}
-  L.innerHTML=shown.map(([s,i])=>{const SS=styOf(s.riff.inst||'slap'),sk=String(s.style||'mix').replace(/^slap_/,''),isS=(s.riff.inst||'slap')==='slap';const meta=[String(s.title).startsWith(srTitle(s.riff))?'':srTitle(s.riff),sk!=='mix'&&SS[sk]?SS[sk].name.split(':')[0]+(isS?' slap':' style'):isS?'Slap':'',`${s.tempo} bpm`,s.back==='drums'?'Drums: '+BN(s.beat):s.back==='click'?'Click':'No drums',s.riff.steps.length>16?s.riff.steps.length/16+' bars':'1 bar'].filter(Boolean).join(' · ');
+  L.innerHTML=shown.map(([s,i])=>{const SS=styOf(s.riff.inst||'slap'),sk=String(s.style||'mix').replace(/^slap_/,''),isS=(s.riff.inst||'slap')==='slap';const meta=[String(s.title).startsWith(srTitle(s.riff))?'':srTitle(s.riff),sk!=='mix'&&SS[sk]?SS[sk].name.split(':')[0]+(isS?' slap':' style'):isS?'Slap':'',`${s.tempo} bpm`,s.back==='drums'?'Drums: '+BN(s.beat):s.back==='click'?'Click':'No drums',s.riff.steps.length>SPB(s.riff)?s.riff.steps.length/SPB(s.riff)+' bars':'1 bar',s.riff.ts&&s.riff.ts!=='4/4'?s.riff.ts:''].filter(Boolean).join(' · ');
     const name=srRen===i?`<input id="srRenIn" value="${esc(s.title)}" maxlength="40" aria-label="Riff name">`:`<span class="nm"><b>${esc(s.title)}</b><button class="ren" data-ren="${i}">Rename</button></span>`;
     return `<li><div>${name}<span class="muted">${esc(meta)}</span></div><button class="btn" data-load="${i}" aria-label="Play ${esc(s.title)}"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><button class="btn x${srConfirm===i?' sure':''}" data-del="${i}" aria-label="Delete">${srConfirm===i?'Delete?':'✕'}</button></li>`}).join('');
   const inp=$('srRenIn');if(inp){inp.focus();inp.select();const done=()=>{if(srRen<0)return;const v=inp.value.trim();if(v)srSaved[srRen].title=v;srRen=-1;srStore();renderSRSaved()};inp.onblur=done;inp.onkeydown=e=>{if(e.key==='Enter')inp.blur()}}
@@ -3280,18 +3310,18 @@ function tabGeo(){const G=geomOf(SR.riff&&SR.riff.inst||crMode),n=TUNING[G].leng
   const nm=STRNAMES[G].slice();if(G==='guitar'&&SR.riff&&SR.riff.tune)nm[0]='D';return {G,n,X0:26,W:20,SY,RH:SY[n-1]+30,names:nm.reverse()}}
 function renderTab(){
   const box=$('srTab');if(!box||!SR.riff)return;
-  const st=SR.riff.steps,nb=st.length/16,on=srBarsOn(nb),{n,X0,W,RH,SY,names}=tabGeo(),inst=SR.riff.inst||'slap';
+  const st=SR.riff.steps,L=SPB(SR.riff),E8=!!(METERS[SR.riff.ts]||{}).eighth,nb=st.length/L,on=srBarsOn(nb),{n,X0,W,RH,SY,names}=tabGeo(),inst=SR.riff.inst||'slap',VW=Math.max(352,X0+L*W+10);
   const key=SR.riff.id+'|'+(SR.riff.v||0)+'|'+on.join();if(box.dataset.key===key&&$('tabSvg'))return;box.dataset.key=key;
-  const yOf=s=>SY[n-1-s];let lastTs=0,lastPs=n-1,h=`<svg viewBox="0 0 352 ${RH*nb}" id="tabSvg">`;
+  const yOf=s=>SY[n-1-s];let lastTs=0,lastPs=n-1,h=`<svg viewBox="0 0 ${VW} ${RH*nb}" id="tabSvg">`;
   const TECH=inst==='slap'?{T:'T',P:'P',S:'S',H:'T',O:'H',L:'PO'}:{O:'H',L:'PO'};
-  const REP=nb>1?barRepeats(st):[];
+  const REP=nb>1?barRepeats(st,L):[];
   for(let b=0;b<nb;b++){const y0=b*RH,op=on[b]?1:.4;h+=`<g opacity="${op}">`;if(REP[b])h+=repRects(REP[b].mask,X0,W,y0+SY[0]-9,SY[n-1]-SY[0]+18);
-    names.forEach((nm,k)=>{h+=`<text x="6" y="${y0+SY[k]+4}" font-size="10" font-weight="800" fill="var(--muted)">${nm}</text><line x1="${X0}" y1="${y0+SY[k]}" x2="${X0+16*W}" y2="${y0+SY[k]}" stroke="var(--str)" stroke-width="1.2"/>`});
-    for(const xb of [X0,X0+16*W])h+=`<line x1="${xb}" y1="${y0+SY[0]}" x2="${xb}" y2="${y0+SY[n-1]}" stroke="var(--ink)" stroke-width="2"/>`;
-    if(nb>1){const c=b%2?'var(--blue)':'var(--coral)';h+=`<g data-bar="${b}" style="cursor:pointer"><rect x="0" y="${y0}" width="24" height="22" fill="transparent"/><circle cx="11" cy="${y0+10}" r="7" fill="${on[b]?c:'var(--bg)'}" stroke="${c}" stroke-width="2"/>${on[b]?`<path d="M7.8 ${y0+10.3}l2.3 2.4 4.4-4.8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`:''}</g>`+regenIcon(X0+16*W-30,y0+1,b)}
+    names.forEach((nm,k)=>{h+=`<text x="6" y="${y0+SY[k]+4}" font-size="10" font-weight="800" fill="var(--muted)">${nm}</text><line x1="${X0}" y1="${y0+SY[k]}" x2="${X0+L*W}" y2="${y0+SY[k]}" stroke="var(--str)" stroke-width="1.2"/>`});
+    for(const xb of [X0,X0+L*W])h+=`<line x1="${xb}" y1="${y0+SY[0]}" x2="${xb}" y2="${y0+SY[n-1]}" stroke="var(--ink)" stroke-width="2"/>`;
+    if(nb>1){const c=b%2?'var(--blue)':'var(--coral)';h+=`<g data-bar="${b}" style="cursor:pointer"><rect x="0" y="${y0}" width="24" height="22" fill="transparent"/><circle cx="11" cy="${y0+10}" r="7" fill="${on[b]?c:'var(--bg)'}" stroke="${c}" stroke-width="2"/>${on[b]?`<path d="M7.8 ${y0+10.3}l2.3 2.4 4.4-4.8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`:''}</g>`+regenIcon(X0+L*W-30,y0+1,b)}
     else h+=`<text x="6" y="${y0+15}" font-size="10" font-weight="800" fill="var(--ink)">${b+1}</text>`;
-    for(let i=0;i<16;i++){const x=st[b*16+i],cx=X0+i*W+W/2;
-      if(i%4===0)h+=`<text x="${cx}" y="${y0+SY[n-1]+21}" text-anchor="middle" font-size="11" font-weight="800" fill="var(--muted)">${i/4+1}</text>`;
+    for(let i=0;i<L;i++){const x=st[b*L+i],cx=X0+i*W+W/2;
+      if(E8?i%2===0:i%4===0)h+=`<text x="${cx}" y="${y0+SY[n-1]+21}" text-anchor="middle" font-size="11" font-weight="800" fill="var(--muted)">${E8?i/2+1:i/4+1}</text>`;
       if(x.s==='-')continue;
       const tech=TECH[x.s]||'';
       if(tech)h+=`<text x="${cx}" y="${y0+15}" text-anchor="middle" font-size="${tech.length>1?8:10}" font-weight="800" fill="${SLCOL[x.s]||'var(--ink)'}">${tech}</text>`;
@@ -3309,16 +3339,16 @@ function renderTab(){
   h+=`<rect id="tabLine" x="${X0}" y="${SY[0]-8}" width="3" height="${SY[n-1]-SY[0]+16}" rx="1.5" fill="var(--coral)" opacity=".85"/></svg>`;
   box.innerHTML=h;moveTabLine(SR.pos||0);
   const svg=$('tabSvg');let drag=false;
-  const posAt=e=>{const r=svg.getBoundingClientRect(),sx=352/r.width,x=(e.clientX-r.left)*sx,y=(e.clientY-r.top)*sx;
-    const b=Math.max(0,Math.min(nb-1,Math.floor(y/RH))),c=Math.max(0,Math.min(15,Math.floor((x-X0)/W)));return b*16+c};
+  const posAt=e=>{const r=svg.getBoundingClientRect(),sx=VW/r.width,x=(e.clientX-r.left)*sx,y=(e.clientY-r.top)*sx;
+    const b=Math.max(0,Math.min(nb-1,Math.floor(y/RH))),c=Math.max(0,Math.min(L-1,Math.floor((x-X0)/W)));return b*L+c};
   svg.onpointerdown=e=>{const rg=e.target.closest('[data-regen]');if(rg){srRegenBar(+rg.dataset.regen);return}const bt=e.target.closest('[data-bar]');if(bt){srToggleBar(+bt.dataset.bar);return}drag=true;svg.setPointerCapture(e.pointerId);SR.pos=posAt(e);moveTabLine(SR.pos)};
   svg.onpointermove=e=>{if(!drag)return;SR.pos=posAt(e);moveTabLine(SR.pos)};
   svg.onpointerup=svg.onpointercancel=()=>{if(!drag)return;drag=false;if(slKind==='riff')slapPlay('riff',SR.pos)};
 }
 function moveTabLine(p){
-  const l=$('tabLine');if(!l)return;const b=Math.floor(p/16),{X0,W,RH,SY}=tabGeo();
-  l.setAttribute('x',X0+(p-b*16)*W-1.5);l.setAttribute('y',b*RH+SY[0]-8);
-  const step=Math.floor(p)%16;$('tabPos').textContent=`Bar ${b+1} · beat ${Math.floor(step/4)+1}${step%4?' '+['','e','&','a'][step%4]:''}`;
+  const l=$('tabLine');if(!l)return;const L=SPB(SR.riff),E8=!!(METERS[SR.riff&&SR.riff.ts]||{}).eighth,b=Math.floor(p/L),{X0,W,RH,SY}=tabGeo();
+  l.setAttribute('x',X0+(p-b*L)*W-1.5);l.setAttribute('y',b*RH+SY[0]-8);
+  const step=Math.floor(p)%L;$('tabPos').textContent=E8?`Bar ${b+1} · 8th ${Math.floor(step/2)+1}${step%2?' (16th after)':''}`:`Bar ${b+1} · beat ${Math.floor(step/4)+1}${step%4?' '+['','e','&','a'][step%4]:''}`;
 }
 $('tabPlay').onclick=()=>{if(slBus&&slKind==='riff'){const p=SR.pos||0;slapStop();SR.pos=p;moveTabLine(p)}else slapPlay('riff',SR.pos||0)};
 $('tabStart').onclick=()=>{SR.pos=0;moveTabLine(0);if(slKind==='riff')slapPlay('riff',0)};
@@ -3383,7 +3413,7 @@ const BT_PROGS=[
   {d:[0,1,0,6],m:[6]},{d:[0,5,1,0],m:[6]}];
 const BT_BLUES={id:'blues12',name:'12-bar blues',d:[0,0,0,0,3,3,0,0,4,3,0,4]};
 const ROMAN=['I','♭II','II','♭III','III','IV','♭V','V','♭VI','VI','♭VII','VII'];
-const BTD={fxSel:'auto',gpat:'gen',style:'rock',key:4,mode:'auto',prog:'auto',bpc:1,tempo:112,beat:'auto',
+const BTD={ts:'4/4',fxSel:'auto',gpat:'gen',style:'rock',key:4,mode:'auto',prog:'auto',bpc:1,tempo:112,beat:'auto',
   on:{drums:true,gtr:true,pad:false,bass:true},vol:{drums:.8,gtr:.7,pad:.5,bass:.85},bassType:'auto',gtrSnd:'auto',track:null};
 S.bt=Object.assign({},BTD,S.bt||{});S.bt.on=Object.assign({},BTD.on,S.bt.on);S.bt.vol=Object.assign({},BTD.vol,S.bt.vol);
 // settings saved before the generated guitar existed kept the old fixed patterns: move them to generated once
@@ -3482,7 +3512,7 @@ function btNew(){
   const L=btProgList(mode,st);let P=BT.prog!=='auto'&&L.find(p=>p.id===BT.prog)||L[rnd(L.length)]||{id:'0',d:[0]};
   const kind=STY.chord,chords=btChordsFor(root,mode,P,kind);
   const bassType=BT.bassType==='auto'?STY.bass:BT.bassType,PL=STY.pairs||STY.phr||STY.pats,pi=/^\d+$/.test(String(BT.gpat))&&+BT.gpat<PL.length?+BT.gpat:rnd(PL.length),pair=STY.pairs?STY.pairs[pi]:null,pat=pair?pair.pat:(STY.phr||STY.pats)[pi];
-  BT.track={root,mode,prog:P.id,pd:P.d,psemi:!!P.semi,style:st,pat,pi,beat:pair?pair.beat:null,bars:[],chords,bassType,fx:btPickFx(STY)};btMakeBars(BT.track);
+  BT.track={root,mode,prog:P.id,pd:P.d,psemi:!!P.semi,style:st,pat,pi,beat:pair?pair.beat:null,bars:[],chords,bassType,fx:btPickFx(STY),ts:BT.ts||'4/4',tmap:rnd(meterMaps(BT.ts||'4/4').length)};btMakeBars(BT.track);
   const G=String(BT.gpat).startsWith('gen')?btGtrGen(BT.track):null;if(G){BT.track.gen=G.gen;BT.track.fills=G.fills}
   btBar=-1;saveS();btRender()}
 // ---- playback
@@ -3498,24 +3528,29 @@ function btVoicing(ch,voice,step){
     case 'skank':return [R+12,R+12+t,R+12+f].map(x=>x>76?x-12:x);
     case 'open':return [R,R+f,R+12,R+12+t,R+12+f].filter(x=>x<=76);
     default:return s7!=null?[R,R+f,R+s7,R+12+t,R+12+f]:[R,R+f,R+12,R+12+t,R+12+f]}}
-function btPlayBar(bar,t0,e16,first){
+function btView(T,bar){const P=T.pat,half=P.length>16?(bar.k%2)*16:0,gen=T.gen&&T.gen[bar.k];let pat=(gen||P.slice(half,half+16)).padEnd(16,'-');const fl=(gen&&T.fills&&T.fills[bar.k])||[];
+  if(!T.ts||T.ts==='4/4')return {pat,fl,bass:bar.bass,L:16};
+  const map=meterMaps(T.ts)[T.tmap||0]||meterMaps(T.ts)[0],fi=[];let k=0;for(let i=0;i<16;i++)fi.push('Fxmp'.includes(pat[i])?k++:-1);
+  const nf=[];map.forEach(j=>{if(fi[j]>=0)nf.push(fl[fi[j]])});
+  return {pat:map.map(j=>pat[j]).join(''),fl:nf,bass:map.map(j=>bar.bass[j]||{s:'-'}),L:map.length}}
+function btPlayBar(bar,t0,e16,first){const VW=btView(BT.track,bar),L=VW.L;
   const STY=BT_STYLES[BT.track.style],sw=STY.swing?.67*e16:0,tt=i=>t0+i*e16+(i%4===2?sw:0);
   const keepO=OUTBUS,keepS={...S.sounds};
   try{
-    if(BT.on.drums){OUTBUS=btBuses.drums;const [bs,bi]=(BT.beat==='auto'?BT.track.beat||STY.beat:BT.beat).split(':');playDrums(t0,16,bs,e16,first,(BEATS[bs]||BEATS.rock)[+bi]||BEATS[bs][0])}
+    if(BT.on.drums){OUTBUS=btBuses.drums;const [bs,bi]=(BT.beat==='auto'?BT.track.beat||STY.beat:BT.beat).split(':');const B4=(BEATS[bs]||BEATS.rock)[+bi]||BEATS[bs][0];playDrums(t0,L,bs,e16,first,L===16?B4:meterBeat(BT.track.ts,bs,B4),0,L)}
     if(BT.on.gtr){OUTBUS=btBuses.gtr;S.sounds.guitar=BT.gtrSnd==='auto'?STY.gtr:BT.gtrSnd;
       // 2-bar phrases: bar k plays half k%2. Tokens: D/U strum down/up, d/u ghost strums, X muted scratch,
       // A/a accented/ghost stab, S short stab, C jazz comp, M palm-muted chug, P pedal chug, H hit left ringing,
       // B boogie, s/2 sus4/sus2 strum, N/n bass note/alternate bass, r arpeggio. In a chord's last bar, hits from
       // the "and of 4" use the next chord (pushed changes).
-      const T=BT.track,P=T.pat,half=P.length>16?(bar.k%2)*16:0,gen=T.gen&&T.gen[bar.k],pat=gen||P.slice(half,half+16),fl=(gen&&T.fills[bar.k])||[];let ar=0,fi=0;const AR=[0,2,1,3,2,4,3,1];
+      const T=BT.track,pat=VW.pat,fl=VW.fl;let ar=0,fi=0;const AR=[0,2,1,3,2,4,3,1];
       // funk with a wah: the gaps fill with quiet muted scratches (fixed per track, so the groove repeats)
       const wahG=STY.scratch==='chk'&&btFxNow()==='wah';if(wahG&&T.gseed==null)T.gseed=Math.random()*1e6|0;
-      for(let i=0;i<16;i++){let c=pat[i],gv=1;
+      for(let i=0;i<L;i++){let c=pat[i],gv=1;
         if(c==='-'){if(!wahG)continue;const h=(Math.imul((bar.k%2)*16+i+T.gseed,2654435761)>>>0)/4294967296;if(h>(i%2?.62:.38))continue;c='X';gv=.55}
-        const ch=STY.push&&bar.last&&i>=14&&'DUAaSCdHs2'.includes(c)?bar.next:bar.ch;
+        const ch=STY.push&&bar.last&&i>=L-2&&'DUAaSCdHs2'.includes(c)?bar.next:bar.ch;
         let v=btVoicing(ch,STY.voice,i);const t=tt(i)+(Math.random()-.5)*.006;
-        let n=1;while(i+n<16&&pat[i+n]==='-')n++;
+        let n=1;while(i+n<L&&pat[i+n]==='-')n++;
         if(c==='s'||c==='2'){v=v.map(m=>{const pc=((m-ch.r)%12+12)%12;return pc===ch.third?m+(c==='s'?(ch.third===3?2:1):(ch.third===3?-1:-2)):m})}
         if(c==='M'){withAmp('guitar',()=>v.slice(0,2).forEach((m,k)=>{if(!chug(t+k*.003,m,.85))ghostNote('guitar',t,m)}));continue}
         if(c==='P'){const K=40+((BT.track.root-40)%12+12)%12;withAmp('guitar',()=>[K,K+7].forEach((m,k)=>{if(!chug(t+k*.003,m,i%4===0?1:.82))ghostNote('guitar',t,m)}));continue}
@@ -3541,8 +3576,8 @@ function btPlayBar(bar,t0,e16,first){
         const vel={D:.9,U:.62,d:.55,u:.45,A:1,a:.5,S:.8,C:.72,s:.85,'2':.85}[c]||.8,up=c==='U'||c==='u';
         const notes=up||(STY.scratch==='chk'&&i%2===1)?v.slice().reverse().slice(0,3):c==='d'?v.slice(0,3):v;
         notes.forEach((m,k)=>playTone('guitar',t+k*(short?.004:.011),m,ring,vel*(1-k*.04)))}}
-    if(BT.on.pad&&first!==null){OUTBUS=btBuses.pad;S.sounds.voice='oohs';const R=48+((bar.ch.r-48)%12+12)%12;[R,R+bar.ch.third,R+bar.ch.fifth].forEach((m,k)=>playTone('voice',t0+k*.02,m,16*e16*.98,.45))}
-    if(BT.on.bass){OUTBUS=btBuses.bass;S.sounds.bass=STY.bassSnd;const st=bar.bass;
+    if(BT.on.pad&&first!==null){OUTBUS=btBuses.pad;S.sounds.voice='oohs';const R=48+((bar.ch.r-48)%12+12)%12;[R,R+bar.ch.third,R+bar.ch.fifth].forEach((m,k)=>playTone('voice',t0+k*.02,m,L*e16*.98,.45))}
+    if(BT.on.bass){OUTBUS=btBuses.bass;S.sounds.bass=STY.bassSnd;const st=VW.bass;
       st.forEach((x,i)=>{if(x.s==='-')return;const t=tt(i)+(Math.random()-.5)*.005;if(x.muted||x.m==null){ghostNote('bass',t,x.m||(28+((BT.track.root-28)%12+12)%12));return}playTone('bass',t,x.m,(x.len||1)*e16*.95,i%4===0?.95:.85)})}
   }finally{OUTBUS=keepO;Object.assign(S.sounds,keepS)}}
 async function btStart(){
@@ -3555,17 +3590,17 @@ async function btStart(){
   await Promise.all([soundReady('guitar',gs),soundReady('guitar','muted'),soundReady('bass',STY.bassSnd),BT.on.pad?soundReady('voice','oohs'):0,kitReady(bs)]);
   if(g!==btGen)return;
   const e16=()=>60/BT.tempo/4;let t0=ctx.currentTime+.15,bi=0,first=true;
-  // count-in: four sticks
-  {const k=KITS[bs]||'zep',ko=OUTBUS;for(let i=0;i<4;i++){const tt=t0+i*4*e16();OUTBUS=btBuses.drums;try{drumHit(k,'stick',tt,i?.7:1)}finally{OUTBUS=ko}btSched.push({t:tt,bar:-1,count:4-i})}t0+=16*e16()}
+  // count-in: one bar of sticks (quarters, or 8ths in 6/8 and 7/8)
+  {const k=KITS[bs]||'zep',ko=OUTBUS,M=METERS[BT.track.ts]||METERS['4/4'],L=M.L||16,sp=M.eighth?2:4,nc=Math.round(L/sp);for(let i=0;i<nc;i++){const tt=t0+i*sp*e16();OUTBUS=btBuses.drums;try{drumHit(k,'stick',tt,i?.7:1)}finally{OUTBUS=ko}btSched.push({t:tt,bar:-1,count:nc-i})}t0+=L*e16()}
   const cycle=()=>{if(g!==btGen)return;const T=BT.track;if(!T)return;
     while(t0<ctx.currentTime+.6){if(BT.gpat==='genvary'&&bi>0&&bi%T.bars.length===0){const G=btGtrGen(T);if(G){T.gen=G.gen;T.fills=G.fills}}
       if(BT.gpat==='vary'&&bi>0&&bi%T.bars.length===0){const L=(BT_STYLES[T.style].pairs||BT_STYLES[T.style].phr||[]).length;if(L>1)btSetPat(T.pi+1+rnd(L-1))}
-      const b=T.bars[bi%T.bars.length];btPlayBar(b,t0,e16(),first&&bi===0);btSched.push({t:t0,bar:bi%T.bars.length,e16:e16()});first=false;t0+=16*e16();bi++}
+      const b=T.bars[bi%T.bars.length],L=(METERS[T.ts]||METERS['4/4']).L;btPlayBar(b,t0,e16(),first&&bi===0);btSched.push({t:t0,bar:bi%T.bars.length,e16:e16(),L});first=false;t0+=L*e16();bi++}
     btTimer=setTimeout(cycle,120)};
   cycle();
   const tick=()=>{if(g!==btGen)return;const now=ctx.currentTime;while(btSched.length>1&&now>=btSched[1].t)btSched.shift();const s=btSched[0];
     if(s&&now>=s.t){$('btCount').textContent=s.count?String(s.count):'';if(s.bar!==btBar&&s.bar>=0){btBar=s.bar;btHighlight()}
-      if(s.bar>=0&&s.e16){const st=Math.min(15,Math.floor((now-s.t)/s.e16));if(st!==btStepNow){btStepNow=st;btBoard(st)}}}
+      if(s.bar>=0&&s.e16){const st=Math.min((s.L||16)-1,Math.floor((now-s.t)/s.e16));if(st!==btStepNow){btStepNow=st;btBoard(st)}}}
     btRaf=requestAnimationFrame(tick)};btRaf=requestAnimationFrame(tick)}
 function btStop(){btGen++;if(btFx){btFx.osc.forEach(o=>{try{o.stop()}catch(e){}});btFx=null}clearTimeout(btTimer);cancelAnimationFrame(btRaf);btSched=[];btBar=-1;
   if(btBus&&ctx){const g=btBus,now=ctx.currentTime;try{g.gain.setValueAtTime(g.gain.value,now);g.gain.linearRampToValueAtTime(0,now+.05)}catch(e){}setTimeout(()=>{try{g.disconnect()}catch(e){}},200)}
@@ -3623,7 +3658,7 @@ function btSetPat(pi){const T=BT.track,STY=BT_STYLES[T.style],L=STY.pairs||STY.p
   const sel=document.querySelector('#btInst [data-sel=gpat]');if(sel&&BT.gpat==='vary')$('btPatNow').textContent='Now: '+((STY.phrN||[])[pi]||'');}
 let btStepNow=-1;
 function btBoard(step){const T=BT.track;if(!T||!$('btBassBox').open)return;const bi=Math.max(0,btBar),b=T.bars[bi];if(!b)return;const nm=namesFor(T.root,T.mode);
-  const cur=step>=0?b.bass[step]:null,items=b.bass.filter(x=>x.pos&&!x.muted).map(x=>({p:x.pos,label:nm[x.m%12],play:!!(cur&&cur===x),now:false}));
+  const BB=btView(T,b).bass,cur=step>=0?BB[step]:null,items=BB.filter(x=>x.pos&&!x.muted).map(x=>({p:x.pos,label:nm[x.m%12],play:!!(cur&&cur===x),now:false}));
   $('btBoard').innerHTML=fretSVG(items,'bass');$('btBoardLbl').textContent=`Bar ${bi+1} of ${T.bars.length} · ${btName(b.ch,T.root,T.mode)}`}
 function btHighlight(){const T=BT.track;if(!T||!T.bars.length)return;if(btBar>=T.bars.length)btBar=-1;const b=T.bars[Math.max(0,btBar)],nm=namesFor(T.root,T.mode);
   document.querySelectorAll('#btChart .btc').forEach((el,i)=>el.classList.toggle('on',btBar>=0&&+el.dataset.ci===b.ci));
@@ -3631,17 +3666,17 @@ function btHighlight(){const T=BT.track;if(!T||!T.bars.length)return;if(btBar>=T
   document.querySelectorAll('#btTab [data-bar]').forEach(el=>el.setAttribute('opacity',btBar<0||+el.dataset.bar===btBar?1:.35));btBoard(-1)}
 function btRender(){
   const T=BT.track;if(!T)return btNew();const nm=namesFor(T.root,T.mode),STY=BT_STYLES[T.style];
-  $('btKey').textContent=`${nm[T.root]} ${MODES[T.mode].name}`;
+  $('btKey').textContent=`${nm[T.root]} ${MODES[T.mode].name}${T.ts&&T.ts!=='4/4'?' · '+T.ts:''}`;
   $('btChart').innerHTML=T.chords.map((c,i)=>`<button class="btc" data-ci="${i}"><b>${btName(c,T.root,T.mode)}</b><small>${c.rn}</small></button>`).join('');
   $('btChart').style.gridTemplateColumns=`repeat(${Math.min(4,T.chords.length)},minmax(0,1fr))`;
   const sc=scaleOf(T.mode).map(x=>nm[(T.root+x)%12]);
   $('btScale').innerHTML=STY.blues?`Improvise with <b>${nm[T.root]} minor pentatonic / blues</b>: ${[0,3,5,6,7,10].map(x=>nm[(T.root+x)%12]).join(' ')} · or ${nm[T.root]} Mixolydian: ${sc.join(' ')}`:`Improvise with <b>${nm[T.root]} ${MODES[T.mode].name}</b>: ${sc.join(' ')}`;
   // bass tab: one row per bar, four strings
-  const bars=T.bars,RH=62,W=20,X0=26,SY=[12,24,36,48];let h=`<svg viewBox="0 0 352 ${RH*bars.length}">`;
-  bars.forEach((b,k)=>{const y0=k*RH;h+=`<g data-bar="${k}">`;['G','D','A','E'].forEach((n,j)=>{h+=`<text x="6" y="${y0+SY[j]+4}" font-size="10" font-weight="700" fill="var(--muted)">${n}</text><line x1="${X0}" y1="${y0+SY[j]}" x2="${X0+16*W}" y2="${y0+SY[j]}" stroke="var(--str)" stroke-width="1"/>`});
-    h+=`<line x1="${X0}" y1="${y0+SY[0]}" x2="${X0}" y2="${y0+SY[3]}" stroke="var(--ink)" stroke-width="2"/><text x="${X0+16*W}" y="${y0+SY[3]+14}" text-anchor="end" font-size="10" font-weight="700" fill="var(--acc)">${btName(b.ch,T.root,T.mode)}</text>`;
-    b.bass.forEach((x,i)=>{if(x.s==='-')return;const cx=X0+i*W+W/2,s=x.pos?x.pos.s:0,y=y0+SY[3-s];h+=`<rect x="${cx-7}" y="${y-6.5}" width="14" height="13" fill="var(--bg)"/><text x="${cx}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="700" fill="${x.muted?'var(--muted)':'var(--ink)'}">${x.muted||!x.pos?'x':x.pos.f}</text>`});
-    for(let q=0;q<4;q++)h+=`<text x="${X0+q*4*W+W/2}" y="${y0+SY[3]+14}" text-anchor="middle" font-size="10" fill="var(--muted)">${q+1}</text>`;
+  const bars=T.bars,RH=62,W=20,X0=26,SY=[12,24,36,48],ML=(METERS[T.ts]||METERS['4/4']).L,E8=!!(METERS[T.ts]||{}).eighth,TW=Math.max(352,X0+ML*W+6);let h=`<svg viewBox="0 0 ${TW} ${RH*bars.length}">`;
+  bars.forEach((b,k)=>{const y0=k*RH,BB=btView(T,b).bass;h+=`<g data-bar="${k}">`;['G','D','A','E'].forEach((n,j)=>{h+=`<text x="6" y="${y0+SY[j]+4}" font-size="10" font-weight="700" fill="var(--muted)">${n}</text><line x1="${X0}" y1="${y0+SY[j]}" x2="${X0+ML*W}" y2="${y0+SY[j]}" stroke="var(--str)" stroke-width="1"/>`});
+    h+=`<line x1="${X0}" y1="${y0+SY[0]}" x2="${X0}" y2="${y0+SY[3]}" stroke="var(--ink)" stroke-width="2"/><text x="${X0+ML*W}" y="${y0+SY[3]+14}" text-anchor="end" font-size="10" font-weight="700" fill="var(--acc)">${btName(b.ch,T.root,T.mode)}</text>`;
+    BB.forEach((x,i)=>{if(x.s==='-')return;const cx=X0+i*W+W/2,s=x.pos?x.pos.s:0,y=y0+SY[3-s];h+=`<rect x="${cx-7}" y="${y-6.5}" width="14" height="13" fill="var(--bg)"/><text x="${cx}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="700" fill="${x.muted?'var(--muted)':'var(--ink)'}">${x.muted||!x.pos?'x':x.pos.f}</text>`});
+    {const sp=E8?2:4;for(let q=0;q*sp<ML;q++)h+=`<text x="${X0+q*sp*W+W/2}" y="${y0+SY[3]+14}" text-anchor="middle" font-size="10" fill="var(--muted)">${q+1}</text>`}
     h+='</g>'});
   $('btTab').innerHTML=h+'</svg>';
   $('btBassHint').textContent={roots:'Roots on every beat.',root8:'Driving 8th-note roots, with a pickup into the next chord.',eighths:'8th-note roots with the 5th and a chromatic approach into the next chord.',root5:'Root and 5th, with a lead-in to the next chord.',octaves:'Root and octave, disco style.',pedal16:'Palm-muted 16th roots, accents on the beat.',riff:'Locked to the guitar: chord roots on the guitar\'s main hits, ringing to the next one (in metal, a palm-muted pedal on the key\'s root).',walking:'Walking quarter notes: root, chord tone, scale tone, then a half step into the next root.',boogie:'Boogie line: 1, 3, 5, 6, ♭7, 6, 5, 3.',funk:'Funk: root and octave with dead notes on the 16ths.',reggae:'Reggae: skips the one, root and 5th around the chord.',bossa:'Bossa nova: root on 1, 5th anticipating 3.'}[T.bassType]||'';
@@ -3652,7 +3687,7 @@ function btRenderControls(){
   const nm=SHARP;$('btKeySel').innerHTML=nm.map((n,i)=>opt(i,(FLAT[i]!==n?n+'/'+FLAT[i]:n))).join('');$('btKeySel').value=String(BT.key);
   $('btModeSel').innerHTML=opt('auto','Style recommended')+MODES.map((m,i)=>opt(i,m.name+(m.label?` (${m.label})`:''))).join('');$('btModeSel').value=STY.blues?'auto':String(BT.mode);$('btModeSel').disabled=!!STY.blues;
   if(T){const L=btProgList(T.mode,BT.style);$('btProg').innerHTML=(STY.blues?'':opt('auto','Random for this mode'))+L.map(p=>{const cs=btChordsFor(T.root,T.mode,p,STY.chord);return opt(p.id,(p.name?p.name+': ':'')+cs.map(c=>c.rn).join(' – ')+'   ('+cs.map(c=>btName(c,T.root,T.mode)).join(' ')+')')}).join('');$('btProg').value=STY.blues?'blues12':(BT.prog!=='auto'&&L.some(p=>p.id===BT.prog)?BT.prog:'auto')}
-  $('btBpc').value=String(BT.bpc);
+  $('btBpc').value=String(BT.bpc);$('btTs').value=BT.ts||'4/4';
   const bl=['rock','funk','pop','metal','walking'];$('btBeat').innerHTML=opt('auto','Style default')+bl.map(st=>`<optgroup label="${st==='walking'?'Swing, shuffle and Latin':st[0].toUpperCase()+st.slice(1)}">${BEATS[st].map((B,i)=>opt(st+':'+i,B.name)).join('')}</optgroup>`).join('');$('btBeat').value=BT.beat;
   $('btTempo').value=BT.tempo;$('btTempoVal').textContent=BT.tempo;
   const BTYPES={auto:'Bass line: style default',riff:'Locked to the guitar rhythm',roots:'Roots',root8:'Root 8ths',eighths:'Rock 8ths',root5:'Root and 5th',octaves:'Octaves',pedal16:'Palm-muted 16ths',walking:'Walking',boogie:'Boogie',funk:'Funk with dead notes',reggae:'Reggae',bossa:'Bossa nova'};
@@ -3663,13 +3698,13 @@ function btRenderControls(){
   $('btInst').querySelector('[data-sel=gtrSnd]').value=BT.gtrSnd;$('btInst').querySelector('[data-sel=fxSel]').value=BT.fxSel;$('btInst').querySelector('[data-sel=gpat]').value=String(BT.gpat);$('btBassCtl').querySelector('[data-sel=bassType]').value=BT.bassType}
 // ---- saved backing tracks: every setting plus the exact track (chords, bass line, guitar part)
 S.btSaved=S.btSaved||[];let btConfirm=-1;
-const BT_KEYS=['fxSel','style','key','mode','prog','bpc','tempo','beat','on','vol','bassType','gtrSnd','gpat'];
+const BT_KEYS=['ts','fxSel','style','key','mode','prog','bpc','tempo','beat','on','vol','bassType','gtrSnd','gpat'];
 function btSave(){if(!BT.track)return;const T=BT.track,nm=namesFor(T.root,T.mode);
   const base=`${nm[T.root]} ${MODES[T.mode].name} ${BT_STYLES[T.style].name}`;let n=1;while(S.btSaved.some(s=>s.title===(n>1?base+' '+n:base)))n++;
   const set={};for(const k of BT_KEYS)set[k]=JSON.parse(JSON.stringify(BT[k]));
   S.btSaved.push({id:'b'+Date.now().toString(36),title:n>1?base+' '+n:base,at:Date.now(),set,track:JSON.parse(JSON.stringify(T))});
   saveS();renderBtSaved();$('btSavedBox').open=true;toast('Saved: '+S.btSaved[S.btSaved.length-1].title)}
-function btLoad(i){const s=S.btSaved[i];if(!s)return;for(const k of BT_KEYS)if(s.set[k]!==undefined)BT[k]=JSON.parse(JSON.stringify(s.set[k]));
+function btLoad(i){const s=S.btSaved[i];if(!s)return;for(const k of BT_KEYS)if(s.set[k]!==undefined)BT[k]=JSON.parse(JSON.stringify(s.set[k]));if(s.set.ts===undefined)BT.ts='4/4';
   BT.track=JSON.parse(JSON.stringify(s.track));btBar=-1;saveS();btRender();if(btBus){btStop();btStart()}else btStart();window.scrollTo({top:0,behavior:'smooth'})}
 function renderBtSaved(){const L=$('btSavedList'),list=S.btSaved;$('btSavedH').textContent=`Saved backing tracks${list.length?' ('+list.length+')':''}`;
   if(!list.length){L.innerHTML='<li class="hint" style="justify-content:flex-start">Tap “Save this backing track” to keep the current settings and part.</li>';return}
@@ -3691,6 +3726,7 @@ chg('btKeySel',v=>{BT.key=+v;btChange('key',+v)});
 chg('btModeSel',v=>{BT.mode=v;btChange('mode',v)});
 chg('btProg',v=>{BT.prog=v;btChange('prog',v)});
 chg('btBpc',v=>{BT.bpc=+v;btChange('bpc')});
+chg('btTs',v=>{BT.ts=v;saveS();btNew();btRestart();toast(v==='4/4'?'Back to 4/4':'New tracks in '+v+' until you change it')});
 chg('btBeat',v=>{BT.beat=v;saveS();btLoadSounds()});
 const btSetTempo=v=>{BT.tempo=Math.max(50,Math.min(200,v));if(btFx&&btFx.rate)btFx.rate.frequency.setTargetAtTime(BT.tempo/60,ctx.currentTime,.05);$('btTempo').value=BT.tempo;$('btTempoVal').textContent=BT.tempo;saveS()};
 $('btTempo').oninput=e=>btSetTempo(+e.target.value);$('btTDown').onclick=()=>btSetTempo(BT.tempo-2);$('btTUp').onclick=()=>btSetTempo(BT.tempo+2);
