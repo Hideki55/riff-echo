@@ -739,7 +739,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-1630';
+const APP_VERSION='2026.11.28-1637';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2780,9 +2780,54 @@ function genBand(st,ST,root,mode,nb,fixed){
       case 'D':return mat(cKind2,n);
       case 'T':{const T=mkTurn(H);return n>8?fit(R()<.5?H:pedalCell(8),n-8).concat(T):T.slice(8-n).length===n?T.slice(8-n):fit(T,n)}}
       return pedalCell(n)};
-    const flat=[];segs.forEach((s,k)=>{R=s.b===regen?Math.random:mkRng(seed*7+k*131+29);flat.push(...segOf(roles[k],s.n))});
+    // Line-led long riffs (the default): the way Spoonman, Outshined and Slither are built. The phrase follows one
+    // line: it opens on a repeated two-note figure (Spoonman's root and b7 flicked back and forth), then walks a
+    // scale or chromatic line down (or climbs), with the open low string chugging between the notes (Slither's
+    // pedal under chromatic chords), lands on the low root and climbs back up into the top so it loops.
+    const LF={soundgarden:{lines:{pent:3,blues:1.5,chrom:1,climb:1.2},osc:.75,pedal:.45,chords:.3},
+      slither:{lines:{chromC:3.5,pent:1,blues:.8},osc:.35,pedal:.8,chords:.6},tool:{lines:{chrom:2.5,mode:1.5,climb:.8},osc:.5,pedal:.6,chords:.15},
+      metallica:{lines:{chrom:2.5,pent:1,mode:1,chromC:1},osc:.3,pedal:.75,chords:.4},iommi:{lines:{blues:3,chrom:1,pent:1},osc:.45,pedal:.3,chords:.5},
+      nirvana:{lines:{modeC:2.5,chromC:1.2,pent:.6},osc:.2,pedal:.3,chords:.85},stp:{lines:{chromC:2.2,pent:1.5,chrom:1},osc:.3,pedal:.55,chords:.5},
+      ratm:{lines:{chrom:2,pent:2,climb:1},osc:.5,pedal:.65,chords:.15}};
+    const lineLong=()=>{const F=LF[st]||LF.soundgarden,lt=W(F.lines),sc=scaleOf(mode),PENT=[0,3,5,7,10,12],BLUES=[0,3,5,6,7,10,12],MODE=sc.concat([12]);
+      const desc=(set,s)=>set.filter(d=>d<=s).sort((a,b)=>b-a);
+      let line,asC=lt==='chromC'||lt==='modeC',name;
+      if(lt==='pent'){line=desc(PENT,pick([12,10,7]));name='pentatonic descent'}
+      else if(lt==='blues'){line=desc(BLUES,pick([10,7,12]));name='blues-scale descent with the flat 5'}
+      else if(lt==='mode'){line=R()<.7?desc(MODE,pick([7,8,10].filter(d=>MODE.includes(d)).concat([7]))):MODE.filter(d=>d<=7);name=line[0]>line[line.length-1]?'scale descent':'scale climb'}
+      else if(lt==='climb'){line=pick([[0,3,5,7],[0,3,5,6,7],[0,2,3,5],[0,3,5,7,10]]);name='pentatonic climb'}
+      else if(lt==='chrom'){const s=pick([7,5,3,8]);line=R()<.7?[s,s-1,s-2,...(s-3>0?[s-3]:[]),0]:[0,1,2,3,...(R()<.5?[5]:[])];name=line[0]>line[1]?'chromatic descent':'chromatic climb'}
+      else if(lt==='chromC'){line=pick([[5,4,3,0],[3,2,1,0],[7,6,5,0],[0,1,2,3],[5,6,7,0],[10,9,8,7]]);name='chromatic power chords over the low pedal'}
+      else{line=R()<.6?desc(MODE,7):MODE.filter(d=>d<=7);name='power chords walking the scale'}
+      const s0=line[0],nbr=(()=>{const lower=PENT.concat(sc).filter(d=>d<s0).sort((a,b)=>b-a);return lower.length?lower[0]:s0-2})();
+      const out=[],N=segs.length,midN=Math.max(1,N-2),tok=(d,ch)=>ch?{k:'C',d}:{k:'N',d};
+      const pedalTok=()=>R()<.5?{k:'X'}:{k:'P'};
+      // 1) the opening figure: start note and its lower neighbour back and forth, or a chord hit then the figure
+      const opening=n=>{const o=Array(n).fill(null),osc=R()<F.osc;let k=0;for(let i=0;i<n;i+=2){
+          if(i===0&&R()<F.chords){o[0]={k:'C',d:s0};k++;continue}
+          o[i]=osc?(k%2?{k:'N',d:nbr}:{k:'N',d:s0}):(k%2&&R()<F.pedal?pedalTok():{k:'N',d:s0});if(!osc&&k%2===0&&i+1<n&&R()<.3)o[i+1]={k:'X'};k++}
+        if(n>=6)o[n-2]=R()<.5?{k:'N',d:s0}:pedalTok();return o};
+      // 2) the line: its notes spread through the middle, pedal chugs between them
+      const midLen=segs.slice(1,N-1).reduce((a,s)=>a+s.n,0)||segs[0].n,body=line.slice(1,-1).length?line.slice(1):line;
+      const middle=n=>{const o=Array(n).fill(null);let slots=[];for(let i=0;i<n;i+=2)slots.push(i);if(body.length>slots.length)slots=Array.from({length:n},(_,i)=>i);const per=Math.max(1,Math.floor(slots.length/Math.max(1,body.length)));
+        let li=0;slots.forEach((p,j)=>{if(j%per===0&&li<body.length){o[p]=tok(body[li],asC||(R()<F.chords*.4));li++}else o[p]=R()<F.pedal?pedalTok():R()<.4&&li>0?tok(body[li-1],asC):null;
+          if(o[p]&&o[p].k==='X'&&p+1<n&&R()<.35)o[p+1]={k:'X'}});return o};
+      // 3) the turnaround: land on the low root, then climb back up into the opening note
+      // (a climbing line lands on its top note instead, then slides back down into the root)
+      const climbing=line[line.length-1]>line[0],top=line[line.length-1];
+      const turn=n=>{const o=Array(n).fill(null);o[0]=climbing?tok(top,asC||R()<.5):R()<.5?{k:'C',d:0}:{k:'P'};
+        const up=climbing?pick([[s0+2,s0+1],[s0+3,s0+2,s0+1],[top-1,s0+2]]):s0>=5?pick([[0,3,5],[3,5],[s0-2,s0-1],[0,2,3]]).filter(d=>d<s0):[s0-2,s0-1].filter(d=>d>=0);const st0=Math.max(2,n-up.length*2);
+        for(let i=2;i<st0;i+=2)o[i]=R()<F.pedal?pedalTok():null;up.forEach((d,j)=>{if(st0+j*2<n)o[st0+j*2]={k:'N',d}});return o};
+      if(N>2){out.push(...opening(segs[0].n));out.push(...middle(midLen))}
+      else{const h=Math.max(2,Math.round(segs[0].n/4)*2);out.push(...opening(h));out.push(...middle(segs[0].n-h))}
+      out.push(...turn(segs[N-1].n));
+      while(out.length<nb*BL)out.push(null);return {flat:out.slice(0,nb*BL),name}};
+    let flat=[];
+    if(LF[st]){R=mkRng(seed*7+29);const L1=lineLong();flat=L1.flat;longKind='long riff: '+L1.name;
+      if(regen>=0){R=Math.random;const L2=lineLong();for(let i=regen*BL;i<regen*BL+BL;i++)flat[i]=L2.flat[i]}}
+    else segs.forEach((s,k)=>{R=s.b===regen?Math.random:mkRng(seed*7+k*131+29);flat.push(...segOf(roles[k],s.n))});
     for(let b=0;b<nb;b++){R=b===regen?Math.random:mkRng(seed*7+b*131+17);bars.push(spaceMap(flat.slice(b*BL,b*BL+BL),b*BL))}
-    longKind=`long riff, one phrase${TS!=='4/4'?' in '+TS+(grp.length>1?' ('+grp.map(n=>TS==='6/8'||TS==='7/8'?n/2:n/4).join('+')+')':''):''}`}
+    longKind=`${longKind||'long riff, one phrase'}${TS!=='4/4'?' in '+TS+(grp.length>1?' ('+grp.map(n=>TS==='6/8'||TS==='7/8'?n/2:n/4).join('+')+')':''):''}`}
   else for(let b=0;b<nb;b++){const fresh=b===regen;R=fresh?Math.random:mkRng(seed*7+b*131+17);
     let bar=barOf(b,fresh).slice(0,16);while(bar.length<16)bar.push(null);
     bar=spaceMap(bar,b*16);
