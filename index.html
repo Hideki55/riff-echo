@@ -674,7 +674,7 @@ input[type=range]{accent-color:var(--acc)}
       <div class="btnow"><div><span class="btlbl">Now</span><b id="btNowChord">–</b><small id="btNowTones"></small></div><div class="btcount" id="btCount"></div></div>
       <div class="btchart" id="btChart" aria-label="Chord chart"></div>
       <p class="btscale" id="btScale"></p>
-      <details class="tabwrap" id="btBassBox"><summary>Suggested bass line</summary><div class="srtab" id="btTab"></div><p class="hint" id="btBassHint" style="margin:6px 0 0"></p></details>
+      <details class="tabwrap" id="btBassBox"><summary>Suggested bass line</summary><p class="hint" id="btBoardLbl" style="margin:8px 2px 4px"></p><div class="tabbox srboard" id="btBoard" aria-label="Bass line on the fretboard"></div><div class="srtab" id="btTab" style="margin-top:8px"></div><p class="hint" id="btBassHint" style="margin:6px 0 0"></p></details>
       <div class="btns sl">
         <button class="big play" id="btPlay"><svg><use href="#i-play"/></svg><span>Play</span></button>
         <button class="big" id="btNew"><svg><use href="#i-dice"/></svg><span>New track</span></button>
@@ -736,7 +736,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-1409';
+const APP_VERSION='2026.11.28-1428';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2114,6 +2114,21 @@ for(const [id,k] of [['slPlay','drill'],['srPlay','riff']]){const b=$(id);if(!b)
 function slBeatKey(P){const k=String(P.beat);return /:/.test(k)?k:'funk:'+(+k||0)}
 function slBeatSel(P){const [st,i]=slBeatKey(P).split(':');return {st,B:(BEATS[st]||BEATS.funk)[+i]||BEATS.funk[0]}}
 function slRestart(){if(slBus){const k=slKind;slapStop();slapPlay(k)}}
+// Creator: after a change, carry on from the next bar line instead of starting over (same place in the riff)
+let slSoftT=0;
+function slSoftRestart(){if(!slBus||slKind!=='riff')return;clearTimeout(slSoftT);const cur=slSteps[0];
+  if(!cur||slPlayingStep<0){slRestart();return}
+  const j=cur.st.idx?cur.st.idx.indexOf(slPlayingStep):-1;if(j<0){slRestart();return}
+  const nb=SR.riff?SR.riff.steps.length:16,next=(Math.floor(slPlayingStep/16)+1)*16,from=next%nb;
+  const tNext=cur.t0+(Math.floor(j/16)+1)*16*cur.e16,wait=Math.max(0,(tNext-ctx.currentTime-.14)*1000);
+  slSoftT=setTimeout(()=>{if(slBus&&slKind==='riff')slapPlay('riff',from)},wait)}
+// move a riff to another key: same shape, every note shifted, positions kept on the same strings where they fit
+function srTranspose(r,to){let d=((to-r.root)%12+12)%12;if(d>6)d-=12;if(!d)return;const TU=r.tune||TUNING[geomOf(r.inst||'slap')],mx=r.inst==='guitar'?17:15;
+  const mv=(x,mk,pk)=>{if(x[mk]==null||!x[pk])return;const m=x[mk]+d,f=x[pk].f+d;if(f>=0&&f<=mx){x[mk]=m;x[pk]={s:x[pk].s,f};return}
+    let best=null;for(let s=0;s<TU.length;s++){const ff=m-TU[s];if(ff>=0&&ff<=mx){const c=Math.abs(s-x[pk].s)*3+Math.abs(ff-x[pk].f);if(!best||c<best.c)best={s,f:ff,c}}}
+    if(best){x[mk]=m;x[pk]={s:best.s,f:best.f}}else{x[mk]=m}};
+  const all=[r.steps].concat(r.base?[r.base.steps]:[]);for(const S2 of all)for(const x of S2){if(x.muted&&x.m==null)continue;mv(x,'m','pos');mv(x,'m2','pos2');mv(x,'m3','pos3');if(x.mm!=null)x.mm+=d}
+  r.root=((to%12)+12)%12;if(r.box)r.box=[Math.max(0,r.box[0]+d),Math.max(0,r.box[1]+d)];r.v=(r.v||0)+1}
 function slapEnter(){fetchSamples('bass','slap');fetchDead();fetchKit('pearl');renderSlap()}
 function slNoiseBuf(){if(!slNoise){const n=Math.floor(ctx.sampleRate*.12),b=ctx.createBuffer(1,n,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;slNoise=b}return slNoise}
 // Pitched notes use the slap-bass recording. Muted ("dead") notes keep only the attack of the recording,
@@ -3110,9 +3125,19 @@ function setCrMode(m){
 $('crTabs').onclick=e=>{const b=e.target.closest('[data-v]');if(b)setCrMode(b.dataset.v)};
 $('yardBox').ontoggle=()=>{SR.yardOpen=$('yardBox').open;saveS()};
 // picking the Slap sound on a bass line means slap technique: switch to the mixed slap player and convert the line
-chg('srSound',v=>{if(crMode==='bass'&&/^slap_of_/.test(SR.style)&&v!=='slap'){onStyle(SR.style.slice(8));SR.sound=v;fetchSamples('bass',v);saveS();renderSRControls();if(slKind==='riff')slRestart();return}
-  if(crMode==='bass'&&v==='slap'){onStyle(BASS_STYLES[SR.style]&&SR.style!=='mix'?'slap_of_'+SR.style:'slap_mix');return}SR.sound=v;fetchSamples(geomOf(crMode),v);saveS();if(slKind==='riff')slRestart()});
-const srNew=()=>{SR.riff=genSlapRiff();SR.barOn=null;SR.pos=0;saveS();renderSR();renderSRSaved();if(slBus&&slKind==='riff')slRestart()};
+chg('srSound',v=>{if(crMode==='bass'&&/^slap_of_/.test(SR.style)&&v!=='slap'){onStyle(SR.style.slice(8));SR.sound=v;fetchSamples('bass',v);saveS();renderSRControls();soundReady('bass',v).then(slSoftRestart);return}
+  if(crMode==='bass'&&v==='slap'){onStyle(BASS_STYLES[SR.style]&&SR.style!=='mix'?'slap_of_'+SR.style:'slap_mix');return}SR.sound=v;fetchSamples(geomOf(crMode),v);saveS();soundReady(geomOf(crMode),v).then(slSoftRestart)});
+const srNew=()=>{SR.riff=genSlapRiff();SR.barOn=null;SR.pos=0;saveS();renderSR();renderSRSaved();slSoftRestart()};
+// key / mode / bars change the riff you have rather than writing a new one
+function srKeyChange(v){SR.key=v;const r=SR.riff;if(r&&v!=='random'){srTranspose(r,+v);saveS();renderSR();slSoftRestart()}else saveS()}
+function srModeChange(v){SR.mode=v;const r=SR.riff;if(r&&v!=='random'){if(!r.base)r.base={steps:JSON.parse(JSON.stringify(r.steps)),mode:r.mode,bandMode:!!r.bandMode};
+    r.steps=recolorSteps(r.base.steps,r.root,+v,r.tune||TUNING[geomOf(r.inst||'slap')]);r.mode=+v;r.bandMode=false;r.colorMode=+v;r.v=(r.v||0)+1;saveS();renderSR();slSoftRestart()}else saveS()}
+function srBarsChange(v){const r=SR.riff,nb=+v;SR.bars=nb;if(!r){srNew();return}const cur=r.steps.length/16;if(cur===nb){saveS();return}
+  if(nb<cur){r.steps=r.steps.slice(0,nb*16)}
+  else{// keep your bars, write the new ones to fit (same player, key and mode)
+    const f=genStyledRiff(r.style||'mix',{root:r.root,mode:r.mode,band:!!r.bandMode,fv:r.fv,lo:r.box?r.box[0]:undefined,seed:r.seed,tune:r.seed!=null?r.tune||null:undefined},r.inst||'slap');
+    const add=f.steps.slice(cur*16,nb*16).map(x=>({...x}));r.steps=r.steps.concat(add)}
+  r.steps.forEach((x,i)=>{x.bar=Math.floor(i/16)});delete r.base;r.colorMode=null;r.v=(r.v||0)+1;SR.barOn=null;saveS();renderSR();slSoftRestart()}
 $('srPlay').onclick=()=>slBus&&slKind==='riff'?slapStop():slapPlay('riff');
 
 // Turn one bar on/off (from the yardstick or the tab)
@@ -3184,13 +3209,13 @@ const onStyle=v=>{const was=SR.riff&&(SR.riff.inst||'slap'),now=crMode==='guitar
     if(slBus&&slKind==='riff')slapPlay('riff',SR.pos||0);return}
   if(X.tempo){SR.tempo=X.tempo;SR.beat=X.beat;SR.back=SR.back==='none'?'drums':SR.back}saveS();renderSRControls();srNew();if(now==='slap'&&was!=='slap')setTimeout(()=>$('yardBox').scrollIntoView({behavior:'smooth',block:'start'}),50)};
 chg('srStyle',onStyle);
-chg('srKeySel',v=>{SR.key=v;srNew()});chg('srModeSel',v=>{SR.mode=v;srNew()});
-chg('srBars',v=>{SR.bars=+v;srNew()});chg('srSpace',v=>{SR.space=+v;srNew()});chg('srGhosts',v=>{SR.ghosts=+v;srNew()});
-chg('srBack',v=>{SR.back=v;saveS();renderSRControls();if(slKind==='riff')slRestart()});
-chg('srBeat',v=>{SR.beat=v;saveS();if(slKind==='riff')slRestart()});
+chg('srKeySel',srKeyChange);chg('srModeSel',srModeChange);
+chg('srBars',srBarsChange);chg('srSpace',v=>{SR.space=+v;srNew()});chg('srGhosts',v=>{SR.ghosts=+v;srNew()});
+chg('srBack',v=>{SR.back=v;saveS();renderSRControls();slSoftRestart()});
+chg('srBeat',v=>{SR.beat=v;saveS();slSoftRestart()});
 chg('srTone',v=>{SL.tone=v;saveS()});
 $('srNames').onchange=e=>{SR.showNames=e.target.checked;saveS();renderSR()};
-let srTT=0;const srT=v=>{SR.tempo=Math.max(40,Math.min(140,v));saveS();renderSRControls();clearTimeout(srTT);srTT=setTimeout(()=>{if(slKind==='riff')slRestart()},350)};
+let srTT=0;const srT=v=>{SR.tempo=Math.max(40,Math.min(140,v));saveS();renderSRControls();clearTimeout(srTT);srTT=setTimeout(()=>slSoftRestart(),350)};
 $('srTUp').onclick=()=>srT(SR.tempo+2);$('srTDown').onclick=()=>srT(SR.tempo-2);$('srTempo').oninput=e=>srT(+e.target.value);
 
 // ---- saved slap riffs (riff + tempo + drums + feel settings) ----
@@ -3399,13 +3424,34 @@ function btBassBar(type,ch,next,root,mode,swing,pat){
 function btBassPos(steps,root){const {lo}=srBox(root);return steps.map(x=>{if(x.s==='-'||x.muted&&!x.m)return x;let m=x.m;if(x.muted&&!m)return x;
   while(m<28)m+=12;while(m>55)m-=12;x.m=m;let q=posFor(m,[0,1,2,3],lo,lo+4);if(!q){const c=positions(m,'bass').sort((a,b)=>Math.abs(a.f-lo)-Math.abs(b.f-lo))[0];q=c||{s:0,f:m-28}}x.pos=q;return x})}
 // ---- build a track from the settings
+// bars from the track's chords: bars per chord, the next chord, and a suggested bass bar for each
+function btMakeBars(T){const STY=BT_STYLES[T.style],ch=T.chords,pat=T.pat,bars=[];
+  ch.forEach((c,i)=>{for(let k=0;k<BT.bpc;k++){const last=k===BT.bpc-1,nx=ch[(i+1)%ch.length];
+    bars.push({ci:i,ch:c,k:bars.length,last,next:nx,bass:btBassPos(btBassBar(T.bassType,c,last?nx:c,T.root,T.mode,STY.swing,pat.length>16?pat.slice((bars.length%2)*16,(bars.length%2)*16+16):pat),T.root)})}});
+  T.bars=bars}
+// change one setting of the playing track, keeping everything else (playback carries on from the next bar)
+function btLoadSounds(){const T=BT.track;if(!T)return;const STY=BT_STYLES[T.style],gs=BT.gtrSnd==='auto'?STY.gtr:BT.gtrSnd,[bs]=(BT.beat==='auto'?T.beat||STY.beat:BT.beat).split(':');
+  soundReady('guitar',gs);soundReady('guitar','muted');soundReady('bass',STY.bassSnd);if(BT.on.pad)soundReady('voice','oohs');kitReady(bs)}
+function btSnapFills(T){if(!T.fills)return;const STY=BT_STYLES[T.style],sc=STY.blues?[0,3,5,6,7,10].map(x=>(T.root+x)%12):scaleOf(T.mode).map(x=>(T.root+x)%12);
+  T.fills=T.fills.map(f=>f.map(m=>{for(const d of [0,-1,1,-2,2])if(sc.includes(((m+d)%12+12)%12))return m+d;return m}))}
+function btChange(what,v){const T=BT.track;if(!T){btNew();return}const STY=BT_STYLES[T.style];
+  const rechord=()=>{T.chords=btChordsFor(T.root,T.mode,{d:T.pd||[0],semi:T.psemi},STY.chord)};
+  if(what==='key'){let d=((v-T.root)%12+12)%12;if(d>6)d-=12;T.root=v;rechord();const old=T.bars;btMakeBars(T);
+    // keep the same bass line, moved to the new key
+    T.bars.forEach((b,k)=>{if(old[k])b.bass=btBassPos(old[k].bass.map(x=>x.m!=null&&!x.muted?{...x,m:x.m+d,pos:null}:{...x}),T.root)});
+    if(T.fills)T.fills=T.fills.map(f=>f.map(m=>m+d))}
+  else if(what==='mode'){T.mode=STY.blues?4:v==='auto'?btModeFor(T.style):+v;rechord();btMakeBars(T);btSnapFills(T)}
+  else if(what==='prog'){const L=btProgList(T.mode,T.style),P=v!=='auto'&&L.find(p=>p.id===v)||L[rnd(L.length)];if(P){T.prog=P.id;T.pd=P.d;T.psemi=!!P.semi}const n0=T.bars.length;rechord();btMakeBars(T);
+    if(T.gen&&T.bars.length!==n0){const G=btGtrGen(T);if(G){T.gen=G.gen;T.fills=G.fills}}else btSnapFills(T)}
+  else if(what==='bpc'){btMakeBars(T);if(T.gen){const G=btGtrGen(T);if(G){T.gen=G.gen;T.fills=G.fills}}}
+  else if(what==='bass'){T.bassType=BT.bassType==='auto'?STY.bass:BT.bassType;btMakeBars(T)}
+  if(btBar>=T.bars.length)btBar=-1;saveS();btRender();btLoadSounds()}
 function btNew(){
   const st=BT.style,STY=BT_STYLES[st],root=+BT.key,mode=STY.blues?4:btModeFor(st);
   const L=btProgList(mode,st);let P=BT.prog!=='auto'&&L.find(p=>p.id===BT.prog)||L[rnd(L.length)]||{id:'0',d:[0]};
   const kind=STY.chord,chords=btChordsFor(root,mode,P,kind);
   const bassType=BT.bassType==='auto'?STY.bass:BT.bassType,PL=STY.pairs||STY.phr||STY.pats,pi=/^\d+$/.test(String(BT.gpat))&&+BT.gpat<PL.length?+BT.gpat:rnd(PL.length),pair=STY.pairs?STY.pairs[pi]:null,pat=pair?pair.pat:(STY.phr||STY.pats)[pi];
-  const bars=[];chords.forEach((c,i)=>{for(let k=0;k<BT.bpc;k++){const last=k===BT.bpc-1;bars.push({ci:i,ch:c,k:bars.length,last,next:chords[(i+1)%chords.length],bass:btBassPos(btBassBar(bassType,c,last?chords[(i+1)%chords.length]:c,root,mode,STY.swing,pat.length>16?pat.slice((bars.length%2)*16,(bars.length%2)*16+16):pat),root)})}});
-  BT.track={root,mode,prog:P.id,style:st,pat,pi,beat:pair?pair.beat:null,bars,chords,bassType};
+  BT.track={root,mode,prog:P.id,pd:P.d,psemi:!!P.semi,style:st,pat,pi,beat:pair?pair.beat:null,bars:[],chords,bassType};btMakeBars(BT.track);
   const G=String(BT.gpat).startsWith('gen')?btGtrGen(BT.track):null;if(G){BT.track.gen=G.gen;BT.track.fills=G.fills}
   btBar=-1;saveS();btRender()}
 // ---- playback
@@ -3478,11 +3524,12 @@ async function btStart(){
   const cycle=()=>{if(g!==btGen)return;const T=BT.track;if(!T)return;
     while(t0<ctx.currentTime+.6){if(BT.gpat==='genvary'&&bi>0&&bi%T.bars.length===0){const G=btGtrGen(T);if(G){T.gen=G.gen;T.fills=G.fills}}
       if(BT.gpat==='vary'&&bi>0&&bi%T.bars.length===0){const L=(BT_STYLES[T.style].pairs||BT_STYLES[T.style].phr||[]).length;if(L>1)btSetPat(T.pi+1+rnd(L-1))}
-      const b=T.bars[bi%T.bars.length];btPlayBar(b,t0,e16(),first&&bi===0);btSched.push({t:t0,bar:bi%T.bars.length});first=false;t0+=16*e16();bi++}
+      const b=T.bars[bi%T.bars.length];btPlayBar(b,t0,e16(),first&&bi===0);btSched.push({t:t0,bar:bi%T.bars.length,e16:e16()});first=false;t0+=16*e16();bi++}
     btTimer=setTimeout(cycle,120)};
   cycle();
   const tick=()=>{if(g!==btGen)return;const now=ctx.currentTime;while(btSched.length>1&&now>=btSched[1].t)btSched.shift();const s=btSched[0];
-    if(s&&now>=s.t){$('btCount').textContent=s.count?String(s.count):'';if(s.bar!==btBar&&s.bar>=0){btBar=s.bar;btHighlight()}}
+    if(s&&now>=s.t){$('btCount').textContent=s.count?String(s.count):'';if(s.bar!==btBar&&s.bar>=0){btBar=s.bar;btHighlight()}
+      if(s.bar>=0&&s.e16){const st=Math.min(15,Math.floor((now-s.t)/s.e16));if(st!==btStepNow){btStepNow=st;btBoard(st)}}}
     btRaf=requestAnimationFrame(tick)};btRaf=requestAnimationFrame(tick)}
 function btStop(){btGen++;clearTimeout(btTimer);cancelAnimationFrame(btRaf);btSched=[];btBar=-1;
   if(btBus&&ctx){const g=btBus,now=ctx.currentTime;try{g.gain.setValueAtTime(g.gain.value,now);g.gain.linearRampToValueAtTime(0,now+.05)}catch(e){}setTimeout(()=>{try{g.disconnect()}catch(e){}},200)}
@@ -3531,10 +3578,14 @@ function btSetPat(pi){const T=BT.track,STY=BT_STYLES[T.style],L=STY.pairs||STY.p
   T.pi=pi;T.pat=pair?pair.pat:L[pi];T.beat=pair?pair.beat:null;
   if(T.bassType==='riff')T.bars.forEach((b,k)=>{b.bass=btBassPos(btBassBar('riff',b.ch,b.next,T.root,T.mode,STY.swing,T.pat.length>16?T.pat.slice((k%2)*16,(k%2)*16+16):T.pat),T.root)});
   const sel=document.querySelector('#btInst [data-sel=gpat]');if(sel&&BT.gpat==='vary')$('btPatNow').textContent='Now: '+((STY.phrN||[])[pi]||'');}
+let btStepNow=-1;
+function btBoard(step){const T=BT.track;if(!T||!$('btBassBox').open)return;const bi=Math.max(0,btBar),b=T.bars[bi];if(!b)return;const nm=namesFor(T.root,T.mode);
+  const cur=step>=0?b.bass[step]:null,items=b.bass.filter(x=>x.pos&&!x.muted).map(x=>({p:x.pos,label:nm[x.m%12],play:!!(cur&&cur===x),now:false}));
+  $('btBoard').innerHTML=fretSVG(items,'bass');$('btBoardLbl').textContent=`Bar ${bi+1} of ${T.bars.length} · ${btName(b.ch,T.root,T.mode)}`}
 function btHighlight(){const T=BT.track;if(!T||!T.bars.length)return;if(btBar>=T.bars.length)btBar=-1;const b=T.bars[Math.max(0,btBar)],nm=namesFor(T.root,T.mode);
   document.querySelectorAll('#btChart .btc').forEach((el,i)=>el.classList.toggle('on',btBar>=0&&+el.dataset.ci===b.ci));
   $('btNowChord').textContent=btName(b.ch,T.root,T.mode);$('btNowTones').textContent=b.ch.iv.map(i=>nm[(b.ch.r+i)%12]).join(' · ');
-  document.querySelectorAll('#btTab [data-bar]').forEach(el=>el.setAttribute('opacity',btBar<0||+el.dataset.bar===btBar?1:.35))}
+  document.querySelectorAll('#btTab [data-bar]').forEach(el=>el.setAttribute('opacity',btBar<0||+el.dataset.bar===btBar?1:.35));btBoard(-1)}
 function btRender(){
   const T=BT.track;if(!T)return btNew();const nm=namesFor(T.root,T.mode),STY=BT_STYLES[T.style];
   $('btKey').textContent=`${nm[T.root]} ${MODES[T.mode].name}`;
@@ -3588,20 +3639,21 @@ $('btSavedList').onclick=e=>{const l=e.target.closest('[data-btload]'),r=e.targe
   if(d){const i=+d.dataset.btdel;if(btConfirm===i){S.btSaved.splice(i,1);btConfirm=-1;saveS();toast('Deleted')}else btConfirm=i;renderBtSaved()}};
 function btEnter(){$('btSavedBox').open=!!S.btSavedOpen;renderBtSaved();fetchKit('zep');fetchKit('pearl');fetchKit('jazz');if(!BT.track||String(BT.gpat).startsWith('gen')&&!BT.track.gen&&BT_STYLES[BT.track.style].cells)btNew();else btRender()}
 $('btPlay').onclick=()=>btStart();
-$('btNew').onclick=()=>{btNew();btRestart()};
-chg('btStyle',v=>{BT.style=v;const s=BT_STYLES[v];if(!['vary','gen','genvary'].includes(BT.gpat))BT.gpat='gen';if(String(BT.gpat).startsWith('gen')&&!s.cells)BT.gpat='auto';BT.tempo=s.tempo;BT.mode='auto';BT.prog='auto';BT.beat='auto';BT.gtrSnd='auto';BT.bassType='auto';BT.on.pad=s.pad;btNew();btRestart()});
-chg('btKeySel',v=>{BT.key=+v;btNew();btRestart()});
-chg('btModeSel',v=>{BT.mode=v;BT.prog='auto';btNew();btRestart()});
-chg('btProg',v=>{BT.prog=v;btNew();btRestart()});
-chg('btBpc',v=>{BT.bpc=+v;btNew();btRestart()});
-chg('btBeat',v=>{BT.beat=v;saveS();btRestart()});
+$('btBassBox').ontoggle=()=>btBoard(-1);
+$('btNew').onclick=()=>{btNew();btLoadSounds()};
+chg('btStyle',v=>{BT.style=v;const s=BT_STYLES[v];if(!['vary','gen','genvary'].includes(BT.gpat))BT.gpat='gen';if(String(BT.gpat).startsWith('gen')&&!s.cells)BT.gpat='auto';BT.tempo=s.tempo;BT.mode='auto';BT.prog='auto';BT.beat='auto';BT.gtrSnd='auto';BT.bassType='auto';BT.on.pad=s.pad;btNew();btLoadSounds()});
+chg('btKeySel',v=>{BT.key=+v;btChange('key',+v)});
+chg('btModeSel',v=>{BT.mode=v;btChange('mode',v)});
+chg('btProg',v=>{BT.prog=v;btChange('prog',v)});
+chg('btBpc',v=>{BT.bpc=+v;btChange('bpc')});
+chg('btBeat',v=>{BT.beat=v;saveS();btLoadSounds()});
 const btSetTempo=v=>{BT.tempo=Math.max(50,Math.min(200,v));$('btTempo').value=BT.tempo;$('btTempoVal').textContent=BT.tempo;saveS()};
 $('btTempo').oninput=e=>btSetTempo(+e.target.value);$('btTDown').onclick=()=>btSetTempo(BT.tempo-2);$('btTUp').onclick=()=>btSetTempo(BT.tempo+2);
 $('btInst').onclick=e=>{const b=e.target.closest('[data-on]');if(!b)return;const k=b.dataset.on;BT.on[k]=!BT.on[k];saveS();btRenderControls();if(btBuses[k])btBuses[k].gain.setTargetAtTime(BT.on[k]?BT.vol[k]*(k==='drums'?1.6:1):0,ctx.currentTime,.03)};
 $('btInst').oninput=e=>{const k=e.target.dataset.vol;if(!k)return;BT.vol[k]=+e.target.value/100;saveS();if(btBuses[k]&&BT.on[k])btBuses[k].gain.setTargetAtTime(BT.vol[k]*(k==='drums'?1.6:1),ctx.currentTime,.03)};
 $('btInst').onchange=e=>{const k=e.target.dataset.sel;if(!k)return;BT[k]=e.target.value;
   if(k==='gpat'){const T=BT.track;if(T){if(String(BT.gpat).startsWith('gen')){const G=btGtrGen(T);if(G){T.gen=G.gen;T.fills=G.fills}}else{delete T.gen;delete T.fills;if(/^\d+$/.test(BT.gpat))btSetPat(+BT.gpat)}}saveS();btRenderControls();return}
-  if(k==='bassType')btNew();else saveS();btRestart()};
+  if(k==='bassType')btChange('bass');else{saveS();btLoadSounds()}};
 $('btChart').onclick=e=>{const b=e.target.closest('[data-ci]');if(!b||!BT.track)return;const T=BT.track,c=T.chords[+b.dataset.ci],nm=namesFor(T.root,T.mode);ensureCtx();const t=ctx.currentTime+.02;S.sounds.guitar=S.sounds.guitar;btVoicing(c,'open',0).forEach((m,k)=>playTone('guitar',t+k*.012,m,1.2,.7))};
 
 // ---- simple page routing (#home, #ear, #create, #slap, #backing) ----
