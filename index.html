@@ -737,7 +737,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-1501';
+const APP_VERSION='2026.11.28-1512';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -3458,15 +3458,16 @@ let btFx=null;
 // effect units after the amp: wah (rocked in time with the beat), phaser, flanger
 // effect units: wah (rocked in time with the beat), phaser, flanger. Returns {out,osc,rate} or null for none
 function makeFx(kind,inp,dest,bpm,low){if(!kind||kind==='none'){inp.connect(dest);return null}
-  const out=ctx.createGain(),osc=[],dry=ctx.createGain(),wet=ctx.createGain();out.connect(dest);inp.connect(dry);dry.connect(out);wet.connect(out);
+  const out=ctx.createGain(),osc=[],dry=ctx.createGain(),wet=ctx.createGain();out.connect(dest);(inp).connect(dry);dry.connect(out);wet.connect(out);
   const lfo=(rate,depth,param,type)=>{const o=ctx.createOscillator(),d=ctx.createGain();o.type=type||'sine';o.frequency.value=rate;d.gain.value=depth;o.connect(d);d.connect(param);o.start();osc.push(o);return o};
-  let rate=null;
-  if(kind==='wah'){dry.gain.value=.22;wet.gain.value=2.6;const bpf=ctx.createBiquadFilter();bpf.type='bandpass';bpf.Q.value=low?3.5:4.5;bpf.frequency.value=low?650:1050;inp.connect(bpf);bpf.connect(wet);
-    rate=lfo(bpm/60,low?480:850,bpf.frequency,'triangle')}
-  else if(kind==='phaser'){dry.gain.value=.7;wet.gain.value=.7;let prev=inp;const b0=low?300:600;
-    for(let i=0;i<4;i++){const ap=ctx.createBiquadFilter();ap.type='allpass';ap.frequency.value=b0+i*(low?150:250);ap.Q.value=.6;prev.connect(ap);lfo(.35,(low?250:450)+i*120,ap.frequency);prev=ap}prev.connect(wet)}
-  else if(kind==='flanger'){dry.gain.value=.66;wet.gain.value=.56;const dl=ctx.createDelay(.02),fb=ctx.createGain();dl.delayTime.value=.0035;fb.gain.value=.55;
-    inp.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);lfo(.22,.0025,dl.delayTime,'triangle')}
+  let rate=null;if(low){const hs=ctx.createBiquadFilter();hs.type='highshelf';hs.frequency.value=700;hs.gain.value=9;inp.connect(hs);inp=hs}
+  if(kind==='wah'){dry.gain.value=low?.55:.22;wet.gain.value=low?4:2.6;const bpf=ctx.createBiquadFilter();bpf.type='bandpass';bpf.Q.value=low?6:4.5;bpf.frequency.value=low?750:1050;inp.connect(bpf);bpf.connect(wet);
+    rate=lfo(bpm/60,low?600:850,bpf.frequency,'triangle')}
+  else if(kind==='phaser'){dry.gain.value=.7;wet.gain.value=low?.8:.7;let prev=inp;const N=low?6:4,first=[];
+    for(let i=0;i<N;i++){const ap=ctx.createBiquadFilter();ap.type='allpass';ap.frequency.value=(low?500:600)+i*250;ap.Q.value=low?.9:.6;prev.connect(ap);lfo(low?.3:.35,450+i*120,ap.frequency);if(!i)first.push(ap);prev=ap}prev.connect(wet);
+    if(low){const fb=ctx.createGain();fb.gain.value=.45;prev.connect(fb);fb.connect(first[0])}}
+  else if(kind==='flanger'){dry.gain.value=low?.8:.66;wet.gain.value=low?.9:.56;const dl=ctx.createDelay(.02),fb=ctx.createGain();dl.delayTime.value=low?.005:.0035;fb.gain.value=low?.72:.55;
+    inp.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);lfo(low?.18:.22,low?.0042:.0025,dl.delayTime,'triangle')}
   return {out,osc,rate}}
 function dropFx(F){if(!F)return;try{F.out.disconnect()}catch(e){}F.osc.forEach(o=>{try{o.stop()}catch(e){}})}
 function btBuildFx(){if(!btBus||!btBuses.gtr)return;const g=btBuses.gtr;try{g.disconnect()}catch(e){}
