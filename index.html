@@ -737,7 +737,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-1523';
+const APP_VERSION='2026.11.28-1526';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -3413,19 +3413,23 @@ function btBassBar(type,ch,next,root,mode,swing,pat){
   const app=()=>{const up=N-1,dn=N+1;return Math.random()<.5&&up>=28?up:dn}; // chromatic approach into the next root
   const st=Array.from({length:16},()=>({s:'-'}));const put=(i,m,len,mu)=>{st[i]={s:'T',m,len:len||1,muted:!!mu}};
   const P={
-    roots:()=>{[0,4,8,12].forEach(i=>put(i,R,.9))},
+    roots:()=>{[0,4,8,12].forEach(i=>put(i,R,3.8))},
     root8:()=>{for(let i=0;i<16;i+=2)put(i,R,.8);put(14,Math.random()<.5?F-12>=28?F-12:F:app(),.8)},
     eighths:()=>{for(let i=0;i<16;i+=2)put(i,R,.75);if(Math.random()<.6)put(12,F>R+12?F-12:F,.75);put(14,app(),.75)},
     root5:()=>{put(0,R,1.5);put(6,R,.5);put(8,F,1.5);put(14,app(),.8)},
     octaves:()=>{for(let i=0;i<16;i+=2)put(i,i%4?O:R,.6)},
     pedal16:()=>{for(let i=0;i<16;i++)put(i,R,.45,i%4!==0&&i!==6);put(12,R,1);put(14,app(),.8)},
-    walking:()=>{const tones=[R,Math.random()<.5?T3:F,sc.includes((F+2)%12)?F+2-((F+2)>R+12?12:0):F];put(0,R,1);put(4,tones[1],1);put(8,tones[2]>45?tones[2]-12:tones[2],1);put(12,app(),1)},
+    walking:()=>{const tones=[R,Math.random()<.5?T3:F,sc.includes((F+2)%12)?F+2-((F+2)>R+12?12:0):F];put(0,R,4);put(4,tones[1],4);put(8,tones[2]>45?tones[2]-12:tones[2],4);put(12,app(),4)},
     boogie:()=>{const L=[0,4,7,9,10,9,7,4];L.forEach((d,k)=>put(k*2,R+d,.8))},
     funk:()=>{const Ls=[[0,R],[3,O],[6,R],[7,0],[10,R+10],[11,O],[14,R]];put(0,R,.6);put(2,0,.3,1);put(3,O,.4);put(6,F,.4);put(7,0,.2,1);put(8,R,.4);put(10,R+10,.4);put(11,O,.4);put(13,0,.2,1);put(14,app(),.5)},
     reggae:()=>{put(2,R,1.4);put(6,R,.6);put(8,F,1);put(11,T3,.6);put(14,R,1)},
     bossa:()=>{put(0,R,1.4);put(6,F,1.8);put(8,F>R+12?F-12:F,1.4);put(14,app(),1.6)},
     // locked to the guitar riff: pedal on the key's root, the chord's root on the hits
-    riff:()=>{const K=lowR(root);for(let i=0;i<16;i++){const c=(pat||'')[i];if(c==='P')put(i,K,.45);else if(c==='H'){let n=1;while(i+n<16&&pat[i+n]==='-')n++;put(i,R,n*.95)}}}};
+    riff:()=>{const K=lowR(root),p=pat||'';
+      if(/[PH]/.test(p)){for(let i=0;i<16;i++){const c=p[i];if(c==='P')put(i,K,.45);else if(c==='H'){let n=1;while(i+n<16&&p[i+n]==='-')n++;put(i,R,n*.95)}}return}
+      const hit=i=>'DAHSCBMsT2ghk'.includes(p[i]);let hs=[];for(let i=0;i<16;i++)if(hit(i))hs.push(i);
+      if(!hs.length)hs=[0];if(hs[0]!==0&&hs[0]>4)hs.unshift(0);
+      hs.forEach((i,k)=>{const nx=k+1<hs.length?hs[k+1]:16;put(i,i>=14&&next?N:R,Math.max(.5,(nx-i)*.92))})}};
   (P[type]||P.roots)();
   return st}
 function btBassPos(steps,root){const {lo}=srBox(root);return steps.map(x=>{if(x.s==='-'||x.muted&&!x.m)return x;let m=x.m;if(x.muted&&!m)return x;
@@ -3434,7 +3438,7 @@ function btBassPos(steps,root){const {lo}=srBox(root);return steps.map(x=>{if(x.
 // bars from the track's chords: bars per chord, the next chord, and a suggested bass bar for each
 function btMakeBars(T){const STY=BT_STYLES[T.style],ch=T.chords,pat=T.pat,bars=[];
   ch.forEach((c,i)=>{for(let k=0;k<BT.bpc;k++){const last=k===BT.bpc-1,nx=ch[(i+1)%ch.length];
-    bars.push({ci:i,ch:c,k:bars.length,last,next:nx,bass:btBassPos(btBassBar(T.bassType,c,last?nx:c,T.root,T.mode,STY.swing,pat.length>16?pat.slice((bars.length%2)*16,(bars.length%2)*16+16):pat),T.root)})}});
+    bars.push({ci:i,ch:c,k:bars.length,last,next:nx,bass:btBassPos(btBassBar(T.bassType,c,last?nx:c,T.root,T.mode,STY.swing,T.gen&&T.gen[bars.length]?T.gen[bars.length]:pat.length>16?pat.slice((bars.length%2)*16,(bars.length%2)*16+16):pat),T.root)})}});
   T.bars=bars}
 // change one setting of the playing track, keeping everything else (playback carries on from the next bar)
 function btLoadSounds(){const T=BT.track;if(!T)return;const STY=BT_STYLES[T.style],gs=BT.gtrSnd==='auto'?STY.gtr:BT.gtrSnd,[bs]=(BT.beat==='auto'?T.beat||STY.beat:BT.beat).split(':');
@@ -3573,7 +3577,8 @@ function btRenderPlay(){const b=$('btPlay');b.querySelector('span').textContent=
 // variations, and on the bar before a chord change an ending cell that often holds a single-note fill. Fill notes
 // come from the mode's scale (the blues scale for blues) and walk into a note of the next chord, so the part
 // always follows the progression.
-function btGtrGen(T){const STY=BT_STYLES[T.style];if(!STY.cells)return null;
+function btGtrGen(T){const G=btGtrGen0(T);if(G&&T.bassType==='riff'){const STY=BT_STYLES[T.style];T.bars.forEach((b,k)=>{if(G.gen[k])b.bass=btBassPos(btBassBar('riff',b.ch,b.last?b.next:b.ch,T.root,T.mode,STY.swing,G.gen[k]),T.root)})}return G}
+function btGtrGen0(T){const STY=BT_STYLES[T.style];if(!STY.cells)return null;
   // gestures a guitarist strings together (4 or 8 sixteenths). F = single note, x = dead note, p = pull-off,
   // g = chord slid into from a fret below, T = double stop, h = hammer-on, r = arpeggio note, M = palm mute
   const GS={ring:['D---','D-------','g-------','D---D---'],stab:['A---','A-A-','-A--','A--A','a-A-'],strum8:['D-DU','D-U-','D-DU','-UDU'],
@@ -3639,7 +3644,7 @@ function btRender(){
     for(let q=0;q<4;q++)h+=`<text x="${X0+q*4*W+W/2}" y="${y0+SY[3]+14}" text-anchor="middle" font-size="10" fill="var(--muted)">${q+1}</text>`;
     h+='</g>'});
   $('btTab').innerHTML=h+'</svg>';
-  $('btBassHint').textContent={roots:'Roots on every beat.',root8:'Driving 8th-note roots, with a pickup into the next chord.',eighths:'8th-note roots with the 5th and a chromatic approach into the next chord.',root5:'Root and 5th, with a lead-in to the next chord.',octaves:'Root and octave, disco style.',pedal16:'Palm-muted 16th roots, accents on the beat.',riff:'Locked to the guitar: palm-muted pedal on the key\'s root, chord roots on the hits.',walking:'Walking quarter notes: root, chord tone, scale tone, then a half step into the next root.',boogie:'Boogie line: 1, 3, 5, 6, ♭7, 6, 5, 3.',funk:'Funk: root and octave with dead notes on the 16ths.',reggae:'Reggae: skips the one, root and 5th around the chord.',bossa:'Bossa nova: root on 1, 5th anticipating 3.'}[T.bassType]||'';
+  $('btBassHint').textContent={roots:'Roots on every beat.',root8:'Driving 8th-note roots, with a pickup into the next chord.',eighths:'8th-note roots with the 5th and a chromatic approach into the next chord.',root5:'Root and 5th, with a lead-in to the next chord.',octaves:'Root and octave, disco style.',pedal16:'Palm-muted 16th roots, accents on the beat.',riff:'Locked to the guitar: chord roots on the guitar\'s main hits, ringing to the next one (in metal, a palm-muted pedal on the key\'s root).',walking:'Walking quarter notes: root, chord tone, scale tone, then a half step into the next root.',boogie:'Boogie line: 1, 3, 5, 6, ♭7, 6, 5, 3.',funk:'Funk: root and octave with dead notes on the 16ths.',reggae:'Reggae: skips the one, root and 5th around the chord.',bossa:'Bossa nova: root on 1, 5th anticipating 3.'}[T.bassType]||'';
   btHighlight();btRenderControls()}
 function btRenderControls(){
   const STY=BT_STYLES[BT.style],T=BT.track;
@@ -3650,7 +3655,7 @@ function btRenderControls(){
   $('btBpc').value=String(BT.bpc);
   const bl=['rock','funk','pop','metal','walking'];$('btBeat').innerHTML=opt('auto','Style default')+bl.map(st=>`<optgroup label="${st==='walking'?'Swing, shuffle and Latin':st[0].toUpperCase()+st.slice(1)}">${BEATS[st].map((B,i)=>opt(st+':'+i,B.name)).join('')}</optgroup>`).join('');$('btBeat').value=BT.beat;
   $('btTempo').value=BT.tempo;$('btTempoVal').textContent=BT.tempo;
-  const BTYPES={auto:'Bass line: style default',riff:'Metal: locked to the riff',roots:'Roots',root8:'Root 8ths',eighths:'Rock 8ths',root5:'Root and 5th',octaves:'Octaves',pedal16:'Palm-muted 16ths',walking:'Walking',boogie:'Boogie',funk:'Funk with dead notes',reggae:'Reggae',bossa:'Bossa nova'};
+  const BTYPES={auto:'Bass line: style default',riff:'Locked to the guitar rhythm',roots:'Roots',root8:'Root 8ths',eighths:'Rock 8ths',root5:'Root and 5th',octaves:'Octaves',pedal16:'Palm-muted 16ths',walking:'Walking',boogie:'Boogie',funk:'Funk with dead notes',reggae:'Reggae',bossa:'Bossa nova'};
   const GS={auto:'Sound: style default',metallica:'Amp: Metallica',strat:'Amp: funk Strat',clean:'Clean',crunch:'Amp: crunch',heavy:'Amp: heavy',metal:'Amp: metal',hgain:'Amp: high gain',steel:'Acoustic',nylon:'Nylon'};
   const row=(k,name,extra)=>`<div class="btrow${BT.on[k]?'':' off'}"><div class="bth"><button class="btsw" data-on="${k}" aria-pressed="${!!BT.on[k]}" aria-label="${name} on or off"></button><b>${name}</b></div><input type="range" min="0" max="100" value="${Math.round(BT.vol[k]*100)}" data-vol="${k}" aria-label="${name} volume">${extra||''}</div>`;
   $('btInst').innerHTML=row('drums','Drums')+row('gtr','Guitar',`<select data-sel="gtrSnd" aria-label="Guitar sound">${Object.entries(GS).map(([k,v])=>opt(k,v)).join('')}</select><select data-sel="gpat" aria-label="Guitar pattern">${(STY.cells?opt('gen','Pattern: generated (new each track)')+opt('genvary','Pattern: generated, changes every time round'):'')+opt('auto','Pattern: random each track')+opt('vary','Pattern: change every time round')+(STY.phrN||[]).map((n,i)=>opt(i,'Pattern: '+n)).join('')}</select><select data-sel="fxSel" aria-label="Guitar effect">${opt('auto','Effect: style picks (now '+((T&&T.fx)||'none')+')')+opt('none','Effect: none')+opt('wah','Effect: wah')+opt('phaser','Effect: phaser')+opt('flanger','Effect: flanger')}</select><small class="hint" id="btPatNow" style="grid-column:1/-1;margin:0">${T&&T.gen?'Generated part with fills into chord changes':T&&STY.phrN?'Now: '+STY.phrN[T.pi]:''}</small>`)+row('pad','Pad (choir)');
