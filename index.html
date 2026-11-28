@@ -739,7 +739,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-1729';
+const APP_VERSION='2026.11.28-1747';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2887,37 +2887,60 @@ function genBand(st,ST,root,mode,nb,fixed){
     //  spoon (Spoonman):   10h12 12 12 12 x 10 12 \7 5 7 0 0 3h5 5 5 0 0 0   single notes: b7 hammered to the octave,
     //                      pulsed, slid down to the 5th, a wiggle, open roots, b3 hammered to the 4th, open roots
     //  pedal (Slither):    the open low string pulsing between chords that climb, then fall back
-    const TLB={soundgarden:{p:1,t:{verse:2,chorus:2,spoon:1.6}},slither:{p:1,t:{pedal:3,verse:.6}},stp:{p:.55,t:{verse:1,chorus:1,pedal:1}},
-      iommi:{p:.5,t:{verse:1.5,chorus:1}},tool:{p:.4,t:{spoon:2,pedal:.6}},ratm:{p:.45,t:{spoon:1,pedal:1}},nirvana:{p:.3,t:{chorus:1,pedal:.5}},metallica:{p:.35,t:{pedal:1,spoon:.6}}};
-    const tabLong=()=>{const P=TLB[st],ty=W(P.t),S8=BL/2;
-      // cells, each one 8th (two 16ths)
-      const c=d=>[{k:'C',d},null],cc=d=>[{k:'C',d},{k:'C',d}],n=d=>[{k:'N',d},null],ham=(a,b,ch)=>[{k:ch?'C':'N',d:a},{k:ch?'CO':'NO',d:b}],
-        pul=(a,ch)=>[{k:ch?'C':'N',d:a},{k:ch?'CL':'NL',d:0}],hold=()=>[null,null],mute=()=>[{k:'X'},null],sl=d=>[{k:'N',d,sl:1},null];
-      const B=[0,3,5,6,7,10],top=pick([6,6,7,5]),a=pick([3,3,5]),b=a===3?5:pick([6,7]);
-      const phrase=(len,second)=>{let body=[],intro=[],end=[];
-        if(ty==='verse'){intro=[c(0),c(0),ham(a,b,1),pul(a,1)];
-          const run=B.filter(d=>d<=top&&d>=3).sort((x,y)=>y-x);body=[c(a),c(a),...run.map(d=>c(d)),c(run[1]??a)];if(second)body=[c(a),...run.slice(0,2).map(d=>c(d)),ham(a,b,1),c(a)];
-          end=[c(0)];}
-        else if(ty==='chorus'){const pairs=pick([[[top,5],[3,5],[5,3],[3,0]],[[5,3],[top,5],[3,5]],[[3,5],[top,5],[5,3]]]);
-          pairs.forEach(([x,y])=>{body.push(c(x),c(y));if(y!==0)body.push(c(0))});end=second?[ham(5,top,1),c(5),c(3),c(0)]:[cc(top),c(top),c(5),c(3),c(0)];}
-        else if(ty==='spoon'){const hi=12,lo7=10;intro=[ham(lo7,hi),n(hi),n(hi),n(hi),mute(),n(lo7),n(hi)];body=[n(7),n(5),n(7)];end=second?[n(0),ham(3,5),n(5),n(3),n(0)]:[n(0),n(0),ham(3,5),n(5),n(5),n(0),n(0),n(0)];}
-        else{// pedal: open root between chords that climb then fall
-          const up=pick([[3,5,6,7],[2,3,5],[3,5,7],[1,2,3]]),seq=up.concat(up.slice(0,-1).reverse());body=[];seq.forEach((d,i)=>{body.push(c(0),R()<.3?cc(d):c(d))});intro=[c(0)];end=[c(0),hold()];}
-        let cells=intro.concat(body,end);
-        if(len==null)return cells.length;
-        // fit the phrase to its length: trim the middle of the body; spare 8ths go to pulses spread through the
-        // body (the open root, or the note just played), with at most a beat of the last note left ringing
+    const TLB={soundgarden:{p:1,t:{verse:2,chorus:1.8,spoon:1.5,gesture:2,pedal:.8},ch:.75},slither:{p:1,t:{pedal:3,gesture:1.2,verse:.6},ch:.7},
+      stp:{p:.6,t:{verse:1,chorus:1,pedal:1,gesture:1},ch:.7},iommi:{p:.55,t:{verse:1.5,chorus:1,gesture:1},ch:.6},tool:{p:.45,t:{spoon:2,pedal:.8,gesture:1.2},ch:.2},
+      ratm:{p:.5,t:{spoon:1,pedal:1,gesture:1},ch:.25},nirvana:{p:.35,t:{chorus:1,pedal:.5,gesture:.6},ch:.95},metallica:{p:.4,t:{pedal:1,spoon:.6,gesture:.8},ch:.5}};
+    const tabLong=()=>{const P=TLB[st],ty=W(P.t),S8=BL/2,total=nb*S8;
+      // the frets the riff lives on: blues (0 3 5 6 7 10), pentatonic, dorian-ish (with the 2) or phrygian-ish (with the b2)
+      const BS=pick(st==='tool'||st==='metallica'?[[0,1,3,5,6,7],[0,3,5,6,7,10],[0,1,3,5,7,8]]:[[0,3,5,6,7,10],[0,3,5,6,7,10],[0,3,5,7,10],[0,2,3,5,7,10],[0,3,5,6,8,10]]);
+      const up=d=>BS.find(x=>x>d)??d+2,dn=d=>[...BS].reverse().find(x=>x<d)??Math.max(0,d-2);
+      const chordy=R()<P.ch,oct=!chordy&&R()<.3;
+      // cells, each one 8th (two 16ths); f() = a fretted hit in this riff's voice (power chord, single note or octave)
+      const f=d=>[d===0&&!chordy?{k:'N',d:0}:chordy?{k:'C',d}:oct&&d>0?{k:'V',d}:{k:'N',d},null],ff=d=>[f(d)[0],f(d)[0]],
+        ham=(x,y)=>[{k:chordy?'C':'N',d:x},{k:chordy?'CO':'NO',d:y}],pul=x=>[{k:chordy?'C':'N',d:x},{k:chordy?'CL':'NL',d:0}],
+        hold=()=>[null,null],mute=()=>[{k:'X'},null],R0=()=>f(0);
+      const pk=a=>a[Math.floor(R()*a.length)];
+      let tag='';
+      const phrase=(len,second)=>{let intro=[],body=[],end=[];
+        if(ty==='verse'){// Outshined verse: quick hits from the open root, a hammered move pulled back, one longer note, then a short descent
+          const a=pk(BS.filter(d=>d>=3&&d<=7)),b=up(a);
+          intro=pk([[R0(),R0(),ham(a,b),pul(a)],[R0(),ham(a,b),pul(a),R0()],[R0(),R0(),R0(),ham(a,b),pul(a)],[R0(),f(a),ham(a,b),pul(a)]]);
+          const top=pk(BS.filter(d=>d>a)),run=[top,dn(top),dn(dn(top))];
+          body=[f(a),hold(),...(second?[f(dn(top)),ham(dn(top),top)]:run.map(f)),f(pk([run[1],a,up(a)]))];end=[R0()];tag='verse'}
+        else if(ty==='chorus'){// Outshined chorus: two chords, back to the open root; the high one hammered at the end
+          const cnt=pk([3,4]),pairs=[];for(let i=0;i<cnt;i++){const x=pk(BS.filter(d=>d>0)),y=R()<.5?up(x):dn(x);pairs.push([x,y===x?dn(x):y])}
+          pairs.forEach(([x,y])=>{body.push(f(x),f(y));body.push(R()<.2?pul(y):R0())});const hi=pk(BS.filter(d=>d>=5));
+          end=second?[ham(dn(hi),hi),f(dn(hi)),f(dn(dn(hi))),R0()]:[ff(hi),f(hi),f(dn(hi)),f(dn(dn(hi))),R0()];tag='chorus'}
+        else if(ty==='spoon'){// Spoonman: pulses on a high note (hammered into), the line travels down, ends on hammered low notes
+          const hi=pk([12,10,7]),lo=dn(hi),mid=dn(dn(hi)),c3=pk(BS.filter(d=>d>0&&d<=5)),c4=up(c3);
+          intro=[ham(lo,hi),...Array(pk([2,3])).fill(0).map(()=>f(hi)),R()<.6?mute():f(hi),f(lo),f(hi)];
+          body=[f(mid),f(dn(mid)),f(mid)];end=second?[R0(),ham(c3,c4),f(c4),f(c3),R0()]:[R0(),R0(),ham(c3,c4),f(c4),f(c4),R0(),R0(),R0()];tag='spoon'}
+        return [intro,body,end]};
+      const fitP=(parts,len)=>{let [intro,body,end]=parts,cells=intro.concat(body,end);
         while(cells.length>len){const i=intro.length+Math.floor((cells.length-intro.length-end.length)/2);if(i>=cells.length-end.length)cells.splice(cells.length-1,1);else cells.splice(i,1)}
-        let rings=0;
-        while(cells.length<len){if(rings<2&&(ty==='verse'||ty==='pedal')){cells.push(hold());rings++;continue}
-          const lo=intro.length,hi=Math.max(lo+1,cells.length-end.length),i=lo+Math.floor(R()*(hi-lo)),pv=cells[i-1]&&cells[i-1][0];
-          const rep=ty==='spoon'?(pv&&pv.k==='N'?n(pv.d):n(0)):R()<.5||!pv||pv.k!=='C'?c(0):c(pv.d);cells.splice(i,0,rep)}
+        let rings=0;while(cells.length<len){if(rings<1&&ty==='verse'){cells.push(hold());rings++;continue}
+          const lo=intro.length,hi2=Math.max(lo+1,cells.length-end.length),i=lo+Math.floor(R()*(hi2-lo)),pv=cells[i-1]&&cells[i-1][0];
+          cells.splice(i,0,R()<.5||!pv?R0():[pv,null])}
         return cells};
-      // a phrase is as many bars as it naturally needs (Outshined's verse fits one bar of 7/4, Spoonman's line two);
-      // it repeats to fill the length, every other time with its other ending
-      const nat=phrase(null,false),k=Math.max(1,Math.min(nb,Math.round(nat/S8))),cells=[];
-      for(let b=0,j=0;b<nb;b+=k,j++)cells.push(...phrase(Math.min(k,nb-b)*S8,j%2===1));
-      return {flat:cells.flat().slice(0,nb*BL),name:{verse:'Outshined-style verse riff (open root, hammered chord, pull-off, down from the flat 5)',chorus:'Outshined-style chorus riff (two chords, back to the open root, the flat 5 falling home)',spoon:'Spoonman-style line (hammered octave pulses, slide down, open roots, hammered climb)',pedal:'Slither-style pedal riff (open root between chords that climb, then fall)'}[ty]}};
+      let cells=[];
+      if(ty==='pedal'){// Slither: every 8th filled; the open root returns in groups (3+3+2, then 3+2+3), fretted notes between climb then fall
+        const parts={7:[[3,2,2],[2,2,3],[3,4]],8:[[3,3,2],[3,2,3],[2,3,3]],6:[[3,3],[2,2,2]],10:[[3,3,2,2],[3,2,3,2]],14:[[3,3,2,3,3],[3,2,3,3,3],[4,3,4,3]],12:[[3,3,3,3],[3,3,2,2,2]],5:[[3,2],[2,3]]};
+        const lineUp=pk([[3,5,6,7],[3,5,7,8],[1,2,3,5],[2,3,5,7],[5,6,7,10]]),contour=lineUp.concat(lineUp.slice(0,-1).reverse());let ci=0;
+        for(let bb=0;bb<nb;bb++){const G=(parts[S8]||[[S8]])[bb%((parts[S8]||[[S8]]).length)];
+          G.forEach(g=>{cells.push(R0());for(let j=1;j<g;j++){const d=contour[Math.min(contour.length-1,Math.floor(ci*contour.length/Math.max(1,total*.55)))];cells.push(R()<.2&&j===g-1?ham(dn(d),d):f(d));ci++}})}
+        tag='pedal'}
+      else if(ty==='gesture'){// one 4-beat gesture (two roots, an offbeat note that hangs, a quick root, LAND) played three
+        // times landing higher each time, crossing the bar line, then four even 8ths walking down into the top
+        const X=pk(BS.filter(d=>d>=3&&d<=7)),lands=(()=>{const L=BS.filter(d=>d>0);const s=pk([0,1]);const asc=[L[s],L[s+1],L[s+3]??L[L.length-1]];return pk([asc,asc,[asc[2],asc[1],asc[0]],[asc[0],asc[2],asc[1]]])})();
+        const G=L=>[R0(),R0(),hold(),f(X),hold(),R0(),f(L),hold()],n4=Math.max(1,Math.floor((total-4)/8));
+        for(let g=0;g<n4;g++)cells.push(...G(lands[g%3]));while(cells.length<total-4)cells.push(R0());
+        const last=lands[(n4-1)%3],walk=[last,dn(last),dn(dn(last)),dn(dn(dn(last)))].map((d,i,a)=>i&&d===a[i-1]?Math.max(0,d-1):d);
+        cells.push(...walk.map(f));cells=cells.slice(0,total);tag='gesture'}
+      else{const nat=phrase(null,false).flat().length,k=Math.max(1,Math.min(nb,Math.round(nat/S8)));
+        for(let bb=0,j=0;bb<nb;bb+=k,j++)cells.push(...fitP(phrase(null,j%2===1),Math.min(k,nb-bb)*S8))}
+      while(cells.length<total)cells.push(R0());
+      const voice=chordy?'power chords':oct?'octaves':'single notes';
+      return {flat:cells.flat().slice(0,nb*BL),name:{verse:'Outshined-style verse riff',chorus:'Outshined-style chorus riff',spoon:'Spoonman-style travelling line',pedal:'Slither-style pedal riff (open root returning in groups)',gesture:'landing riff (one gesture landing on a new note each time, then a walk home)'}[tag]+', '+voice}};
     if(TLB[st]&&(R=mkRng(seed*7+41),R()<TLB[st].p)){const M1=tabLong();flat=M1.flat;longKind='long riff: '+M1.name;
       if(regen>=0){R=Math.random;const M2=tabLong();for(let i=regen*BL;i<regen*BL+BL;i++)flat[i]=M2.flat[i]}}
     else if(CL[st]&&(R=mkRng(seed*7+37),R()<CL[st].p)){const M1=chordLong();flat=M1.flat;longKind='long riff: '+M1.name;
@@ -2970,9 +2993,9 @@ function genBand(st,ST,root,mode,nb,fixed){
 // one shape; double stops recolour each note.
 function colorMap(mode){const sc=scaleOf(mode),m={};for(const pr of [[1,2],[3,4],[8,9],[10,11]]){const w=pr.find(d=>sc.includes(d));if(w!=null)for(const d of pr)m[d]=w}
   if(!sc.includes(5)&&sc.includes(6))m[5]=6;return m}
-function detectMode(steps,root,pref){
+function detectMode(steps,root,pref,only){
   const cnt=Array(12).fill(0);for(const x of steps)if(x.m!=null&&!x.muted)cnt[((x.m-root)%12+12)%12]++;
-  let best=5,bs=-1e9;for(let md=0;md<7;md++){const sc=scaleOf(md);let s=0;cnt.forEach((c,d)=>{if(d===6)return;s+=sc.includes(d)?c:-2*c});s+=(pref&&pref[md]||0)*.5;if(s>bs){bs=s;best=md}}
+  let best=only&&only.length?only[0]:5,bs=-1e9;for(const md of only&&only.length?only:[0,1,2,3,4,5,6]){const sc=scaleOf(md);let s=0;cnt.forEach((c,d)=>{if(d===6)return;s+=sc.includes(d)?c:-2*c});s+=(pref&&pref[md]||0)*.5;if(s>bs){bs=s;best=md}}
   return best}
 function recolorSteps(steps,root,mode,TU){
   const map=colorMap(mode),out=steps.map(x=>JSON.parse(JSON.stringify(x)));
@@ -2996,7 +3019,7 @@ function recolorSteps(steps,root,mode,TU){
 function bandColor(r,ST,explicit,mode){
   const TU=r.tune||TUNING.guitar;
   if(explicit){r.steps=recolorSteps(r.steps,r.root,mode,TU);r.mode=mode;r.bandMode=false}
-  else{r.mode=detectMode(r.steps,r.root,ST.modes);r.bandMode=true}
+  else{r.mode=detectMode(r.steps,r.root,ST.modes,ST.modes?Object.keys(ST.modes).map(Number):null);r.bandMode=true}
   return r}
 // Per-riff character for the cell-based players (bass, slap and the non-band guitarists): each new riff leans a
 // different way, e.g. more octaves, more dead notes, more chromatic approaches or slides, a busier or sparser
