@@ -748,7 +748,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-2320';
+const APP_VERSION='2026.11.29-0013';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2911,7 +2911,7 @@ function genBand(st,ST,root,mode,nb,fixed){
   const pickAns=not=>{let a=W(C.ans);for(let k=0;k<5&&a===not;k++)a=W(C.ans);return a};
   let way=C.ways?W(C.ways):C.vcP&&nb>1&&R()<C.vcP?'vc':C.prog&&R()<(C.progP??1)?'prog':C.groups&&R()<(C.grpP??1)?'group':'hook';
   if(way==='vc'&&nb===1)way=C.ways&&C.ways.prog?'prog':'hook';
-  if(BAND_TPL[st]&&!(fixed&&fixed.noTpl)&&R()<BAND_TPL[st].p)way='tpl';
+  if(BAND_TPL[st]&&!(fixed&&fixed.noTpl)){if(st==='tool'){if(R()<BAND_TPL[st].p)way='tpl'}else way='tplCoh'}
   const sec=b=>nb===8&&(b===4||b===5);
   let barOf;
   const hookWay=()=>{
@@ -2969,7 +2969,30 @@ function genBand(st,ST,root,mode,nb,fixed){
     const B2=answer(bars[bars.length-1]);
     return (b,fresh)=>{if(fresh)return answer(bars[b%bars.length]);if(nb===1)return bars[0];const k=b%bars.length;
       if(b===nb-1)return bars.length>1&&nb===bars.length?bars[k]:B2;if(bars.length===1&&b%2===1)return answer(bars[0]);return sec(b)?answer(bars[k]):bars[k]}};
-  const WAYS={tpl:tplWay,hook:hookWay,group:groupWay,prog:progWay,poly:polyWay,stomp:stompWay,drone:droneWay,chords:chordsWay,break:breakWay};
+  // Coherent version (every band but Tool): the shape is played as it is. Variety comes the way real riffs get it:
+  // the answer bar repeats the shape with a new last beat (a turnaround back to the top: a chromatic walk into the
+  // root, chugs, a chord hit, or a pull-off), a bar can move the whole shape up a 4th or down a whole step and come
+  // home, and an 8-bar riff's middle takes another of the band's shapes as its new section.
+  const tplCoh=()=>{const B=BAND_TPL[st],P=B.t.map(s=>parse(s)),pi=Math.floor(R()*P.length),A=P[pi];
+    const bars=[];for(let i=0;i<A.length;i+=16)bars.push(A.slice(i,i+16));
+    const chordy=A.filter(x=>x&&(x.k==='C'||x.k==='V')).length>=A.filter(x=>x&&x.k==='N').length;
+    const turns=chordy?[['C10','.','C11','.'],['X','X','X','X'],['C0','.','.','.'],['C3','.','C2','C1'],['X','X','C11','.']]:[['N3','N2','N1','.'],['N10','N11','.','.'],['X','X','X','X'],['N3','NL0','.','.'],['N5','N3','N2','N1']];
+    const turn=pk=>{const T=turns[Math.floor(R()*turns.length)].map(s=>s==='.'?null:parse(s+' .')[0]);return T};
+    const myTurn=turn(),myTurn2=turn();
+    const withTurn=(bar,T)=>bar.slice(0,12).concat(T);
+    const shift=(bar,d)=>bar.map(x=>x&&(x.k==='C'||x.k==='N'||x.k==='V'||x.k==='CO'||x.k==='NO')?{...x,d:x.d+d}:x);
+    const mv=[5,-2,3][Math.floor(R()*3)],useShift=chordy&&R()<.5;
+    const other=P.length>1?P[(pi+1+Math.floor(R()*(P.length-1)))%P.length].slice(0,16):bars[0];
+    return (b,fresh)=>{
+      if(fresh)return withTurn(bars[b%bars.length],turn());
+      if(nb===1)return bars[0];
+      const k=b%bars.length,last=b===nb-1;
+      if(bars.length>1){return last&&nb>bars.length?withTurn(bars[k],myTurn):bars[k]}
+      if(sec(b))return b===5?withTurn(other,myTurn2):other;   // 8 bars: a new section in bars 5-6
+      if(last)return withTurn(bars[0],myTurn);
+      if(nb>=4&&useShift&&b%4===2)return shift(bars[0],mv);
+      return b%2===1?withTurn(bars[0],myTurn2):bars[0]}};
+  const WAYS={tplCoh,tpl:tplWay,hook:hookWay,group:groupWay,prog:progWay,poly:polyWay,stomp:stompWay,drone:droneWay,chords:chordsWay,break:breakWay};
   if(WAYS[way])barOf=WAYS[way]();
   else if(way==='vc'){ // verse into chorus: a quieter single-note riff, then the chords come in loud
     const hb=hookWay(),pb=progWay(),half=Math.max(1,nb/2);
@@ -2977,7 +3000,7 @@ function genBand(st,ST,root,mode,nb,fixed){
   else barOf=progWay();
   // 8 bars: the middle section (bars 5-6) switches to a different kind of riff for contrast, then the opening
   // riff comes back for bars 7-8
-  if(nb===8){const have={hook:!!C.rhy,group:!!C.groups,prog:!!C.prog,poly:!!C.polys,stomp:!!C.stomps,drone:!!C.drone,chords:!!C.chords};for(const k of C.__off||[])have[k]=false;
+  if(nb===8&&way!=='tplCoh'){const have={hook:!!C.rhy,group:!!C.groups,prog:!!C.prog,poly:!!C.polys,stomp:!!C.stomps,drone:!!C.drone,chords:!!C.chords};for(const k of C.__off||[])have[k]=false;
     const main=way==='vc'?'prog':way==='break'?'chords':way,opts=Object.keys(have).filter(k=>have[k]&&k!==main);
     if(opts.length){const w2=W(Object.fromEntries(opts.map(k=>[k,(C.ways&&C.ways[k])||(C.secWays&&C.secWays[k])||1])));const b2=WAYS[w2](),b1=barOf;
       barOf=(b,fresh)=>sec(b)?b2(b,fresh):b1(b,fresh)}}
@@ -3221,7 +3244,7 @@ function genBand(st,ST,root,mode,nb,fixed){
   steps.forEach((x,i)=>{x.bar=Math.floor(i/BL);x.blk=i>>1;x.k=i&1;const on=i%4===0;
     x.vel=x.s==='-'?0:x.muted?(C.chugV||.8)*(on?1.08:1):x.m2!=null?(on?1.08:1):x.pedal?.84:on?.98:.9;
     x.vel*=(x.open?.7:x.s==='L'?.9:1)*(QV[i]?.78:1);x.len=x.open?.5:x.m2!=null?1:x.pedal?.55:.85;delete x.pedal;delete x.open});
-  return {id:'s'+Date.now().toString(36)+rnd(1e6).toString(36),root,mode,steps,box:[Math.max(1,rf),Math.max(1,rf)+3],style:st,inst:'guitar',seed,tune:drop?DROPD.slice():undefined,...(LONG?{long:true,spb:BL,ts:TS}:{}),kind:longKind||{tpl:'riff built on the band’s own shapes',hook:'hook riff',group:'accent groups',poly:'pattern across the bar line',stomp:'half-time stomp',drone:'drone',prog:'chord progression',vc:'verse into chorus',chords:'power-chord riff',break:'single notes breaking into heavy chords'}[way]+(nb===8?' (new section in bars 5–6)':'')};
+  return {id:'s'+Date.now().toString(36)+rnd(1e6).toString(36),root,mode,steps,box:[Math.max(1,rf),Math.max(1,rf)+3],style:st,inst:'guitar',seed,tune:drop?DROPD.slice():undefined,...(LONG?{long:true,spb:BL,ts:TS}:{}),kind:longKind||{tplCoh:'riff on one of the band’s song shapes',tpl:'riff built on the band’s own shapes',hook:'hook riff',group:'accent groups',poly:'pattern across the bar line',stomp:'half-time stomp',drone:'drone',prog:'chord progression',vc:'verse into chorus',chords:'power-chord riff',break:'single notes breaking into heavy chords'}[way]+(nb===8?' (new section in bars 5–6)':'')};
 }
 // ---- Mode colour ----
 // The notes that change between modes: 2nd (b2/2), 3rd (b3/3), 6th (b6/6), 7th (b7/7), and the 4th in Lydian (#4).
