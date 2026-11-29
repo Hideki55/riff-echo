@@ -741,7 +741,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-2113';
+const APP_VERSION='2026.11.28-2118';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2572,40 +2572,29 @@ function addGuns(r,prob){const st=r.steps,L=SPB(r),nb=st.length/L,TU=TUNING.bass
 // with dead notes between (0 x 0 x | x 0 x x | 0 x x ...), and each bar ends with a figure: two dead notes then the
 // thumb on the A string's 5th fret hammered to the 7th (D to E), or a popped double stop (A and E on the D and G
 // strings), two hammer-ons in a row, an octave pop, or a quick triplet. Built for any meter, beat by beat.
+// Mark King, Love Games style, kept close to the song (from the transcription): every bar opens with the same
+// two beats, open E thumbs with dead notes between (0 x 0 x | x 0 x x). Only the second half moves: beat 3 is
+// 0 x x x, 0 x x then a popped 9/7, or 0 x x 0; beat 4 is x x 5h7, 5h7 5h7, x 0 5h7 or a popped 9/7 into 5h7.
+// Odd meters repeat the opening beats before the ending. Each riff keeps its own pair of endings; a rare octave pop.
 function genKingLG(root,mode,nb,fixed){
   const TU=TUNING.bass,TS=fixed&&fixed.ts||SR.ts||'4/4',L=(METERS[TS]||METERS['4/4']).L,rn=n=>Math.floor(Math.random()*n),pk=a=>a[rn(a.length)];
-  const sc=scaleOf(mode).map(d=>(root+d)%12);
-  // where a bar's root sits: open strings first (E, A, D), else low on the E or A string
-  const rootPos=pc=>{const o=[0,1,2].find(s=>TU[s]%12===pc);if(o!=null&&o<2)return {s:o,f:0};const f0=((pc-TU[0])%12+12)%12;return f0<=7?{s:0,f:f0}:{s:1,f:((pc-TU[1])%12+12)%12}};
-  // the riff's own character, kept for every bar: which beat figures the thumb plays, which ending figures it likes,
-  // how much it pops, and a little chord move (Love Games stays on Em7; other bars go to the IV, the bVII or the V)
-  const BEATS=['TSTS','tTSt','TStt','TSSt','TtTS','tTtS','TSTt','TtSt','TStS','SToO'],ENDS=['ttHO','SSHO','HOHO','tSHO','TStP','DtHO','tPtP','tTHO','PStD','xCCC','tLmP'];
-  const myBeats=[pk(BEATS.slice(0,4)),pk(BEATS),pk(BEATS),pk(BEATS)].map(c=>c==='SToO'&&Math.random()<.6?'TSTS':c),myEnds=[pk(ENDS),pk(ENDS),pk(ENDS.slice(0,6))];
-  const popP=pk([0,.12,.25,.4]),prog=pk([[0],[0],[0,0,0,5],[0,10],[0,5],[0,0,10,10],[0,3,5,0].filter(d=>sc.includes((root+d)%12))]);
+  const rs=[0,1].find(s=>TU[s]%12===root%12),R0=rs!=null?{s:rs,f:0}:(()=>{const f=((root-TU[0])%12+12)%12;return f<=7?{s:0,f}:{s:1,f:((root-TU[1])%12+12)%12}})();
+  const mR=TU[R0.s]+R0.f,hs=Math.min(R0.s+1,2),hf0=mR+10-TU[hs],hf=hf0<0?hf0+12:hf0;
+  const T=()=>({s:'T',m:mR,pos:{...R0},muted:false}),S=()=>({s:'S',muted:true}),t=()=>({s:'T',muted:true}),x=k=>k%2?S():t();
+  const D=()=>{const g=mR+24-TU[3],d=mR+17-TU[2];return g>=0&&g<=15&&d>=0&&d<=15?{s:'P',m:mR+24,pos:{s:3,f:g},m2:mR+17,pos2:{s:2,f:d},muted:false}:S()};
+  const P=()=>{const q=posFor(mR+12,[2,3],Math.max(1,R0.f),R0.f+5,TU);return q?{s:'P',m:TU[q.s]+q.f,pos:q,muted:false}:S()};
+  const H=()=>({s:'T',m:TU[hs]+hf,pos:{s:hs,f:hf},muted:false,ham:true}),O=()=>({s:'O',m:TU[hs]+hf+2,pos:{s:hs,f:hf+2},muted:false});
+  const cell=c=>c.split('').map((k,i)=>k==='0'?T():k==='x'?x(i):k==='D'?D():k==='P'?P():k==='H'?H():k==='O'?O():{s:'-'});
+  const OPEN=['0x0x','x0xx'],B3=['0xxx','0xxD','0xx0','0xxx','0x0x'],B4=['xxHO','HOHO','x0HO','DxHO','xxHO'];
+  const ends=[[pk(B3),pk(B4)],[pk(B3),pk(B4)]];
   const steps=[];
-  for(let b=0;b<nb;b++){const pc=(root+prog[b%prog.length])%12,R0=rootPos(pc),mR=TU[R0.s]+R0.f,nextPc=(root+prog[(b+1)%prog.length])%12,nR=rootPos(nextPc),nM=TU[nR.s]+nR.f;
-    const hs=Math.min(R0.s+1,2),hf0=mR+10-TU[hs],hf=hf0<0?hf0+12:hf0;
-    const T=()=>({s:'T',m:mR,pos:{...R0},muted:false}),t=()=>({s:'T',muted:true}),S=()=>({s:'S',muted:true}),x=()=>Math.random()<.5?S():t();
-    const popAt=(m)=>{const q=posFor(m,[2,3],Math.max(1,R0.f),R0.f+6,TU);return q?{s:'P',m:TU[q.s]+q.f,pos:q,muted:false}:null};
-    const P=()=>popAt(mR+12)||popAt(mR+24)||S(),Pb7=()=>popAt(mR+22)||popAt(mR+10)||P();
-    const D=()=>{const g=mR+24-TU[3],d=mR+17-TU[2];return g>=0&&g<=15&&d>=0&&d<=15?{s:'P',m:mR+24,pos:{s:3,f:g},m2:mR+17,pos2:{s:2,f:d},muted:false}:P()};
-    const H=()=>({s:'T',m:TU[hs]+hf,pos:{s:hs,f:hf},muted:false,ham:true}),O=()=>({s:'O',m:TU[hs]+hf+2,pos:{s:hs,f:hf+2},muted:false});
-    const o=()=>({s:'T',m:mR+3+(sc.includes((mR+3)%12)?0:1),pos:{s:R0.s,f:R0.f+3+(sc.includes((mR+3)%12)?0:1)},muted:false,ham:true}),O2=p=>{const d=[1,2,3].find(d=>sc.includes((p.m+d)%12))||2;return {s:'O',m:p.m+d,pos:{s:p.pos.s,f:p.pos.f+d},muted:false}};
-    // C: thumbed walk up to the next bar's root by half steps; L/m: a popped note pulled off, then the hammer back
-    const walk=k=>{const m=(nM-3>=TU[0]?nM:nM+12)-(3-k);let q=null;for(const s of [0,1,2]){const f=m-TU[s];if(f>=0&&f<=12&&(!q||f<q.f))q={s,f}}q=q||{s:0,f:0};return {s:'T',m:TU[q.s]+q.f,pos:q,muted:false}};
-    const cell=c=>{const out=[];let wk=0;for(let i=0;i<c.length;i++){const k=c[i];let s;
-        if(k==='o'){const p=o();out.push(p);if(c[i+1]==='O'){out.push(O2(p));i++}continue}
-        s=k==='T'?T():k==='t'?t():k==='S'?S():k==='x'?x():k==='P'?P():k==='D'?D():k==='H'?H():k==='O'?O():k==='C'?walk(wk++):k==='L'?Pb7():k==='m'?S():T();out.push(s)}return out};
-    const beats=Math.floor(L/4),half=L%4;let bar=[];
-    for(let q=0;q<beats-1;q++){let c=myBeats[q%myBeats.length];if(Math.random()<.18)c=pk(BEATS);if(q===0&&c[0]!=='T')c='T'+c.slice(1);bar.push(...cell(c))}
-    let end=Math.random()<.75?myEnds[b%myEnds.length]:pk(ENDS);if(end==='xCCC'&&nextPc===pc)end='ttHO';bar.push(...cell(end));if(half)bar.push(...cell('TS'));
-    // popped notes in some of the gaps (octave, b7, the 5th or 3rd up high), more in poppier riffs
-    bar.forEach((y,i)=>{if(y.muted&&i%2===1&&i<L-4&&Math.random()<popP){const d=pk([12,22,19,15]),p=popAt(mR+d);if(p&&sc.includes(p.m%12))bar[i]=p}});
-    if(beats>=3&&Math.random()<.25){const q=(beats-2)*4;bar[q]={...T(),gun3:true};bar[q+1]={s:'-'};bar[q+2]=S();bar[q+3]=t()}
+  for(let b=0;b<nb;b++){const beats=Math.floor(L/4),half=L%4,[e3,e4]=Math.random()<.8?ends[b%2]:[pk(B3),pk(B4)];let bar=[];
+    for(let q=0;q<beats;q++){const c=q===beats-1?e4:q===beats-2?e3:OPEN[q%2];bar.push(...cell(c))}
+    if(half)bar.push(...cell('0x'));
+    if(Math.random()<.2){const i=[3,7].find(i=>bar[i]&&bar[i].muted);if(i!=null)bar[i]=P()}
     bar.forEach(y=>{y.bar=b;steps.push(y)})}
   steps.forEach((x,i)=>{x.blk=i>>1;x.k=i&1});
-  const moves=prog.length>1?' over '+prog.map(d=>namesFor(root,mode)[(root+d)%12]).join(' → '):'';
-  return {id:newId(),root,mode,steps,box:[1,5],style:'king',inst:'slap',spb:L,ts:TS,native:true,...(SR.long?{long:true}:{}),kind:'Love Games-style machine-gun 16ths'+moves}}
+  return {id:newId(),root,mode,steps,box:[1,5],style:'king',inst:'slap',spb:L,ts:TS,native:true,...(SR.long?{long:true}:{}),kind:'Love Games-style 16ths'}}
 function kingBar(canHammer){
   const M=['TSTS','TSTS','TSTS','TSTP','TSHO','TSTS','TSPS','TTST','TSTT'];
   const pick=()=>M[rnd(M.length)];let s;
@@ -3242,9 +3231,9 @@ function genStyledRiff(st,fixed,instIn){
   const inst=instIn||crMode,ST=varySt(styOf(inst)[st],fixed,inst,st),mk=Object.keys(ST.modes).map(Number),G=geomOf(inst),TU=TUNING[G],NS=TU.length,LOW=G==='guitar'?[0,1,2]:[0,1],HIGH=G==='guitar'?[3,4,5]:[2,3];
   const root=fixed?fixed.root:SR.key==='random'?(ST.keys?slPick(Object.keys(ST.keys).map(Number),Object.values(ST.keys)):rnd(12)):+SR.key,mode=fixed?fixed.mode:SR.mode==='random'?slPick(mk,mk.map(k=>ST.modes[k])):+SR.mode;
   const explicit=fixed?!fixed.band:SR.mode!=='random';
-  if(inst==='slap'&&st==='king'){const r=genKingLG(root,mode,+SR.bars||1,fixed);if(Math.random()<.35)addGuns(r,.5);return r}
+  if(inst==='slap'&&st==='king')return genKingLG(root,mode,+SR.bars||1,fixed);
   if(!ST.cmp&&(fixed&&fixed.long!=null?fixed.long:SR.long)){const nbL=+SR.bars||2;
-    if(inst==='slap'){const r=genLongCell(st,ST,root,mode,nbL,fixed,'bass','slap'),s=toSlap(r,SR_STYLES[st]?st:'mix');if(st==='king')addGuns(s,.5);return s}
+    if(inst==='slap'){const r=genLongCell(st,ST,root,mode,nbL,fixed,'bass','slap'),s=toSlap(r,SR_STYLES[st]?st:'mix');return s}
     return genLongCell(st,ST,root,mode,nbL,fixed,inst)}
   if(ST.compose==='sabbath')return bandColor(genSabbath(ST,root,mode,+SR.bars||1),ST,explicit,mode);
   if(ST.cmp)return bandColor(genBand(st,ST,root,mode,+SR.bars||1,fixed),ST,explicit,mode);
@@ -3410,8 +3399,7 @@ function genStyledRiff(st,fixed,instIn){
   if(inst==='slap'&&st==='king'){
     // Love Games: the thumb lives on the open low string (the root), so most thumbed notes go back to it
     const TUb=TUNING.bass,rs=[0,1,2].find(s=>TUb[s]%12===root%12),rp=rs!=null?{s:rs,f:0}:posFor(rootM,[0,1],0,5,TUb)||{s:0,f:((root-4)%12+12)%12};
-    steps.forEach((x,i)=>{if(x.s==='T'&&!x.muted&&x.m!=null&&!x.ham&&!x.pull&&x.m2==null&&x.m%12!==root%12&&steps[i+1]?.s!=='O'&&Math.random()<.75)Object.assign(x,{m:TUb[rp.s]+rp.f,pos:{...rp},slide:0})});
-    addGuns(out)}
+    steps.forEach((x,i)=>{if(x.s==='T'&&!x.muted&&x.m!=null&&!x.ham&&!x.pull&&x.m2==null&&x.m%12!==root%12&&steps[i+1]?.s!=='O'&&Math.random()<.75)Object.assign(x,{m:TUb[rp.s]+rp.f,pos:{...rp},slide:0})});}
   return out;
 }
 function genSlapRiff(){const r0=genSlapRiff0(),r=SR.ts&&SR.ts!=='4/4'?meterize(r0,SR.ts):r0;playFix(r);return r}
