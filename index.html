@@ -741,7 +741,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-2105';
+const APP_VERSION='2026.11.28-2113';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -3710,7 +3710,7 @@ function renderTab(){
     for(let i=0;i<L;i++){const x=st[b*L+i],cx=X0+i*W+W/2;
       if(E8?i%2===0:i%4===0){const ga=E8&&((METERS[SR.riff.ts]||{}).acc||[]).includes(i);h+=`<text x="${cx}" y="${y0+SY[n-1]+21}" text-anchor="middle" font-size="${ga?13:11}" font-weight="800" fill="${ga?'var(--acc)':'var(--muted)'}">${E8?i/2+1:i/4+1}</text>`}
       if(x.s==='-')continue;
-      const tech=x.gun?'MG':TECH[x.s]||'';
+      const tech=x.gun||x.gun3?'':TECH[x.s]||'';
       if(tech)h+=`<text x="${cx}" y="${y0+15}" text-anchor="middle" font-size="${tech.length>1?8:10}" font-weight="800" fill="${SLCOL[x.s]||'var(--ink)'}">${tech}</text>`;
       const num=(p,txt,col)=>`<rect x="${cx-7}" y="${y0+yOf(p.s)-6.5}" width="14" height="13" fill="var(--bg)"/><text x="${cx}" y="${y0+yOf(p.s)+4}" text-anchor="middle" font-size="${txt.length>2?9:11}" font-weight="800" fill="${col}">${txt}</text>`;
       if(x.muted||x.m==null){
@@ -3718,9 +3718,13 @@ function renderTab(){
         else h+=num({s:x.s==='P'?lastPs:lastTs},'x','var(--muted)');
         continue}
       if(x.s==='T'||x.s==='H')lastTs=x.pos.s;if(x.s==='P')lastPs=x.pos.s;
+      if(x.gun||x.gun3){// a burst: draw every hit, squeezed into the beat (machine gun: 6 hits; quick triplet: 3)
+        const hits=x.gun?['T','S','P','T','S','P']:['T','T','S'],span=x.gun?4*W:2*W,x0=cx-W/2;
+        hits.forEach((k,j)=>{const hx=x0+(j+.5)*span/hits.length,q=k==='P'?x.gun.pos:x.pos,yy=y0+yOf(q.s);
+          h+=`<rect x="${hx-5}" y="${yy-6}" width="10" height="12" fill="var(--bg)"/><text x="${hx}" y="${yy+3.5}" text-anchor="middle" font-size="9" font-weight="800" fill="${k==='S'?'#9b5de5':'var(--ink)'}">${k==='S'?'x':q.f}</text>`});
+        h+=`<path d="M${x0+3} ${y0+21}h${span-6}" stroke="var(--acc)" stroke-width="1.5"/><text x="${x0+span/2}" y="${y0+18}" text-anchor="middle" font-size="8" font-weight="800" fill="var(--acc)">${x.gun?'6':'3'}</text>`;continue}
       h+=num(x.pos,(x.slide?'/':'')+x.pos.f,'var(--ink)');
       if(x.pos2)h+=num(x.pos2,String(x.pos2.f),'var(--ink)');if(x.pos3)h+=num(x.pos3,String(x.pos3.f),'var(--ink)');
-      if(x.gun){h+=num(x.gun.pos,String(x.gun.pos.f),'var(--ink)');h+=`<path d="M${cx-6} ${y0+20}h${W*3}" stroke="var(--acc)" stroke-width="1.5"/><text x="${cx+W*1.5-3}" y="${y0+16}" text-anchor="middle" font-size="8" font-weight="800" fill="var(--acc)">TSP TSP</text>`}
       if((x.s==='O'||x.s==='L')&&i>0){const px=cx-W,yy=y0+yOf(x.pos.s)-8;h+=`<path d="M${px} ${yy}Q${px+W/2} ${yy-8} ${cx} ${yy}" fill="none" stroke="var(--mint)" stroke-width="1.8"/>`}
     }
     h+='</g>'}
