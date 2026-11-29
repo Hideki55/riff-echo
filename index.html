@@ -748,7 +748,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.29-0241';
+const APP_VERSION='2026.11.29-0251';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2285,7 +2285,7 @@ function slapHit(x,t,e16,acc,ringSteps,feel,inst){
     case 'T':slSamp(t,x.m,ring,v,null,0,0,0,x.slide);if(x.m2!=null)slSamp(t+.004,x.m2,ring,v*.85);break;
     case 'P':slSamp(t,x.m,ring,v*.95,null,0,0,0,x.slide);if(x.m2!=null)slSamp(t+.004,x.m2,ring,v*.8);slNoiseHit(t,.012,4200,1.5,.15*v);break;
     case 'H':slSamp(t,x.m,Math.min(ring,e16*1.02),v);break;
-    case 'O':case 'L':slSamp(t,x.m,ring,v*.62,['lowpass',x.s==='L'?1900:1600,.7],.012);if(x.m2!=null&&x.ds4mv)slSamp(t+.004,x.m2,ring,v*.55,['lowpass',x.s==='L'?1900:1600,.7],.012);break;
+    case 'O':case 'L':slSamp(t,x.m,ring,v*.62,['lowpass',x.s==='L'?1900:1600,.7],.012);if(x.m2!=null&&(x.ds4mv||ds4On()))slSamp(t+.004,x.m2,ring,v*.55,['lowpass',x.s==='L'?1900:1600,.7],.012);break;
   }
 }
 // how many 16ths each note rings: until the next sound (dead notes and slaps stop it too)
@@ -3650,15 +3650,20 @@ function ds4Fix(r,force){if(!r||geomOf(r.inst||'slap')!=='bass'||!(force||ds4On(
   // move the shape up to the next one with a hammer-on (one finger shifting up, the new pair sounded by the left hand)
   const sc=scaleOf(r.mode).map(d=>(r.root+d)%12),inS=m=>sc.includes(((m%12)+12)%12),S=r.steps,L=SPB(r),ds=x=>x&&x.m2!=null&&x.m3==null&&!x.muted&&x.pos&&x.pos2&&x.pos2.s===x.pos.s+1&&x.pos2.f===x.pos.f;
   const perBar={};
-  for(let i=0;i<S.length-1;i++){const x=S[i],n=S[i+1];if(!ds(x)||x.ham||x.pull||x.s==='O'||x.s==='L')continue;
-    // room around a move: no other fretted note in the 2 steps before or after, so the hand has time to get there and away
-    const fretted=j=>{const y=S[((j%S.length)+S.length)%S.length];return y&&y.m!=null&&!y.muted&&pfFrets(y).length},room=k=>!fretted(i-1)&&!fretted(i-2)&&!fretted(i+k+1)&&!fretted(i+k+2);
+  const king=/king/.test(r.style||'');
+  for(let i=0;i<S.length-1;i++){const x=S[i],n=S[i+1];
+    if(ds(x)&&(x.ham||x.pull)&&ds(n)&&(n.s==='O'||n.s==='L')){n.ds4mv=1;i++;continue}  // the player's own double-stop hammer/pull: both notes sound
+    if(!ds(x)||x.ham||x.pull||x.s==='O'||x.s==='L')continue;
+    // room around a move: in the 2 steps before and after, no fretted note more than 2 frets from the shape,
+    // so the hand has time to get there and away (open strings and dead notes are always fine)
+    const fretted=j=>{const y=S[((j%S.length)+S.length)%S.length];return y&&y.m!=null&&!y.muted&&pfFrets(y).length&&pfMove(y,x)>2},room=k=>!fretted(i-1)&&!fretted(i-2)&&!fretted(i+k+1)&&!fretted(i+k+2);
     if(ds(n)&&n.pos.s===x.pos.s&&n.pos.f!==x.pos.f&&Math.abs(n.pos.f-x.pos.f)<=2&&n.s!=='O'&&n.s!=='L'&&room(1)){if(n.pos.f>x.pos.f){x.ham=true;n.s='O'}else{x.pull=true;n.s='L'}n.slide=0;i++;continue}  // already the next shape up or down
-    const b=Math.floor(i/L);if(!(n.s==='-'||n.muted&&n.s==='S')||(i+1)%L===0||(perBar[b]||0)>=1||Math.random()>.5)continue;
+    const b=Math.floor(i/L);if(!(n.s==='-'||n.muted&&(n.s==='S'||n.s==='T'&&!king))||(i+1)%L===0||(perBar[b]||0)>=1||Math.random()>.75||S[i-1]&&S[i-1].s==='P')continue;
     if(!room(1))continue;
     // up (hammer-on) or down (pull-off), both left-hand sounds, never the slide sound; a barre only moves 1-2 frets
     const dn=Math.random()<.45&&x.pos.f>=1,dirs=dn?[-2,-1,2,1]:[2,1,-2,-1];
     for(const d of dirs){const f=x.pos.f+d;if(f>15||f<0)continue;const m=TU[x.pos.s]+f;if(!inS(m)||!inS(m+5))continue;
+      if([i+2,i+3].some(j=>{const y=S[j%S.length];return y&&y.m!=null&&!y.muted&&pfMove(y,{pos:{s:x.pos.s,f}})>2}))continue; // and the note after the move is close to where it lands
       Object.assign(n,{s:d>0?'O':'L',m,pos:{s:x.pos.s,f},m2:m+5,pos2:{s:x.pos.s+1,f},muted:false,slide:0,vel:.85,ds4mv:1});if(d>0)x.ham=true;else x.pull=true;perBar[b]=(perBar[b]||0)+1;i++;break}}
   r.v=(r.v||0)+1;return r}
 // ---- Bass tunings: standard, drop D, D standard (the whole bass a step down, as with a tuning pedal) ----
@@ -3697,7 +3702,9 @@ function pfMove(a,b){const A=pfFrets(a),B=pfFrets(b);if(!A.length||!B.length)ret
 function popFix(r){const S=r.steps,N=S.length,isP=x=>x&&x.s==='P',free=x=>!(x.ham||x.pull);
   const dead=x=>{Object.assign(x,{s:'S',muted:true,m:undefined,pos:undefined,m2:undefined,pos2:undefined,slide:0})};
   for(let i=0;i<N;i++){const x=S[i];if(!isP(x)||x.m2==null)continue;
-    for(const j of [i-1,i+1]){const y=S[j];if(isP(y)&&free(y)&&!(S[j-1]&&S[j-1].ham)){if(y.m2==null||j>i)dead(y)}}}
+    for(const j of [i-1,i+1]){const y=S[j];if(!isP(y))continue;
+      if(free(y)&&!(S[j-1]&&S[j-1].ham)){if(y.m2==null||j>i)dead(y)}
+      else if(free(x)&&!(S[i-1]&&S[i-1].ham)&&j>i){dead(x);break}}}
   for(let i=0;i+2<N;i++)if(isP(S[i])&&isP(S[i+1])&&isP(S[i+2])&&free(S[i+1])&&!S[i].ham)dead(S[i+1]);
   return r}
 const DS_LIM=gap=>gap<=1?3:gap===2?4:gap<=4?6:99;
@@ -3723,7 +3730,8 @@ function dsReach(r,opt={}){const S=r.steps,N=S.length,TU=r.tune||TUNING.bass,cla
     if(best&&bad(best.v)===0){u.forEach((k,j)=>{Object.assign(S[k],{m:best.v[j].m,pos:best.v[j].pos,m2:best.v[j].m2,pos2:best.v[j].pos2,slide:0})});i=last;continue}
     // nothing fits: keep the one note of the pair the hand can reach (single double stops only)
     if(u.length===1){const opts=[{m:x.m,pos:x.pos},{m:x.m2,pos:x.pos2}].map(o=>({...x,...o,m2:undefined,pos2:undefined}));
-      const ok=opts.filter(o=>!bad([o])).sort((a,b)=>b.m-a.m)[0];if(ok){Object.assign(x,{m:ok.m,pos:ok.pos,slide:0});delete x.m2;delete x.pos2}}}
+      const ok=opts.filter(o=>!bad([o])).sort((a,b)=>b.m-a.m)[0];if(ok){Object.assign(x,{m:ok.m,pos:ok.pos,slide:0});delete x.m2;delete x.pos2}
+      else Object.assign(x,{muted:true,m:undefined,pos:undefined,m2:undefined,pos2:undefined,slide:0})}}  // can't be reached at all: a dead note on that 16th
   return r}
 function playFix(r,opt={}){if(!r||!r.steps)return r;const st=r.steps,N=st.length,G=geomOf(r.inst||'slap'),TU=r.tune||TUNING[G],tempo=opt.tempo||SR.tempo||100,slap=(r.inst||'slap')==='slap';
   const ev=[];st.forEach((x,i)=>{if(x.m!=null&&!x.muted&&x.pos)ev.push(i)});if(ev.length<2)return r;
