@@ -751,7 +751,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.29-1352';
+const APP_VERSION='2026.11.29-1400';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2509,6 +2509,19 @@ const GTR_STYLES={
       runs:['N0 N1 N2 N3 N0 N3 N2 N1','N7 N6 N5 N3 N1 N0 . .','N12 N11 N10 N7 N6 N5 N1 N0'],
       turns:['C6 . C5 . C3 . C1 .','X . X X C1 . C0 .','N7 N6 N5 N3 N2 N1 N0 .','C1 . . C2 . . C3 .'],slide:.85,chugV:.9,
       stomps:['C0 . . . X X X X C1 . . . X X X X','C0 . . . . . . . C6 . . . C5 . . .','C0 . X X C0 . X X C1 . X X C1 . X X','C3 . . . C5 . . . C6 . . . C1 . . .'],secWays:{stomp:1}}},
+  // Megadeth (Mustaine): gallops, chromatic climbs (Holy Wars 5-6-7), tritone and b2 stabs, palm-muted open-E chugs
+  // with power-chord pushes (Symphony of Destruction), Phrygian 16th-note chugging
+  megadeth:{name:'Megadeth: thrash (Mustaine riffs)',sound:'metal',tempo:132,beat:'metal:1',keys:{4:8,9:1,2:.5},modes:{2:3,5:2},jit:.002,
+    cmp:{tune:'E',full:.35,ways:{hook:3,poly:1.3,group:1,stomp:.7},
+      polys:[{c:'XXA',seqs:[[1,2,3,5],[3,5,6,7],[12,11,10,7],[1,0,3,0]]},{c:'XXAXA',seqs:[[1,3],[6,5],[3,6,7]]},{c:'X.XXA',seqs:[[1,0],[6,5,3]]}],
+      groups:[[3,3,2,3,3,2],[3,3,3,3,4],[6,6,4]],fill:'X',fillP:.85,accChord:.6,acc:[[0,1,0,6],[0,3,5,6],[0,6,5,3],[0,1,3,1],[0,7,6,5]],rhy:['X.XXX.XX','XXX.XXX.','C.XXC.XX','X.XXN.N.','XNXNXNXN','XXXXC.C.','X.XXC...','XXX.C...','XXN.XXN.','C..XXXC.','XXXXNNN.'],
+      figs:[[1,0],[3,5,6],[6,5],[7,6,5],[1,2,3],[5,6,7],[10,8,7],[12,11,10],[3,2,1],[0,7,6]],ch2:[1,6,5,3,7,8,10],
+      ans:{move:2,vary:2,stabs:2,pedal:2.5,run:1,repeat:1},moves:[5,3,1,7,-2],ends:['X.XX','XXX.','C...','XXC.','N.N.','C.C.','XNXN'],
+      pedals:['XNXNXNXN','X.XNX.XN','XXNXXNXN','XNXNXXNN','X.XXNNN.'],
+      stabs:['C6 . C5 . C3 . C1 .','C1 . . . C0 . . .','C3 . C5 . C6 . . .','C7 . C6 . C5 . . .','C8 . C7 . . C6 . .'],
+      runs:['N0 N1 N2 N3 N0 N3 N2 N1','N7 N6 N5 N3 N1 N0 . .','N12 N11 N10 N7 N6 N5 N1 N0'],
+      turns:['C6 . C5 . C3 . C1 .','X . X X C1 . C0 .','N7 N6 N5 N3 N2 N1 N0 .','C1 . . C2 . . C3 .'],slide:.85,chugV:.9,
+      stomps:['C0 . . . X X X X C1 . . . X X X X','C0 . . . . . . . C6 . . . C5 . . .','C0 . X X C0 . X X C1 . X X C1 . X X','C3 . . . C5 . . . C6 . . . C1 . . .'],secWays:{stomp:1}}},
   // Velvet Revolver, Slither (Slash/Kushner): drop D at a fast tempo, a syncopated, hypnotic riff of octave shapes
   // over palm-muted low D, one-finger chords, and a descending figure on the D string to turn it round
   slither:{name:'Velvet Revolver: Slither-style groove',sound:'heavy',tempo:138,beat:'rock:1',keys:{2:7,4:1.5,9:.5},modes:{5:3,1:2},jit:.005,
@@ -2920,6 +2933,9 @@ const BAND_TPL={
     'N0 N0 N3 N0 N5 N0 N3 N0 N6 N5 N3 N0 N3 . N0 .',                                   // Rusty Cage-style low single-note run around the open string
     'N0 N1 N0 N1 N3 N1 N0 . N0 N1 N0 N1 N5 N3 N1 .',                                   // Jesus Christ Pose-style chromatic churn
     'C0 . C0 . C3 C3 . C5 . C5 C6 . C5 . C3 .']},                                      // Searching with My Good Eye Closed-style push
+  megadeth:{p:.8,set:[0,1,3,5,6,7,10],t:[
+    'N5 N6 N7 . C10 . C9 . N5 N6 N7 . C7 . C6 .',                                      // Holy Wars: 5-6-7 climbs answered by chords
+    'X X X X X X X X C3 . . C1 . . C2 .']},                                             // Symphony of Destruction-style chug and pushes
   zombie:{p:.8,set:[0,1,2,3,5,6,7,10],t:[
     'X X . X . X X . N7 . N3 . N6 . N2 .',                                             // Thunder Kiss '65: muted open chugs, then 5, b3, b5, 2
     'X X X N6 X X N6 . C13 . N7 N3 . N6 N2 .',                                         // Thunder Kiss '65, second half: b5 stabs and the b2 octave
@@ -3025,6 +3041,24 @@ function genBand(st,ST,root,mode,nb,fixed){
     const cp=()=>{const sq=pick([[0,3,5,6,5],[0,5,3,6,5],[0,3,6,5,3],[0,1,3,0,1],[0,10,8,7,5],[0,3,5,3,6]]),rh=pick(['C . . C . . C . C . . C . . C C','C . C . . C . C . . C . C . . C','C . . C . . C . . C . . C . C .']);let i=0;return rh.split(' ').map(x=>x==='C'?'C'+sq[Math.min(i++,sq.length-1)]:x).join(' ')};
     const cc=()=>{const sq=pick([[0,3,5,6,5],[0,5,3,3,0],[0,3,6,5,3],[0,1,0,3,1]]);return J(['X','X','C'+sq[0],'.','X','X','C'+sq[1],'.','X','X','C'+sq[2],'.','C'+sq[3],'.','C'+sq[4],'.'])};
     return [tk(),tk(),tk2(),dr(),dr(),drc(),aw(),aw(),cp(),cc()]};
+  // Megadeth: new riffs in the manner of Mustaine's (a fresh one of each family per riff)
+  const mgen=()=>{const J=a=>a.join(' '),r16=()=>Array(16).fill('.');
+    // Holy Wars gallop: root gallops (8th + two 16ths) with a chromatic climb and chord answer
+    const gal=()=>{const cl=pick([[5,6,7],[1,2,3],[6,7,8],[3,4,5],[10,11,12]]),an=pick([[10,9],[8,7],[7,6],[6,5],[3,1]]);
+      return J(['N0','.','N0','N0','N0','.','N0','N0','N'+cl[0],'N'+cl[1],'N'+cl[2],'.','C'+an[0],'.','C'+an[1],'.'])};
+    // chromatic climb hook: three-note climbs answered by two chords
+    const clb=()=>{const a=pick([[5,6,7],[1,2,3],[3,4,5],[6,7,8]]),b=a.map(d=>d+pick([0,0,2,-2,5])),c1=pick([10,8,7,12,6]),c2=c1-pick([1,1,2]);
+      return J(['N'+a[0],'N'+a[1],'N'+a[2],'.','C'+c1,'.','C'+(c1-1),'.','N'+b[0],'N'+b[1],'N'+b[2],'.','C'+c2,'.','C'+(c2-1),'.'])};
+    // Symphony of Destruction: palm-muted open chugs, then power-chord pushes walking chromatically
+    const sym=()=>{const sq=pick([[3,1,2],[3,2,1],[1,3,2],[6,5,3],[5,6,3],[1,2,3]]),ch=pick([['X','X','X','X','X','X','X','X'],['X','.','X','X','X','.','X','X'],['X','X','.','X','X','.','X','X']]),pl=pick([[0,3,6],[0,3,7],[1,4,6],[0,2,6]]);
+      const o=ch.concat(Array(8).fill('.'));pl.forEach((p,i)=>o[8+p]='C'+sq[i]);return J(o)};
+    // tritone / b2 stabs over chugs (Peace Sells, Wake Up Dead)
+    const tri=()=>{const st=pick([[6,5],[1,0],[6,1],[6,7],[1,3]]),o=['X','X','X','.','C'+st[0],'.','X','X','X','.','C'+st[1],'.','X','X',pick(['C3','C5','N3','X']),pick(['.','C6','X'])];return J(o)};
+    // Phrygian 16th chug (Tornado of Souls, Take No Prisoners): constant mutes with b2/b3 notes poking out
+    const phr=()=>{const nn=pick([[1,0,3,1],[1,3,1,0],[3,1,0,1],[1,5,3,1],[6,5,3,1]]),sp=pick([[4,8,10,12],[3,7,10,13],[4,6,10,12],[2,6,10,14]]),o=Array(16).fill('X');sp.forEach((p,i)=>o[p]='N'+nn[i]);o[15]=pick(['.','X','N0']);return J(o)};
+    // power-chord descent
+    const dsc=()=>{const sq=pick([[0,1,3,0,6,5,3],[0,3,1,0,7,6,5],[12,10,8,7,6,5,3],[0,6,5,3,1,0,1]]);let i=0;return pick(['C . . C . . C . C . C . C . C .','C . . C . . C . . C . . C . C .','C . C . . C . C . C . . C . C .']).split(' ').map(x=>x==='C'?'C'+sq[Math.min(i++,sq.length-1)]:x).join(' ')};
+    return [gal(),gal(),clb(),sym(),sym(),tri(),phr(),phr(),dsc()]};
   const mkHook=t=>shift(parse(pick(C.rhy),{fig:pick(C.figs),ch:[0,pick(C.ch2),pick(C.ch2)]}),t);
   const ANS={
     repeat:h=>h.slice(),
@@ -3110,7 +3144,7 @@ function genBand(st,ST,root,mode,nb,fixed){
   // the answer bar repeats the shape with a new last beat (a turnaround back to the top: a chromatic walk into the
   // root, chugs, a chord hit, or a pull-off), a bar can move the whole shape up a 4th or down a whole step and come
   // home, and an 8-bar riff's middle takes another of the band's shapes as its new section.
-  const tplCoh=()=>{const B=BAND_TPL[st],TT=st==='zombie'?B.t.concat(zgen()):B.t,P=TT.map(s=>parse(s)),WW=st==='zombie'?B.t.map(()=>.45).concat(Array(TT.length-B.t.length).fill(2.2)):B.w,pi=WW?(()=>{let s=WW.reduce((a,b)=>a+b,0)*R();for(let i=0;i<WW.length;i++){s-=WW[i];if(s<=0)return i}return 0})():Math.floor(R()*P.length),A0=P[pi];
+  const tplCoh=()=>{const B=BAND_TPL[st],TT=st==='zombie'?B.t.concat(zgen()):st==='megadeth'?B.t.concat(mgen()):B.t,P=TT.map(s=>parse(s)),WW=st==='zombie'||st==='megadeth'?B.t.map(()=>.45).concat(Array(TT.length-B.t.length).fill(2.2)):B.w,pi=WW?(()=>{let s=WW.reduce((a,b)=>a+b,0)*R();for(let i=0;i<WW.length;i++){s-=WW[i];if(s<=0)return i}return 0})():Math.floor(R()*P.length),A0=P[pi];
     // RATM: single-note shapes break into heavy chords on the answer bars (notes become power chords)
     const A=A0,toC=bar=>bar.map(x=>x&&(x.k==='N'||x.k==='V')?{...x,k:'C'}:x);
     const bars=[];for(let i=0;i<A.length;i+=16)bars.push(A.slice(i,i+16));
@@ -3478,6 +3512,7 @@ const FEATS={
     angus:[['k:single-note boogie',1,'Single-note boogie'],['k:chord stabs with space',1,'Chord stabs with space'],['slide',1]],
     iommi:[['w:hook',1,'Hook riffs'],['w:stomp',1,'Doom stomps'],['w:group',1,'Gallop groups'],['w:poly',1,'Chug cycles'],['slide',1]],
     soundgarden:[['w:group',1,'Odd accent groups'],['w:hook',1,'Hook riffs'],['w:poly',1,'Across the bar line'],['w:drone',1,'Drones'],['w:stomp',1,'Stomps'],['slide',1]],
+    megadeth:[['w:hook',1,'Gallop & chug riffs'],['w:poly',1,'Pedal-tone cycles'],['w:stomp',1,'Breakdowns'],['slide',1]],
     zombie:[['w:hook',1,'Grinding riffs'],['w:prog',1,'Chord progressions'],['w:stomp',1,'Stomps'],['slide',1]],
     stp:[['w:hook',1,'Grinding riffs'],['w:prog',1,'Ringing chord progressions'],['w:stomp',1,'Stomps'],['inv',1],['slide',1]],
     nirvana:[['w:prog',1,'Chord progressions'],['w:hook',1,'Single-note riffs'],['w:vc',1,'Verse into chorus'],['strum',1],['push',1]],
