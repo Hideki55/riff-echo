@@ -741,7 +741,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-2033';
+const APP_VERSION='2026.11.28-2039';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -3709,7 +3709,13 @@ function tabMove(dir){const r=SR.riff,i=tabSelIdx();if(i<0)return;const x=r.step
   ensureCtx();const t0=ctx.currentTime+.02,keepS=S.sounds[G];S.sounds[G]=SR.sound||keepS;try{playTone(G,t0,x.m,.7,.8);if(x.m2!=null)playTone(G,t0+.006,x.m2,.7,.7)}finally{S.sounds[G]=keepS}}
 // the whole riff an octave up or down: every note keeps its string and shape where it fits (12 frets along),
 // otherwise it moves to another string; if any note has nowhere to go, nothing changes
-function tabOctave(dir){const r=SR.riff;if(!r)return;const G=geomOf(r.inst||crMode),TU=r.tune||TUNING[G],d=12*dir,maxF=G==='guitar'?20:20;
+let octHist=[];
+function tabOctave(dir){const r=SR.riff;if(!r)return;
+  // going back the other way right after an octave move restores the riff exactly as it was (same strings and frets)
+  const last=octHist[octHist.length-1];
+  if(last&&last.id===r.id&&last.v===r.v&&last.dir===-dir){octHist.pop();tabUndo.push({id:r.id,steps:JSON.stringify(r.steps)});$('tabUndo').disabled=false;
+    r.steps=JSON.parse(last.steps);r.v=(r.v||0)+1;saveS();renderSR();toast('Back to the original octave');return}
+  const snap=JSON.stringify(r.steps);const G=geomOf(r.inst||crMode),TU=r.tune||TUNING[G],d=12*dir,maxF=G==='guitar'?20:20;
   const out=JSON.parse(JSON.stringify(r.steps));let fail=false,stay=0,moved=0;
   for(const x of out){if(x.m==null||x.muted)continue;const ps=['pos','pos2','pos3'].filter(k=>x[k]);
     if(ps.every(k=>x[k].f+d>=0&&x[k].f+d<=maxF)){x.m+=d;if(x.m2!=null)x.m2+=d;if(x.m3!=null)x.m3+=d;ps.forEach(k=>x[k]={s:x[k].s,f:x[k].f+d});moved++;continue}
@@ -3722,7 +3728,7 @@ function tabOctave(dir){const r=SR.riff;if(!r)return;const G=geomOf(r.inst||crMo
   if(!moved&&!out.some((x,i)=>x.m!==r.steps[i].m)){toast('This riff can’t go an octave '+(dir>0?'higher':'lower')+' on this instrument');return}
   // hammer-ons and pull-offs that no longer work on one string become picked notes
   out.forEach((x,i)=>{const p=out[i-1];if((x.s==='O'||x.s==='L')&&!(p&&p.pos&&x.pos&&p.pos.s===x.pos.s&&(x.s==='O'?x.pos.f>p.pos.f:x.pos.f<p.pos.f))){x.s='T';if(p){delete p.ham;delete p.pull}}});
-  tabUndo.push({id:r.id,steps:JSON.stringify(r.steps)});$('tabUndo').disabled=false;r.steps=out;delete r.base;r.v=(r.v||0)+1;saveS();renderSR();toast(stay?`Octave ${dir>0?'higher':'lower'}: ${stay} note${stay>1?'s':''} had no room and stayed put`:'Whole riff an octave '+(dir>0?'higher':'lower'))}
+  tabUndo.push({id:r.id,steps:snap});$('tabUndo').disabled=false;r.steps=out;playFix(r,{noOct:true});delete r.base;r.v=(r.v||0)+1;if(octHist.length>8)octHist.shift();octHist.push({id:r.id,v:r.v,dir,steps:snap});saveS();renderSR();toast(stay?`Octave ${dir>0?'higher':'lower'}: ${stay} note${stay>1?'s':''} had no room and stayed put`:'Whole riff an octave '+(dir>0?'higher':'lower'))}
 $('tabOctUp').onclick=()=>tabOctave(1);$('tabOctDn').onclick=()=>tabOctave(-1);
 $('tabUp').onclick=()=>tabMove(1);$('tabDn').onclick=()=>tabMove(-1);
 $('tabUndo').onclick=()=>{const u=tabUndo.pop();if(u&&SR.riff&&u.id===SR.riff.id){SR.riff.steps=JSON.parse(u.steps);SR.riff.v=(SR.riff.v||0)+1;saveS();renderSR()}$('tabUndo').disabled=!tabUndo.length};
