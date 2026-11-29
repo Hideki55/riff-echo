@@ -751,7 +751,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.29-1124';
+const APP_VERSION='2026.11.29-1153';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -1315,8 +1315,11 @@ const SEXTRA={kblack:['kblack_mf','kblack_stac','kblack_stac2'],kgreen:['kgreen_
 const SLAYER={kblack:{soft:'kblack_mf'},kgreen:{hard:'kgreen_f'}},SSTAC={kblack:['kblack_stac','kblack_stac2'],kgreen:['kgreen_stac','kgreen_stac2']};
 function fetchSamples(inst,id){
   const f0=SAMPLED[inst+':'+id];if(f0&&SEXTRA[f0])for(const x of SEXTRA[f0])fetchFolder(inst,x);fetchFolder(inst,f0)}
+const sampleTry={};
 function fetchFolder(inst,folder){
-  if(!folder||sampleState[folder]||!/^https?:/.test(location.protocol))return;
+  // a folder that failed to load (a network blip) is tried again after a few seconds instead of never
+  if(sampleState[folder]==='failed'&&Date.now()-(sampleTry[folder]||0)>8000)delete sampleState[folder];
+  if(!folder||sampleState[folder]||!/^https?:/.test(location.protocol))return;sampleTry[folder]=Date.now();
   sampleState[folder]='loading';const [lo,hi]=SRANGE[inst];let left=hi-lo+1,ok=0;
   for(let m=lo;m<=hi;m++){fetch(`samples/${folder}/${FLATN[m%12]}${Math.floor(m/12)-1}.mp3`).then(r=>r.ok?r.arrayBuffer():null).then(ab=>{if(ab){sampleRaw.set(folder+m,ab);ok++}}).catch(()=>{}).finally(()=>{if(--left===0){sampleState[folder]=ok?'fetched':'failed';decodeSamples()}})}
 }
@@ -1461,6 +1464,10 @@ function playTone(inst,t,midi,len,vel,slide){if(inst==='guitar'&&AMPS[S.sounds.g
   const folder=SAMPLED[inst+':'+snd];
   if(folder&&playSample(t,folder,midi,len,vel,slide,inst))return;
   if(folder)fetchSamples(inst,snd);
+  if(folder&&sampleRaw.size&&ctx)decodeSamples();
+  // the chosen recording isn't ready on this phone yet: use another real bass recording that is, rather than the
+  // bright synth pluck (which sounds like a harpsichord)
+  if(inst==='bass'&&folder)for(const f of ['fluid_electric_bass_finger','electric_bass_finger','fatboy_electric_bass_finger','electric_bass_pick'])if(f!==folder&&playSample(t,f,midi,len,vel,slide,inst))return;
   if(inst==='voice'){singCore.vel=.75+.25*vel;singer(t,midi,len,snd==='oohs'?'oo':snd==='choir'?'choir':snd);singCore.vel=1;return}
   if(snd==='synth')return synthTone(t,midi,len,.32*vel,slide);
   pluck(t,midi,len,PLUCK[inst+':'+snd]||PLUCK[inst==='bass'?'bass:finger':'guitar:clean'],inst+':'+snd+':',vel,slide);
