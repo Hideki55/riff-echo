@@ -751,7 +751,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.29-1332';
+const APP_VERSION='2026.11.29-1345';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2454,6 +2454,16 @@ const GTR_STYLES={
       stabs:['C3 . . C5 . . C0 .','C5 . C4 . C3 . . .','C10 . . . C8 . . .','C3 . . . C2 . . .','C1 . . . C0 . . .'],runs:['N5 N3 N2 N0 . . . .'],
       turns:['C5 . C4 . C3 . C2 .','C3 . . C5 . . C0 .','C1 . . . C0 . . .','C10 . C9 . C8 . C7 .'],slide:.8,slideN:.08,
       stomps:['C3 . . . . . . . C5 . . . . . . .','C0 . . . . . C10 . . . C8 . . . . .','C5 . . . C4 . . . C3 . . . C2 . . .','C10 . . . . . . . C8 . . . C7 . . .']}},
+  // Rob Zombie / White Zombie (Jay Yuenger, Riggs, John 5): drop-tuned, palm-muted open-string chugs answered by
+  // single notes and power chords - Thunder Kiss '65, Dragula, American Witch
+  zombie:{name:'Rob Zombie / White Zombie: drop-tuned groove metal',sound:'heavy',tempo:112,beat:'rock:1',keys:{2:6,4:3,1:1},modes:{2:3,5:2,1:1},jit:.004,
+    cmp:{tune:'D',inv:.6,full:.6,ways:{hook:3,prog:1.5,stomp:.8},
+      prog:[[0,10,8,7],[0,3,5,3],[0,5,4,3],[0,8,10,5],[0,1,3,5]],feels:{ring:{w:2,c4:['C...','C..C'],c8:['C.......','C.....C.']},drive:{w:2,push:false,c4:['C.C.','C.XX'],c8:['C.C.C.C.','C.XXC.XX']},palm:{w:1.5,c4:['XXX.','X.XX'],c8:['XXXXC...','X.X.C...']}},pushP:.4,fin:[0,3,5],rhy:['XXXXC...','C..XC.X.','C.XXXC..','XXC.XXC.','C...C.N.','C..C..C.','X.XXC..C','C...XXN.','XX.C.XC.'],
+      figs:[[3,5],[5,3,0],[10,0],[3,2,0],[7,5],[0,3,5],[5,7]],ch2:[3,5,10,1,2,8],
+      ans:{repeat:2,move:2.5,vary:2,stabs:2},moves:[5,3,2,-2],ends:['C...','XXC.','C.C.','N.C.','XXXX'],
+      stabs:['C3 . . C5 . . C0 .','C5 . C4 . C3 . . .','C10 . . . C8 . . .','C3 . . . C2 . . .','C1 . . . C0 . . .'],runs:['N5 N3 N2 N0 . . . .'],
+      turns:['C5 . C4 . C3 . C2 .','C3 . . C5 . . C0 .','C1 . . . C0 . . .','C10 . C9 . C8 . C7 .'],slide:.8,slideN:.08,
+      stomps:['C3 . . . . . . . C5 . . . . . . .','C0 . . . . . C10 . . . C8 . . . . .','C5 . . . C4 . . . C3 . . . C2 . . .','C10 . . . . . . . C8 . . . C7 . . .']}},
   // Nirvana (Cobain): three-note power chords in progressions that jump by unexpected intervals, percussive
   // muted strums between them, open strings strummed on the last 16th before a chord change, and on the
   // punkier songs palm-muted single-note riffs with chromatic passing notes; standard or drop D
@@ -2910,6 +2920,15 @@ const BAND_TPL={
     'N0 N0 N3 N0 N5 N0 N3 N0 N6 N5 N3 N0 N3 . N0 .',                                   // Rusty Cage-style low single-note run around the open string
     'N0 N1 N0 N1 N3 N1 N0 . N0 N1 N0 N1 N5 N3 N1 .',                                   // Jesus Christ Pose-style chromatic churn
     'C0 . C0 . C3 C3 . C5 . C5 C6 . C5 . C3 .']},                                      // Searching with My Good Eye Closed-style push
+  zombie:{p:.8,set:[0,1,2,3,5,6,7,10],t:[
+    'X X . X . X X . N7 . N3 . N6 . N2 .',                                             // Thunder Kiss '65: muted open chugs, then 5, b3, b5, 2
+    'X X X N6 X X N6 . C13 . N7 N3 . N6 N2 .',                                         // Thunder Kiss '65, second half: b5 stabs and the b2 octave
+    'N12 . N12 . N12 . N12 . N12 . N12 . N13 . N13 .',                                 // Dragula: octave root in 8ths, up a half step
+    'N6 . . N3 . . N6 . . . N3 . N6 . . .',                                            // Dragula chorus: low-string slides between b5 and b3
+    'X X X X X X X . N13 . N12 . X X X X',                                             // American Witch: open pedal, then b9 to octave
+    'X X X . N13 N12 N16 . . . N13 N12 N10 . . .',                                     // American Witch answer: b9, octave, 3rd up, back down to b7
+    'C0 . . C0 . . C3 . C5 . . C5 . . C6 C5',                                          // Superbeast-style chord pushes
+    'X X C0 . X X C3 . X X C5 . C6 . C5 .']},                                          // Living Dead Girl-style chug and chords
   stp:{p:.75,set:[0,2,3,5,6,7,10],t:[
     'P P C3 . P P C5 . P P C6 C5 P . C3 .',                                            // Sex Type Thing: grinding pedal and chords
     'C0 . . C0 . . C2 . C3 . . C3 . . C5 .',                                           // Core-style pushes
@@ -3437,6 +3456,7 @@ const FEATS={
     angus:[['k:single-note boogie',1,'Single-note boogie'],['k:chord stabs with space',1,'Chord stabs with space'],['slide',1]],
     iommi:[['w:hook',1,'Hook riffs'],['w:stomp',1,'Doom stomps'],['w:group',1,'Gallop groups'],['w:poly',1,'Chug cycles'],['slide',1]],
     soundgarden:[['w:group',1,'Odd accent groups'],['w:hook',1,'Hook riffs'],['w:poly',1,'Across the bar line'],['w:drone',1,'Drones'],['w:stomp',1,'Stomps'],['slide',1]],
+    zombie:[['w:hook',1,'Grinding riffs'],['w:prog',1,'Chord progressions'],['w:stomp',1,'Stomps'],['slide',1]],
     stp:[['w:hook',1,'Grinding riffs'],['w:prog',1,'Ringing chord progressions'],['w:stomp',1,'Stomps'],['inv',1],['slide',1]],
     nirvana:[['w:prog',1,'Chord progressions'],['w:hook',1,'Single-note riffs'],['w:vc',1,'Verse into chorus'],['strum',1],['push',1]],
     tool:[['w:group',1,'Odd accent groups'],['w:poly',1,'Across the bar line'],['w:drone',1,'Drones'],['w:stomp',1,'Half-time stomps'],['w:hook',1,'Hook riffs'],['pull',1]],
