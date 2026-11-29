@@ -193,6 +193,8 @@ input[type=range]{width:100%;height:44px;accent-color:var(--coral);margin:8px 0 
 .yardwrap>summary::after{content:"+";font-size:24px;color:var(--muted)}.yardwrap[open]>summary::after{content:"–"}
 .yardwrap .ystick{padding-top:4px}
 .tabwrap{margin-top:12px;background:var(--bg);border-radius:16px;padding:10px 10px 6px}
+.subsec{margin-top:10px;border-top:1px solid var(--line,rgba(127,127,127,.18));padding-top:6px}.subsec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:40px;font-size:15px}.subsec>summary::-webkit-details-marker{display:none}.subsec>summary b{font-weight:700}.subsec>summary .sv{margin-left:auto;color:var(--muted);font-size:12.5px;text-align:right;max-width:62%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.subsec>summary::after{content:'+';color:var(--muted);font-size:20px;width:14px;text-align:center}.subsec[open]>summary::after{content:'–'}.subsec .togs{margin-top:10px}
+.tabedits{margin:2px 0 6px}.tabedits[hidden]{display:none}
 .tabwrap summary{font-family:var(--fb);font-weight:600;font-size:17px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;min-height:30px;align-items:center}
 .tabwrap summary::-webkit-details-marker{display:none}
 .tabwrap summary::after{content:"+";font-size:24px;color:var(--muted)}.tabwrap[open] summary::after{content:"–"}
@@ -619,18 +621,20 @@ input[type=range]{accent-color:var(--acc)}
     <section class="card hero slhero" aria-label="Riff">
       <details class="yardwrap" id="yardBox"><summary>Rhythm yardstick</summary>
       <div class="ystick" id="srStick"></div>
-      <div class="sllegend" id="legSlap"><span><i class="sT"></i>T thumb</span><span><i class="sP"></i>P pop</span><span><i class="sS"></i>S left-hand slap</span><span><i class="sH"></i>O hammer-on · L pull-off (arc from the note before)</span><span>small blue dot = double stop · / = slide in</span><span>filled = ringing note · hollow / x = muted</span></div>
-      <div class="sllegend" id="legInst"><span><i class="sT"></i>low notes</span><span><i class="sP"></i>high notes</span><span><i class="sH"></i>O hammer-on · L pull-off</span><span>x = dead (muted) note · / = slide in · blue dot = double stop / power chord</span></div>
+      <div class="sllegend" id="legSlap"><span><i class="sT"></i>T thumb</span><span><i class="sP"></i>P pop</span><span><i class="sS"></i>S left-hand slap</span><span><i class="sH"></i>O/L hammer · pull</span></div>
+      <div class="sllegend" id="legInst"><span><i class="sT"></i>low notes</span><span><i class="sP"></i>high notes</span><span><i class="sH"></i>O/L hammer · pull</span><span>x muted</span></div>
       </details>
       <div class="tabbox srboard" id="srBoard" aria-label="Riff on the fretboard"></div>
       <details class="tabwrap" id="srTabBox"><summary>Tab</summary>
-        <div class="tabctl"><button class="round" id="tabStart" aria-label="Back to the start"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 5h2.5v14H6zM20 5v14l-10-7z"/></svg></button><button class="round" id="tabPlay" aria-label="Play or pause"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><span id="tabPos" class="muted"></span><span class="muted tabhint">Tap or drag the tab to move the line</span></div>
+        <div class="tabctl"><button class="round" id="tabStart" aria-label="Back to the start"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 5h2.5v14H6zM20 5v14l-10-7z"/></svg></button><button class="round" id="tabPlay" aria-label="Play or pause"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><span id="tabPos" class="muted"></span><button class="btn ghost" id="tabEditBtn" style="margin-left:auto;padding:7px 11px;font-size:13px;min-height:0">✎ Edit notes</button></div>
+        <div class="tabedits" id="tabEdits" hidden>
         <div class="tabedit" id="tabEdit"><span class="tenote"><small>Note at the line</small><b id="tabNote">–</b></span><button class="btn ghost" id="tabDn" aria-label="Move this note down to the next note in the mode">▼ Lower</button><button class="btn ghost" id="tabUp" aria-label="Move this note up to the next note in the mode">▲ Higher</button><button class="btn ghost" id="tabUndo" disabled>Undo</button></div>
         <div class="tabedit"><span class="tenote"><small>Whole riff</small><b>Octave</b></span><button class="btn ghost" id="tabOctDn" aria-label="Whole riff an octave lower">▼ Octave</button><button class="btn ghost" id="tabOctUp" aria-label="Whole riff an octave higher">▲ Octave</button></div>
+        <p class="hint" style="margin:0 0 6px">Tap or drag the tab to move the line onto a note.</p></div>
         <div class="srtab" id="srTab" aria-label="Tablature with a moving play line"></div>
       </details>
       <p class="hint" id="srKind" style="margin:10px 0 0"></p>
-      <label class="fld full colorf"><span>Hear this riff in another mode</span><select id="srColor"></select></label>
+      <label class="fld full colorf"><span>Try it in another mode</span><select id="srColor"></select></label>
       <div class="btns sl">
         <button class="big play" id="srPlay"><svg><use href="#i-play"/></svg><span>Play</span></button>
         <button class="big" id="srNew"><svg><use href="#i-dice"/></svg><span>New riff</span></button>
@@ -641,23 +645,26 @@ input[type=range]{accent-color:var(--acc)}
       <h2>Settings</h2>
       <div class="fields">
         <label class="fld full"><span>In the style of</span><select id="srStyle"></select></label>
-        <div class="fld full" id="srFeatF"><span>Techniques <small style="font-weight:600">(tap to turn on or off)</small></span><div class="slchips" id="srFeat"></div></div>
-        <label class="fld full" id="srSoundF"><span>Sound</span><select id="srSound"></select></label>
-        <label class="fld full" id="srTuneF"><span>Bass tuning</span><select id="srTune"><option value="auto">Player’s own (drop D for Chancellor, else standard)</option><option value="std">Standard: E A D G</option><option value="dropd">Drop D: D A D G</option><option value="dstd">D standard: D G C F (whole bass down a step)</option></select></label>
         <label class="fld"><span>Key</span><select id="srKeySel"></select></label>
         <label class="fld"><span>Mode</span><select id="srModeSel"></select></label>
-        <label class="fld full"><span>Time signature</span><select id="srTs"><option value="4/4">4/4 (normal)</option><option value="3/4">3/4</option><option value="6/8">6/8</option><option value="5/4">5/4</option><option value="7/8">7/8</option><option value="7/4">7/4</option></select></label>
-        <label class="fld full"><span>Length</span><select id="srBars"><option value="1">1 bar</option><option value="2">2 bars: call &amp; response</option><option value="4">4 bars: call, response ×2</option><option value="8">8 bars: two phrases with a new call in the middle</option><option value="L2" class="longopt">2 bars: long riff, one phrase (no call &amp; response)</option><option value="L4" class="longopt">4 bars: long riff, one phrase</option></select></label>
+        <label class="fld"><span>Length</span><select id="srBars"><option value="1">1 bar</option><option value="2">2 bars</option><option value="4">4 bars</option><option value="8">8 bars</option><option value="L2" class="longopt">2 bars · long riff</option><option value="L4" class="longopt">4 bars · long riff</option></select></label>
+        <label class="fld"><span>Time</span><select id="srTs"><option value="4/4">4/4</option><option value="3/4">3/4</option><option value="6/8">6/8</option><option value="5/4">5/4</option><option value="7/8">7/8</option><option value="7/4">7/4</option></select></label>
+      </div>
+      <div class="trow"><span class="tl2">Tempo</span><div class="tempo"><button class="round" id="srTDown" aria-label="Slower">–</button><div class="bpm"><span class="n" id="srTempoVal">84</span><small>bpm</small></div><button class="round" id="srTUp" aria-label="Faster">+</button></div></div>
+      <input type="range" id="srTempo" min="40" max="140" step="2" aria-label="Tempo">
+      <details class="subsec" id="srFeatF"><summary><b>Techniques</b><span class="sv" id="sumTech"></span></summary><p class="hint" style="margin:2px 0 8px">Tap to turn on or off</p><div class="slchips" id="srFeat"></div></details>
+      <details class="subsec"><summary><b>Sound</b><span class="sv" id="sumSound"></span></summary><div class="fields">
+        <label class="fld full" id="srSoundF"><span>Sound</span><select id="srSound"></select></label>
+        <label class="fld full" id="srTuneF"><span>Bass tuning</span><select id="srTune"><option value="auto">Player’s own</option><option value="std">Standard (E A D G)</option><option value="dropd">Drop D (D A D G)</option><option value="dstd">D standard (D G C F)</option></select></label>
+        <label class="fld"><span>Effect</span><select id="srFx"><option value="none">Off</option><option value="wah">Wah</option><option value="phaser">Phaser</option><option value="flanger">Flanger</option></select></label>
+        <label class="fld" id="srToneF"><span>Dead-note tone</span><select id="srTone"><option value="real">Recorded (real bass)</option><option value="thunk">Synth: thunky</option><option value="click">Synth: clicky</option></select></label>
+      </div><div class="togs" id="srNamesF"><label class="tog"><input type="checkbox" id="srNames"><span class="sw"></span><span class="ic"><svg><use href="#i-tag"/></svg></span><b>Note names</b><small>Under each slap letter</small></label></div></details>
+      <details class="subsec"><summary><b>Feel &amp; backing</b><span class="sv" id="sumFeel"></span></summary><div class="fields">
         <label class="fld"><span>Space</span><select id="srSpace"><option value="0">Busy: fill the gaps</option><option value="1">Natural for the player</option><option value="2">More space</option><option value="3">Lots of space</option></select></label>
         <label class="fld"><span>Dead notes</span><select id="srGhosts"><option value="0">Few</option><option value="1">Some</option><option value="2">Lots</option></select></label>
         <label class="fld"><span>Backing</span><select id="srBack"><option value="drums">Drums</option><option value="click">Click only</option><option value="none">Nothing</option></select></label>
         <label class="fld"><span>Drum beat</span><select id="srBeat"></select></label>
-        <label class="fld"><span>Effect</span><select id="srFx"><option value="none">Off</option><option value="wah">Wah</option><option value="phaser">Phaser</option><option value="flanger">Flanger</option></select></label>
-        <label class="fld" id="srToneF"><span>Dead-note tone</span><select id="srTone"><option value="real">Recorded (real bass)</option><option value="thunk">Synth: thunky</option><option value="click">Synth: clicky</option></select></label>
-      </div>
-      <div class="trow"><span class="tl2">Tempo</span><div class="tempo"><button class="round" id="srTDown" aria-label="Slower">–</button><div class="bpm"><span class="n" id="srTempoVal">84</span><small>bpm</small></div><button class="round" id="srTUp" aria-label="Faster">+</button></div></div>
-      <input type="range" id="srTempo" min="40" max="140" step="2" aria-label="Tempo">
-      <div class="togs" style="margin-top:12px" id="srNamesF"><label class="tog"><input type="checkbox" id="srNames"><span class="sw"></span><span class="ic"><svg><use href="#i-tag"/></svg></span><b>Note names</b><small>Under each slap letter</small></label></div>
+      </div></details>
     </section>
     <details class="card savedbox" id="srSavedBox"><summary><h2 id="srSavedH">Saved slap riffs</h2><svg class="chev" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="savedtools" id="srSavedTools"></div><ul class="saved-list compact" id="srSavedList"></ul><button class="btn ghost" id="srSavedMore" hidden></button></details>
     <details class="card more">
@@ -687,10 +694,6 @@ input[type=range]{accent-color:var(--acc)}
       <button class="btn" id="btSave" style="width:100%;margin-top:10px;position:relative">Save this backing track</button>
     </section>
     <details class="card savedbox" id="btSavedBox"><summary><h2 id="btSavedH">Saved backing tracks</h2><svg class="chev" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><ul class="saved-list compact" id="btSavedList"></ul></details>
-    <section class="card qs" aria-label="Instruments">
-      <h2>Instruments</h2>
-      <div class="btinst" id="btInst"></div>
-    </section>
     <section class="card qs" aria-label="Backing track settings">
       <h2>Settings</h2>
       <div class="fields">
@@ -698,13 +701,16 @@ input[type=range]{accent-color:var(--acc)}
         <label class="fld"><span>Key</span><select id="btKeySel"></select></label>
         <label class="fld"><span>Mode</span><select id="btModeSel"></select></label>
         <label class="fld full"><span>Chord progression</span><select id="btProg"></select></label>
-        <label class="fld"><span>Time signature</span><select id="btTs"><option value="4/4">4/4 (normal)</option><option value="3/4">3/4</option><option value="6/8">6/8</option><option value="5/4">5/4</option><option value="7/8">7/8</option><option value="7/4">7/4</option></select></label>
+        <label class="fld"><span>Time</span><select id="btTs"><option value="4/4">4/4</option><option value="3/4">3/4</option><option value="6/8">6/8</option><option value="5/4">5/4</option><option value="7/8">7/8</option><option value="7/4">7/4</option></select></label>
         <label class="fld"><span>Bars per chord</span><select id="btBpc"><option value="1">1 bar</option><option value="2">2 bars</option></select></label>
         <label class="fld"><span>Drum beat</span><select id="btBeat"></select></label>
       </div>
       <div class="trow"><span class="tl2">Tempo</span><div class="tempo"><button class="round" id="btTDown" aria-label="Slower">–</button><div class="bpm"><span class="n" id="btTempoVal">100</span><small>bpm</small></div><button class="round" id="btTUp" aria-label="Faster">+</button></div></div>
       <input type="range" id="btTempo" min="50" max="200" step="2" aria-label="Tempo">
     </section>
+    <details class="card savedbox" id="btInstBox"><summary><h2>Instruments</h2><span class="sv muted" id="btInstSum" style="margin-left:auto;margin-right:8px;font-size:12.5px"></span><svg class="chev" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="btinst" id="btInst"></div>
+    </details>
     <details class="card more"><summary>How backing tracks work</summary><div class="morebody">
       <p class="hint">Pick a style, key and mode. The chords are built from the mode, so a Dorian track sounds Dorian, and the scale shown under the chart is the one to improvise with. Progressions listed are common ones for that mode; "Random" picks one for you.</p>
       <p class="hint">Turn instruments on or off and set their volume. The suggested bass line follows the chords in the style's way (roots, walking, funk with dead notes, bossa…). Switch it off to play the bass part yourself, or open its tab to learn it.</p>
@@ -742,7 +748,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-2205';
+const APP_VERSION='2026.11.28-2303';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -3616,9 +3622,13 @@ function renderSR(){
 }
 // the rhythm yardstick (and slap legend) belong to slap lines only
 function syncYard(inst){const sl=inst==='slap',y=$('yardBox');if(y.hidden===sl){y.hidden=!sl;if(sl)y.open=true}$('legSlap').hidden=!sl;$('legInst').hidden=sl}
+function srSummaries(){const txt=id=>{const s=$(id);return s&&s.selectedIndex>=0&&!s.closest('[hidden]')?s.options[s.selectedIndex].text:''};
+  const fl=(()=>{try{const [fi,fs]=featKey();return featList(fi,fs)}catch(e){return []}})();if($('sumTech'))$('sumTech').textContent=fl.length?fl.filter(f=>f.on).length+' of '+fl.length+' on':'';
+  if($('sumSound'))$('sumSound').textContent=[txt('srSound'),crMode==='bass'&&SR.tuneSel&&SR.tuneSel!=='auto'?txt('srTune').replace(/ \(.*/,''):'',SR.fx&&SR.fx!=='none'?txt('srFx'):''].filter(Boolean).join(' · ')||'Default';
+  if($('sumFeel'))$('sumFeel').textContent=[txt('srSpace').replace(/:.*/,''),SR.back==='drums'?txt('srBeat'):txt('srBack')].filter(Boolean).join(' · ')}
 function renderSRControls(){
   $('srKeySel').innerHTML=$('keySel').innerHTML;$('srKeySel').value=SR.key;
-  {const S0=STY()[SR.style]||{};$('srModeSel').innerHTML=opt('random',S0.cmp||S0.compose?'Band recommended':'Player recommended')+MODES.map((m,i)=>opt(i,m.name+(m.label?` (${m.label})`:''))).join('');$('srModeSel').value=SR.mode}
+  {const S0=STY()[SR.style]||{};$('srModeSel').innerHTML=opt('random','Recommended')+MODES.map((m,i)=>opt(i,m.name+(m.label?` (${m.label})`:''))).join('');$('srModeSel').value=SR.mode}
   const ST=STY();
   if(crMode==='bass'){const fk=Object.keys(BASS_STYLES),sk=Object.keys(SR_STYLES);
     $('srStyle').innerHTML=`<optgroup label="Fingerstyle &amp; pick">${fk.map(k=>opt(k,k==='mix'?'Mixed fingerstyle (no particular player)':BASS_STYLES[k].name)).join('')}</optgroup><optgroup label="Slap">${sk.map(k=>opt('slap_'+k,'Slap · '+SR_STYLES[k].name)).join('')}</optgroup>`}
@@ -3637,7 +3647,7 @@ function renderSRControls(){
   $('srBeat').innerHTML=beatOpts();$('srBeat').value=slBeatKey(SR);$('srBeat').disabled=SR.back!=='drums';
   $('srTone').value=SL.tone||'real';$('srNames').checked=SR.showNames;
   $('srTempo').value=SR.tempo;$('srTempoVal').textContent=SR.tempo;
-}
+;srSummaries()}
 function srEnter(){
   $('srSavedBox').open=!!S.savedOpen;
   $('srTabBox').open=SR.tabOpen??true;
@@ -3742,6 +3752,7 @@ const onStyle=v=>{const was=SR.riff&&(SR.riff.inst||'slap'),now=crMode==='guitar
 chg('srStyle',onStyle);
 chg('srKeySel',srKeyChange);chg('srModeSel',srModeChange);
 chg('srTs',v=>{SR.ts=v;saveS();srNew();toast(v==='4/4'?'Back to 4/4':'New riffs in '+v+' until you change it')});chg('srBars',srBarsChange);chg('srSpace',v=>{SR.space=+v;srNew()});chg('srGhosts',v=>{SR.ghosts=+v;srNew()});
+document.querySelector('[aria-label="Creator settings"]').addEventListener('change',()=>setTimeout(srSummaries,0));
 chg('srTune',v=>{SR.tuneSel=v;saveS();const r=SR.riff;if(r&&geomOf(r.inst||'slap')==='bass'){const was=tuningOf(r),to=v==='auto'?(r.style==='chancellor'?'dropd':'std'):v;if(was!==to){retune(r,to);playFix(r);saveS();renderSR();slSoftRestart();toast(to==='std'&&was!=='std'?'Standard tuning'+(r.root!==null?' – now in '+SHARP[r.root]:''):to==='dstd'?'D standard: same notes, shapes for a bass tuned down a step':'Drop D')}}});
 chg('srFx',v=>{SR.fx=v;saveS();slBuildFx()});
 chg('srBack',v=>{SR.back=v;saveS();renderSRControls();slSoftRestart()});
@@ -3907,6 +3918,7 @@ function tabOctave(dir){const r=SR.riff;if(!r)return;
   out.forEach((x,i)=>{const p=out[i-1];if((x.s==='O'||x.s==='L')&&!(p&&p.pos&&x.pos&&p.pos.s===x.pos.s&&(x.s==='O'?x.pos.f>p.pos.f:x.pos.f<p.pos.f))){x.s='T';if(p){delete p.ham;delete p.pull}}});
   tabUndo.push({id:r.id,steps:snap});$('tabUndo').disabled=false;r.steps=out;playFix(r,{noOct:true});delete r.base;r.v=(r.v||0)+1;if(octHist.length>8)octHist.shift();octHist.push({id:r.id,v:r.v,dir,steps:snap});saveS();renderSR();toast(stay?`Octave ${dir>0?'higher':'lower'}: ${stay} note${stay>1?'s':''} had no room and stayed put`:'Whole riff an octave '+(dir>0?'higher':'lower'))}
 $('tabOctUp').onclick=()=>tabOctave(1);$('tabOctDn').onclick=()=>tabOctave(-1);
+$('tabEditBtn').onclick=()=>{const e=$('tabEdits');e.hidden=!e.hidden;$('tabEditBtn').textContent=e.hidden?'✎ Edit notes':'Done'};
 $('tabUp').onclick=()=>tabMove(1);$('tabDn').onclick=()=>tabMove(-1);
 $('tabUndo').onclick=()=>{const u=tabUndo.pop();if(u&&SR.riff&&u.id===SR.riff.id){SR.riff.steps=JSON.parse(u.steps);SR.riff.v=(SR.riff.v||0)+1;saveS();renderSR()}$('tabUndo').disabled=!tabUndo.length};
 $('tabPlay').onclick=()=>{if(slBus&&slKind==='riff'){const p=SR.pos||0;slapStop();SR.pos=p;moveTabLine(p)}else slapPlay('riff',SR.pos||0)};
@@ -4244,7 +4256,7 @@ function btRenderControls(){
   const STY=BT_STYLES[BT.style],T=BT.track;
   $('btStyle').innerHTML=Object.entries(BT_STYLES).map(([k,s])=>opt(k,s.name)).join('');$('btStyle').value=BT.style;
   const nm=SHARP;$('btKeySel').innerHTML=nm.map((n,i)=>opt(i,(FLAT[i]!==n?n+'/'+FLAT[i]:n))).join('');$('btKeySel').value=String(BT.key);
-  $('btModeSel').innerHTML=opt('auto','Style recommended')+MODES.map((m,i)=>opt(i,m.name+(m.label?` (${m.label})`:''))).join('');$('btModeSel').value=STY.blues?'auto':String(BT.mode);$('btModeSel').disabled=!!STY.blues;
+  $('btModeSel').innerHTML=opt('auto','Recommended')+MODES.map((m,i)=>opt(i,m.name+(m.label?` (${m.label})`:''))).join('');$('btModeSel').value=STY.blues?'auto':String(BT.mode);$('btModeSel').disabled=!!STY.blues;
   if(T){const L=btProgList(T.mode,BT.style);$('btProg').innerHTML=(STY.blues?'':opt('auto','Random for this mode'))+L.map(p=>{const cs=btChordsFor(T.root,T.mode,p,STY.chord);return opt(p.id,(p.name?p.name+': ':'')+cs.map(c=>c.rn).join(' – ')+'   ('+cs.map(c=>btName(c,T.root,T.mode)).join(' ')+')')}).join('');$('btProg').value=STY.blues?'blues12':(BT.prog!=='auto'&&L.some(p=>p.id===BT.prog)?BT.prog:'auto')}
   $('btBpc').value=String(BT.bpc);$('btTs').value=BT.ts||'4/4';
   const bl=['rock','funk','pop','metal','walking'];$('btBeat').innerHTML=opt('auto','Style default')+bl.map(st=>`<optgroup label="${st==='walking'?'Swing, shuffle and Latin':st[0].toUpperCase()+st.slice(1)}">${BEATS[st].map((B,i)=>opt(st+':'+i,B.name)).join('')}</optgroup>`).join('');$('btBeat').value=BT.beat;
@@ -4254,6 +4266,7 @@ function btRenderControls(){
   const row=(k,name,extra)=>`<div class="btrow${BT.on[k]?'':' off'}"><div class="bth"><button class="btsw" data-on="${k}" aria-pressed="${!!BT.on[k]}" aria-label="${name} on or off"></button><b>${name}</b></div><input type="range" min="0" max="100" value="${Math.round(BT.vol[k]*100)}" data-vol="${k}" aria-label="${name} volume">${extra||''}</div>`;
   $('btInst').innerHTML=row('drums','Drums')+row('gtr','Guitar',`<select data-sel="gtrSnd" aria-label="Guitar sound">${Object.entries(GS).map(([k,v])=>opt(k,v)).join('')}</select><select data-sel="gpat" aria-label="Guitar pattern">${(STY.cells?opt('gen','Pattern: generated (new each track)')+opt('genvary','Pattern: generated, changes every time round'):'')+opt('auto','Pattern: random each track')+opt('vary','Pattern: change every time round')+(STY.phrN||[]).map((n,i)=>opt(i,'Pattern: '+n)).join('')}</select><select data-sel="fxSel" aria-label="Guitar effect">${opt('auto','Effect: style picks (now '+((T&&T.fx)||'none')+')')+opt('none','Effect: none')+opt('wah','Effect: wah')+opt('phaser','Effect: phaser')+opt('flanger','Effect: flanger')}</select><small class="hint" id="btPatNow" style="grid-column:1/-1;margin:0">${T&&T.gen?'Generated part with fills into chord changes':T&&STY.phrN?'Now: '+STY.phrN[T.pi]:''}</small>`)+row('pad','Pad (choir)');
   $('btBassCtl').innerHTML=row('bass','Bass',`<select data-sel="bassType" aria-label="Bass line type">${Object.entries(BTYPES).map(([k,v])=>opt(k,v)).join('')}</select>`);
+  {const on=['drums','gtr','pad'].filter(k=>BT.on[k]).map(k=>({drums:'Drums',gtr:'Guitar',pad:'Pad'})[k]);if($('btInstSum'))$('btInstSum').textContent=on.join(' · ')||'All off'}
   $('btInst').querySelector('[data-sel=gtrSnd]').value=BT.gtrSnd;$('btInst').querySelector('[data-sel=fxSel]').value=BT.fxSel;$('btInst').querySelector('[data-sel=gpat]').value=String(BT.gpat);$('btBassCtl').querySelector('[data-sel=bassType]').value=BT.bassType}
 // ---- saved backing tracks: every setting plus the exact track (chords, bass line, guitar part)
 S.btSaved=S.btSaved||[];let btConfirm=-1;
