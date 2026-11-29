@@ -748,7 +748,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.29-0146';
+const APP_VERSION='2026.11.29-0158';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2283,7 +2283,7 @@ function slapHit(x,t,e16,acc,ringSteps,feel,inst){
     case 'T':slSamp(t,x.m,ring,v,null,0,0,0,x.slide);if(x.m2!=null)slSamp(t+.004,x.m2,ring,v*.85);break;
     case 'P':slSamp(t,x.m,ring,v*.95,null,0,0,0,x.slide);if(x.m2!=null)slSamp(t+.004,x.m2,ring,v*.8);slNoiseHit(t,.012,4200,1.5,.15*v);break;
     case 'H':slSamp(t,x.m,Math.min(ring,e16*1.02),v);break;
-    case 'O':case 'L':slSamp(t,x.m,ring,v*.62,['lowpass',x.s==='L'?1900:1600,.7],.012);break;
+    case 'O':case 'L':slSamp(t,x.m,ring,v*.62,['lowpass',x.s==='L'?1900:1600,.7],.012);if(x.m2!=null)slSamp(t+.004,x.m2,ring,v*.55,['lowpass',x.s==='L'?1900:1600,.7],.012);break;
   }
 }
 // how many 16ths each note rings: until the next sound (dead notes and slaps stop it too)
@@ -3641,6 +3641,14 @@ function ds4Fix(r,force){if(!r||geomOf(r.inst||'slap')!=='bass'||!(force||ds4On(
     if(p&&p.s===top){const f=lo.m-TU[top-1];p=f<=15?{s:top-1,f}:null}
     if(!p)continue;
     x.m=lo.m;x.pos=p;x.m2=TU[p.s+1]+p.f;x.pos2={s:p.s+1,f:p.f};x.slide=0}
+  // move the shape up to the next one with a hammer-on (one finger shifting up, the new pair sounded by the left hand)
+  const sc=scaleOf(r.mode).map(d=>(r.root+d)%12),inS=m=>sc.includes(((m%12)+12)%12),S=r.steps,L=SPB(r),ds=x=>x&&x.m2!=null&&x.m3==null&&!x.muted&&x.pos&&x.pos2&&x.pos2.s===x.pos.s+1&&x.pos2.f===x.pos.f;
+  const perBar={};
+  for(let i=0;i<S.length-1;i++){const x=S[i],n=S[i+1];if(!ds(x)||x.ham||x.pull||x.s==='O'||x.s==='L')continue;
+    if(ds(n)&&n.pos.s===x.pos.s&&n.pos.f>x.pos.f&&n.pos.f-x.pos.f<=4&&n.s!=='O'&&n.s!=='L'){x.ham=true;n.s='O';n.slide=0;i++;continue}  // already the next shape up
+    const b=Math.floor(i/L);if(!(n.s==='-'||n.muted)||(i+1)%L===0||(perBar[b]||0)>=2||Math.random()>.5)continue;
+    for(const d of [2,1,3]){const f=x.pos.f+d;if(f>15)break;const m=TU[x.pos.s]+f;if(!inS(m)||!inS(m+5))continue;
+      Object.assign(n,{s:'O',m,pos:{s:x.pos.s,f},m2:m+5,pos2:{s:x.pos.s+1,f},muted:false,slide:0,vel:.85});x.ham=true;perBar[b]=(perBar[b]||0)+1;i++;break}}
   r.v=(r.v||0)+1;return r}
 // ---- Bass tunings: standard, drop D, D standard (the whole bass a step down, as with a tuning pedal) ----
 // Standard <-> D standard keeps the frets (so a D-standard riff reads as the same shapes in E standard, a step higher);
