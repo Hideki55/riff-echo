@@ -260,6 +260,9 @@ input[type=range]{width:100%;height:44px;accent-color:var(--coral);margin:8px 0 
 .savedbox[open]>summary{margin-bottom:12px}
 .savedtools select{font:inherit;font-weight:700;font-size:15px;width:100%;min-height:42px;border:1px solid var(--line);border-radius:12px;padding:0 10px;background:var(--bg);margin-bottom:10px}
 .saved-list.compact{gap:6px}
+.saved-list li.cur{border-color:var(--blue);box-shadow:inset 4px 0 0 var(--blue)}
+.saved-list .now{display:none;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--blue);margin-right:6px}
+.saved-list li.cur .now{display:inline}
 .saved-list.compact li{padding:6px 6px 6px 12px;border-radius:14px;gap:6px}
 .saved-list.compact li>div{min-width:0}
 .saved-list.compact b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -748,7 +751,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.29-1114';
+const APP_VERSION='2026.11.29-1124';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2170,7 +2173,8 @@ function renderSlap(){
   $('slUse').innerHTML=SL_ALL.map(k=>`<button class="slchip" data-v="${k}" aria-pressed="${SL.use.includes(k)}">${k}</button>`).join('');
   renderSlPlay();
 }
-function renderSlPlay(){const tp=$('tabPlay');if(tp){const on=!!slBus&&slKind==='riff';tp.innerHTML=on?'<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>':'<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>'}
+function renderSlPlay(){try{const L=$('srSavedList');if(L&&L.querySelector('li.cur')){const on=!!slBus&&slKind==='riff',n=L.querySelector('li.cur .now'),bt=L.querySelector('li.cur [data-load]');if(n)n.textContent=on?'▶ Playing':'Selected';if(bt)bt.innerHTML=on?'<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>':'<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>'}}catch(e){}
+  const tp=$('tabPlay');if(tp){const on=!!slBus&&slKind==='riff';tp.innerHTML=on?'<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>':'<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>'}
 for(const [id,k] of [['slPlay','drill'],['srPlay','riff']]){const b=$(id);if(!b)continue;const on=!!slBus&&slKind===k;b.querySelector('use').setAttribute('href',on?'#i-stop':'#i-play');b.querySelector('span').textContent=on?'Stop':'Play';b.classList.toggle('stopping',on)}}
 function slBeatKey(P){const k=String(P.beat);return /:/.test(k)?k:'funk:'+(+k||0)}
 function slBeatSel(P){const [st,i]=slBeatKey(P).split(':');return {st,B:(BEATS[st]||BEATS.funk)[+i]||BEATS.funk[0]}}
@@ -4030,7 +4034,8 @@ function renderSRSaved(){
   if(!SR.savedAll&&total>5){shown=shown.slice(0,5);more.hidden=false;more.textContent=`Show all ${total}`}else{more.hidden=total<=5;more.textContent='Show fewer'}
   L.innerHTML=shown.map(([s,i])=>{const SS=styOf(s.riff.inst||'slap'),sk=String(s.style||'mix').replace(/^slap_/,''),isS=(s.riff.inst||'slap')==='slap';const meta=[String(s.title).startsWith(srTitle(s.riff))?'':srTitle(s.riff),sk!=='mix'&&SS[sk]?SS[sk].name.split(':')[0]+(isS?' slap':' style'):isS?'Slap':'',`${s.tempo} bpm`,s.back==='drums'?'Drums: '+BN(s.beat):s.back==='click'?'Click':'No drums',s.riff.steps.length>SPB(s.riff)?s.riff.steps.length/SPB(s.riff)+' bars':'1 bar',s.riff.ts&&s.riff.ts!=='4/4'?s.riff.ts:''].filter(Boolean).join(' · ');
     const name=srRen===i?`<input id="srRenIn" value="${esc(s.title)}" maxlength="40" aria-label="Riff name">`:`<span class="nm"><b>${esc(s.title)}</b><button class="ren" data-ren="${i}">Rename</button></span>`;
-    return `<li><div>${name}<span class="muted">${esc(meta)}</span></div><button class="btn" data-load="${i}" aria-label="Play ${esc(s.title)}"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><button class="btn x${srConfirm===i?' sure':''}" data-del="${i}" aria-label="Delete">${srConfirm===i?'Delete?':'✕'}</button></li>`}).join('');
+    const cur=SR.riff&&s.riff.id===SR.riff.id,play=cur&&!!slBus&&slKind==='riff';
+    return `<li class="${cur?'cur':''}" data-id="${esc(s.riff.id)}"><div>${name}<span class="muted"><span class="now">${play?'▶ Playing':'Selected'}</span>${esc(meta)}</span></div><button class="btn" data-load="${i}" aria-label="${play?'Stop':'Play'} ${esc(s.title)}">${play?'<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>':'<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>'}</button><button class="btn x${srConfirm===i?' sure':''}" data-del="${i}" aria-label="Delete">${srConfirm===i?'Delete?':'✕'}</button></li>`}).join('');
   const inp=$('srRenIn');if(inp){inp.focus();inp.select();const done=()=>{if(srRen<0)return;const v=inp.value.trim();if(v)srSaved[srRen].title=v;srRen=-1;srStore();renderSRSaved()};inp.onblur=done;inp.onkeydown=e=>{if(e.key==='Enter')inp.blur()}}
 }
 $('srSave').onclick=()=>{
@@ -4050,8 +4055,13 @@ $('srSavedList').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.ren!=null){srRen=+b.dataset.ren;srConfirm=-1;renderSRSaved();return}
   if(b.dataset.load!=null){const s=srSaved[+b.dataset.load];
+    // tapping the one that's playing stops it
+    if(SR.riff&&s.riff.id===SR.riff.id&&slBus&&slKind==='riff'){slapStop();renderSRSaved();return}
+    // keep the tapped row where it is on screen (no jump to the top), so you don't lose your place
+    const li=b.closest('li'),y0=li?li.getBoundingClientRect().top:null,id=li&&li.dataset.id;
     Object.assign(SR,{barOn:null,pos:0,sound:s.sound||SR.sound,style:(s.riff.inst||'slap')==='slap'&&!isSlapKey(s.style)?'slap_'+(s.style||'mix'):s.style||'mix',tempo:s.tempo,back:s.back,beat:s.beat,space:s.space,ghosts:s.ghosts,showNames:s.showNames!==false,riff:JSON.parse(JSON.stringify(s.riff))});SL.tone=s.tone||SL.tone;saveS();
-    renderSRControls();renderSR();renderSRSaved();window.scrollTo({top:0,behavior:'smooth'});slapPlay('riff');return}
+    renderSRControls();renderSR();slapPlay('riff');renderSRSaved();
+    if(y0!=null){const n=[...$('srSavedList').children].find(x=>x.dataset.id===id);if(n)window.scrollBy(0,n.getBoundingClientRect().top-y0)}return}
   if(b.dataset.del!=null){const d=+b.dataset.del;
     if(srConfirm!==d){srConfirm=d;renderSRSaved();setTimeout(()=>{if(srConfirm===d){srConfirm=-1;renderSRSaved()}},3000);return}
     const gone=srSaved.splice(d,1)[0];srConfirm=-1;srStore();renderSRSaved();
