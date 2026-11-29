@@ -183,6 +183,10 @@ input[type=range]{width:100%;height:44px;accent-color:var(--coral);margin:8px 0 
 .mstep .round{width:40px;height:40px;font-size:24px}
 .btns.sl{grid-template-columns:1.2fr 1fr}
 .srboard{margin-top:10px}
+.fingrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-size:13px;color:var(--muted)}
+.fingrow .seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.fingrow .seg button{border:0;background:transparent;padding:7px 14px;font:inherit;font-weight:700;color:inherit}
+.fingrow .seg button[aria-pressed=true]{background:var(--blue);color:#fff}
 .crtabs{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;background:var(--soft);border-radius:16px;padding:5px;margin:-2px 0 12px}
 .crtabs button{font:inherit;font-weight:800;font-size:16px;min-height:44px;border:0;border-radius:12px;background:transparent;color:var(--muted);cursor:pointer}
 .crtabs button[aria-selected=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08)}
@@ -628,6 +632,7 @@ input[type=range]{accent-color:var(--acc)}
       <div class="sllegend" id="legInst"><span><i class="sT"></i>low notes</span><span><i class="sP"></i>high notes</span><span><i class="sH"></i>O/L hammer · pull</span><span>x muted</span></div>
       </details>
       <div class="tabbox srboard" id="srBoard" aria-label="Riff on the fretboard"></div>
+      <div class="fingrow" id="srFingRow"><span>Fingering</span><div class="seg"><button id="srFingA" aria-pressed="true">Standard</button><button id="srFingB" aria-pressed="false">Alternate</button></div></div>
       <details class="tabwrap" id="srTabBox"><summary>Tab</summary>
         <div class="tabctl"><button class="round" id="tabStart" aria-label="Back to the start"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 5h2.5v14H6zM20 5v14l-10-7z"/></svg></button><button class="round" id="tabPlay" aria-label="Play or pause"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><span id="tabPos" class="muted"></span><button class="btn ghost" id="tabEditBtn" style="margin-left:auto;padding:7px 11px;font-size:13px;min-height:0">✎ Edit notes</button></div>
         <div class="tabedits" id="tabEdits" hidden>
@@ -751,7 +756,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.29-1650';
+const APP_VERSION='2026.11.29-1654';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -4144,7 +4149,8 @@ function genSlapRiff0(){
   return {id:'s'+Date.now().toString(36)+rnd(1e6).toString(36),root,mode,steps,box:[lo,hi]};
 }
 function srBarsOn(nb){const a=SR.barOn||[];const on=Array.from({length:nb},(_,b)=>a[b]!==false);return on.some(Boolean)?on:on.map(()=>true)}
-function renderSR(){
+function renderSR(){try{const alt=SR.riff&&SR.riff.fing==='alt';$('srFingA').setAttribute('aria-pressed',!alt);$('srFingB').setAttribute('aria-pressed',!!alt);$('srFingRow').hidden=!SR.riff}catch(e){}
+
   const r=SR.riff||(SR.riff=genSlapRiff()),st=r.steps,L=SPB(r),E8=!!(METERS[r.ts]||{}).eighth,nb=st.length/L,nm=namesFor(r.root,r.mode),VW=Math.max(352,16+L*20+16);
   const RH=nb>1?122:108,LB=nb===8?['CALL','RESPONSE','CALL','RESPONSE','NEW CALL','RESPONSE','CALL','RESPONSE (ENDING)']:['CALL','RESPONSE','CALL','RESPONSE (ENDING)'];
   let h=`<svg viewBox="0 0 ${VW} ${RH*nb}" role="img">`;
@@ -4211,6 +4217,23 @@ $('yardBox').ontoggle=()=>{SR.yardOpen=$('yardBox').open;saveS()};
 chg('srSound',v=>{if(crMode==='bass'&&/^slap_of_/.test(SR.style)&&v!=='slap'){onStyle(SR.style.slice(8));SR.sound=v;fetchSamples('bass',v);saveS();renderSRControls();soundReady('bass',v).then(slSoftRestart);return}
   if(crMode==='bass'&&v==='slap'){onStyle(BASS_STYLES[SR.style]&&SR.style!=='mix'?'slap_of_'+SR.style:'slap_mix');return}SR.sound=v;fetchSamples(geomOf(crMode),v);saveS();soundReady(geomOf(crMode),v).then(slSoftRestart)});
 // New riff: the new riff starts straight away from its first bar
+// Alternate fingering: the same notes played a string over (one string up and 5 frets down, or one string down and
+// 5 frets up), the whole riff moved together so hand shapes stay; hammer-ons and slides keep their pairs on one string.
+function altFing(r){const G=geomOf(r.inst||'slap'),TU=r.tune||TUNING[G],mx=G==='guitar'?17:15,S=r.steps,PS=[['pos','m'],['pos2','m2'],['pos3','m3']];
+  const unitOf=i=>{const x=S[i],n=S[i+1],p=S[i-1];if((x.ham||x.pull)&&n)return [i,i+1];if((x.s==='O'||x.s==='L')&&p&&(p.ham||p.pull))return [i-1,i];return [i]};
+  const tryShift=sh=>{const out=S.map(x=>({...x}));let moved=0,tot=0;const done=new Set();
+    for(let i=0;i<S.length;i++){if(done.has(i))continue;const u=unitOf(i);u.forEach(k=>done.add(k));const us=u.map(k=>S[k]).filter(x=>x&&x.m!=null&&!x.muted&&x.pos);if(!us.length)continue;const openOnly=us.every(x=>x.pos.f===0&&x.m2==null);if(!openOnly)tot+=us.length;   // open-string pedals stay where they are
+      let ok=true;const np=u.map(k=>{const x=S[k];if(!x||x.m==null||x.muted||!x.pos)return null;const o={};for(const [p,mk] of PS){if(!x[p]||x[mk]==null)continue;const s=x[p].s+sh,f=x[mk]-(TU[s]??-99);if(s<0||s>=TU.length||f<0||f>mx){ok=false;break}o[p]={s,f}}return o});
+      if(ok&&!openOnly){u.forEach((k,j)=>{if(np[j])Object.assign(out[k],np[j],{slide:out[k].slide&&np[j].pos.f>=out[k].slide?out[k].slide:0})});moved+=us.length}}
+    const fr=out.filter(x=>x.pos&&!x.muted&&x.m!=null&&x.pos.f>0).map(x=>x.pos.f),span=fr.length?Math.max(...fr)-Math.min(...fr):0;
+    return {out,score:moved/(tot||1)-Math.max(0,span-5)*.08,moved,tot}};
+  let best=null;for(const sh of [1,-1,2,-2]){const c=tryShift(sh);if(c.moved&&(!best||c.score>best.score))best=c}
+  return best&&best.score>.45?best.out:null}
+function setFing(alt){const r=SR.riff;if(!r)return;
+  if(alt&&r.fing!=='alt'){const a=altFing(r);if(!a){toast('No other comfortable fingering for this riff');return}r.posDef=JSON.stringify(r.steps);r.steps=a;r.fing='alt'}
+  else if(!alt&&r.fing==='alt'&&r.posDef){r.steps=JSON.parse(r.posDef);delete r.posDef;r.fing='std'}
+  r.v=(r.v||0)+1;saveS();renderSR()}
+$('srFingA').onclick=()=>setFing(false);$('srFingB').onclick=()=>setFing(true);
 const srNew=()=>{SR.riff=genSlapRiff();SR.barOn=null;SR.pos=0;saveS();renderSR();renderSRSaved();clearTimeout(slSoftT);if(slBus&&slKind==='riff')slRestart()};
 // key / mode / bars change the riff you have rather than writing a new one
 function srKeyChange(v){SR.key=v;const r=SR.riff;if(r&&v!=='random'){srTranspose(r,+v);saveS();renderSR();slSoftRestart()}else saveS()}
