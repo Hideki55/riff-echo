@@ -748,7 +748,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.29-0019';
+const APP_VERSION='2026.11.29-0028';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2857,14 +2857,17 @@ const BAND_TPL={
     'P . P . C3 . P . C5 . P . C6 . C5 .',
     'P P C2 C3 P P C5 . P P C6 C5 C3 . P .',
     'C0 . . C0 C2 C3 . C3 C5 . . C3 C2 . C0 .']},
-  ratm:{p:.75,set:[0,3,5,6,7,10],t:[                                                   // shapes from the first album
+  ratm:{p:.75,set:[0,3,5,6,7,10],toChords:true,w:[3,3,1,1,1,1,2.5,2.5,2.5,2],t:[             // shapes from the first album
     'P . P . C5 . C3 . P . P . C5 . C6 .',                                             // Killing in the Name-style drop-D pushes
     'X X X X X X X X C3 . C5 . C3 . C0 .',                                             // Bombtrack-style chug then chords
-    'N0 . N0 N3 . N5 N0 . N3 . N0 N5 N6 . N5 .',                                       // Wake Up-style syncopated single notes
-    'P . . N3 . N5 . N3 P . . N7 . N5 . N3',                                           // Know Your Enemy-style drop-D line with space
-    'N0 N0 . N3 N0 . N5 N3 N0 . N3 . N5 N6 N5 .',                                      // Take the Power Back-style funk riff
+    'N0 . N0 N3 . N5 N0 . N3 . N0 N5 N6 . N5 .',                                       // Wake Up-style syncopated single notes (answered in chords)
+    'P . . N3 . N5 . N3 P . . N7 . N5 . N3',                                           // Know Your Enemy-style drop-D line (answered in chords)
+    'N0 N0 . N3 N0 . N5 N3 N0 . N3 . N5 N6 N5 .',                                      // Take the Power Back-style funk riff (answered in chords)
     'P . P P . V3 . . P . P P . V5 . V3',                                              // Township Rebellion-style octaves over the pedal
-    'C0 . . C0 . . C3 . C3 . C5 . . C6 C5 .']}};                                       // Bullet in the Head / Freedom-style heavy pushes                                          // Bombtrack-style chug then chords
+    'C0 . . C0 . . C3 . C3 . C5 . . C6 C5 .',                                          // Bullet in the Head / Freedom-style heavy pushes
+    'C0 . C0 . C3 C5 . C3 C0 . C0 . C6 C5 C3 .',                                       // Killing in the Name chorus-style power-chord pushes
+    'C0 . . . C0 X X C3 . . C5 . . C3 C0 .',                                           // Settle for Nothing / Freedom-style slow heavy chords
+    'P P C5 . P P C6 . P P C5 . C3 . C0 .']}};                                         // Know Your Enemy break-style pedal into chords                                       // Bullet in the Head / Freedom-style heavy pushes                                          // Bombtrack-style chug then chords
 
 function genBand(st,ST,root,mode,nb,fixed){
   const C=featBand(ST,st),seed=fixed&&fixed.seed!=null?fixed.seed:Math.floor(Math.random()*4294967295),regen=fixed&&fixed.regen!=null?fixed.regen:-1;
@@ -2973,7 +2976,9 @@ function genBand(st,ST,root,mode,nb,fixed){
   // the answer bar repeats the shape with a new last beat (a turnaround back to the top: a chromatic walk into the
   // root, chugs, a chord hit, or a pull-off), a bar can move the whole shape up a 4th or down a whole step and come
   // home, and an 8-bar riff's middle takes another of the band's shapes as its new section.
-  const tplCoh=()=>{const B=BAND_TPL[st],P=B.t.map(s=>parse(s)),pi=Math.floor(R()*P.length),A=P[pi];
+  const tplCoh=()=>{const B=BAND_TPL[st],P=B.t.map(s=>parse(s)),pi=B.w?(()=>{let s=B.w.reduce((a,b)=>a+b,0)*R();for(let i=0;i<B.w.length;i++){s-=B.w[i];if(s<=0)return i}return 0})():Math.floor(R()*P.length),A0=P[pi];
+    // RATM: single-note shapes break into heavy chords on the answer bars (notes become power chords)
+    const A=A0,toC=bar=>bar.map(x=>x&&(x.k==='N'||x.k==='V')?{...x,k:'C'}:x);
     const bars=[];for(let i=0;i<A.length;i+=16)bars.push(A.slice(i,i+16));
     const chordy=A.filter(x=>x&&(x.k==='C'||x.k==='V')).length>=A.filter(x=>x&&x.k==='N').length;
     const turns=chordy?[['C10','.','C11','.'],['X','X','X','X'],['C0','.','.','.'],['C3','.','C2','C1'],['X','X','C11','.']]:[['N3','N2','N1','.'],['N10','N11','.','.'],['X','X','X','X'],['N3','NL0','.','.'],['N5','N3','N2','N1']];
@@ -2989,8 +2994,9 @@ function genBand(st,ST,root,mode,nb,fixed){
       const k=b%bars.length,last=b===nb-1;
       if(bars.length>1){return last&&nb>bars.length?withTurn(bars[k],myTurn):bars[k]}
       if(sec(b))return b===5?withTurn(other,myTurn2):other;   // 8 bars: a new section in bars 5-6
-      if(last)return withTurn(bars[0],myTurn);
+      if(last)return withTurn(B.toChords&&!chordy?toC(bars[0]):bars[0],myTurn);
       if(nb>=4&&useShift&&b%4===2)return shift(bars[0],mv);
+      if(B.toChords&&!chordy&&b%2===1)return withTurn(toC(bars[0]),myTurn2);
       return b%2===1?withTurn(bars[0],myTurn2):bars[0]}};
   const WAYS={tplCoh,tpl:tplWay,hook:hookWay,group:groupWay,prog:progWay,poly:polyWay,stomp:stompWay,drone:droneWay,chords:chordsWay,break:breakWay};
   if(WAYS[way])barOf=WAYS[way]();
