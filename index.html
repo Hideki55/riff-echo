@@ -659,7 +659,7 @@ input[type=range]{accent-color:var(--acc)}
       <details class="subsec"><summary><b>Sound</b><span class="sv" id="sumSound"></span></summary><div class="fields">
         <label class="fld full" id="srSoundF"><span>Sound</span><select id="srSound"></select></label>
         <label class="fld full" id="srTuneF"><span id="srTuneL">Bass tuning</span><select id="srTune"></select></label>
-        <label class="fld"><span>Effect</span><select id="srFx"><option value="none">Off</option><option value="wah">Wah</option><option value="phaser">Phaser</option><option value="flanger">Flanger</option><option value="octave">Octave pedal (bass)</option></select></label>
+        <label class="fld"><span>Effect</span><select id="srFx"><option value="none">Off</option><option value="wah">Wah</option><option value="phaser">Phaser</option><option value="flanger">Flanger</option><option value="octave">Octave pedal (bass)</option><option value="fuzz">Fuzz</option><option value="octup">Octave up + fuzz</option></select></label>
         <label class="fld" id="srToneF"><span>Dead-note tone</span><select id="srTone"><option value="real">Recorded (real bass)</option><option value="thunk">Synth: thunky</option><option value="click">Synth: clicky</option></select></label>
       </div><div class="togs" id="srNamesF"><label class="tog"><input type="checkbox" id="srNames"><span class="sw"></span><span class="ic"><svg><use href="#i-tag"/></svg></span><b>Note names</b><small>Under each slap letter</small></label></div></details>
       <details class="subsec"><summary><b>Feel &amp; backing</b><span class="sv" id="sumFeel"></span></summary><div class="fields">
@@ -751,7 +751,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.29-1611';
+const APP_VERSION='2026.11.29-1618';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -1340,6 +1340,8 @@ function playSample(t,folder,midi,len,vel,slide,inst){
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+.004);g.gain.setValueAtTime(peak,t+Math.max(.01,end-rel));g.gain.linearRampToValueAtTime(0,t+end);
   if(slide){s.playbackRate.setValueAtTime(rt*Math.pow(2,slide/12),t);s.playbackRate.setValueAtTime(rt*Math.pow(2,slide/12),t+.015);s.playbackRate.linearRampToValueAtTime(rt,t+.075)}
   s.connect(g);g.connect(OUT());s.start(t);s.stop(t+end+.02);
+  if(UPOCT&&inst==='bass'){const s3=ctx.createBufferSource(),g3=ctx.createGain();s3.buffer=o.b;s3.playbackRate.value=rt*2;
+    g3.gain.setValueAtTime(0,t);g3.gain.linearRampToValueAtTime(peak*.75,t+.004);g3.gain.setValueAtTime(peak*.75,t+Math.max(.01,end-rel));g3.gain.linearRampToValueAtTime(0,t+end);s3.connect(g3);g3.connect(OUT());s3.start(t);s3.stop(t+end+.02)}
   if(SUBOCT&&inst==='bass'){const s2=ctx.createBufferSource(),g2=ctx.createGain(),lp=ctx.createBiquadFilter();s2.buffer=o.b;s2.playbackRate.value=rt*.5;lp.type='lowpass';lp.frequency.value=650;lp.Q.value=.5;
     g2.gain.setValueAtTime(0,t);g2.gain.linearRampToValueAtTime(peak*.9,t+.006);g2.gain.setValueAtTime(peak*.9,t+Math.max(.012,end-rel));g2.gain.linearRampToValueAtTime(0,t+end);s2.connect(lp);lp.connect(g2);g2.connect(OUT());s2.start(t);s2.stop(t+end+.02)}
   return true;
@@ -2190,7 +2192,7 @@ function slBeatKey(P){const k=String(P.beat);return /:/.test(k)?k:'funk:'+(+k||0
 function slBeatSel(P){const [st,i]=slBeatKey(P).split(':');return {st,B:(BEATS[st]||BEATS.funk)[+i]||BEATS.funk[0]}}
 // Creator effect: switched live without stopping the riff
 function slBuildFx(){if(!slBus||!slMix)return;try{slBus.disconnect()}catch(e){}dropFx(slFx);
-  const kind=slKind==='riff'?(SR.fx||'none'):'none',inst=SR.riff&&SR.riff.inst||'';slFx=makeFx(kind,slBus,slMix,SR.tempo||100,inst!=='guitar')}
+  const kind=slKind==='riff'?effFx():'none',inst=SR.riff&&SR.riff.inst||'';slFx=makeFx(kind,slBus,slMix,SR.tempo||100,inst!=='guitar')}
 function slRestart(){if(slBus){const k=slKind;slapStop();slapPlay(k)}}
 // Creator: after a change, carry on from the next bar line instead of starting over (same place in the riff)
 let slSoftT=0;
@@ -2280,11 +2282,11 @@ const SL_SYN={
 const SL_MUTED={};for(const k of ['T','P','S','H','O'])SL_MUTED[k]=(t,v)=>{if((SL.tone||'real')==='real'&&playDead(k==='H'?'T':k,t,v))return;SL_SYN[k](t,v)};
 // Bass and guitar Creator modes: the chosen instrument sound, routed into the creator bus so Stop silences it
 // Octave pedal (like the Boss OC-2 on Sledgehammer): every bass note also sounds an octave below
-let SUBOCT=false;
+let SUBOCT=false,UPOCT=false;
 function subOn(){if(crMode!=='bass')return false;if(SR.fx==='octave')return true;const r=SR.riff;return !!(r&&r.style==='levin'&&(featList('bass','levin').find(f=>f.id==='opedal')||{}).on)}
 function crHit(x,t,v,ring,inst){
-  const G=geomOf(inst),keepO=OUTBUS,keepU=S.octUp,keepS=S.sounds[G],keepSub=SUBOCT;
-  OUTBUS=slBus;S.octUp=false;S.sounds[G]=SR.sound||keepS;SUBOCT=G==='bass'&&subOn();
+  const G=geomOf(inst),keepO=OUTBUS,keepU=S.octUp,keepS=S.sounds[G],keepSub=SUBOCT,keepUp=UPOCT;
+  OUTBUS=slBus;S.octUp=false;S.sounds[G]=SR.sound||keepS;SUBOCT=G==='bass'&&subOn();UPOCT=G==='bass'&&effFx()==='octup';
   try{
     // funk fingers (Big Time): a drumstick tap - the slap recording, short
     if(x.ff&&!x.muted&&x.m!=null&&G==='bass'&&playSample(t,'slap_bass_1',x.m,Math.min(ring,.16),v*.95,0,'bass'))return;
@@ -2292,7 +2294,7 @@ function crHit(x,t,v,ring,inst){
       if(G==='guitar'&&x.s==='T'&&SR.riff){const T0=(SR.riff.tune||TUNING.guitar)[0],r0=x.mm||T0+((SR.riff.root-T0)%12+12)%12;withAmp('guitar',()=>{if(chug(t,r0,v*.95))chug(t+.003,r0+7,v*.6);else ghostNote(G,t,r0)})} // palm-muted chug
       else ghostNote(G,t,TUNING[G][x.s==='P'?TUNING[G].length-2:x.s==='T'?1:0])}
     else{const vv=x.s==='O'||x.s==='L'?v*.72:v;playTone(G,t,x.m,ring,vv,x.slide?-x.slide:0);if(x.m2!=null)playTone(G,t+.006,x.m2,ring,vv*.85);if(x.m3!=null)playTone(G,t+.011,x.m3,ring,vv*.7)}
-  }finally{OUTBUS=keepO;S.octUp=keepU;S.sounds[G]=keepS;SUBOCT=keepSub}
+  }finally{OUTBUS=keepO;S.octUp=keepU;S.sounds[G]=keepS;SUBOCT=keepSub;UPOCT=keepUp}
 }
 function slapHit(x,t,e16,acc,ringSteps,feel,inst){
   if(x.s==='-')return;
@@ -2389,6 +2391,16 @@ const BASS_STYLES={
   // pairs - root, 3rd, low 6th, low b7), and funky octave grooves
   levin:{kinds:[{w:2.5,name:'odd groupings'},{w:1,name:'melodic high line over a drone',linear:false,shape:'AABC',A:['TPTP','T-PP','TP-P'],B:['PTPT','P-PT','TPPT','-PTP'],pedal:.6,popStr:[2,3]},{w:1,name:'slow and heavy',linear:false,shape:'ABAC',A:['T---','T--T'],B:['----','T-T-','--T-','T---'],slide:.35}],name:'Tony Levin: Sledgehammer, Big Time and funky octave grooves',sound:'pick',tempo:96,beat:'funk:0',modes:{4:3,1:2,5:1},linear:'odd',
     keys:{3:6,7:2,10:1.5,0:1},A:['T-TP'],B:['T-TP'],pedal:.7,droneD:.6,
+    oct:.35,ghost:.05,thumbDeg:{0:5,7:2,1:2,10:1.5},popDeg:{0:3,7:3,3:2,1:2,10:1.5},chrom:.1,maxRing:16,
+    choke:.25,slide:.08,lag:{P:.001,dead:0,LH:.002},jit:.003,vary:.04},
+  // Royal Blood (Mike Kerr): picked bass through fuzz and an octave-up pedal, sounding like guitar and bass at once
+  royalblood:{kinds:[{w:2.5,name:'odd groupings'},{w:1,name:'melodic high line over a drone',linear:false,shape:'AABC',A:['TPTP','T-PP','TP-P'],B:['PTPT','P-PT','TPPT','-PTP'],pedal:.6,popStr:[2,3]},{w:1,name:'slow and heavy',linear:false,shape:'ABAC',A:['T---','T--T'],B:['----','T-T-','--T-','T---'],slide:.35}],name:'Royal Blood (Mike Kerr): fuzz and octave-up riffs',sound:'pick',tempo:122,beat:'rock:0',modes:{5:2,1:2,4:1},linear:'odd',
+    keys:{2:4,4:3,9:1,7:1},A:['T-TP'],B:['T-TP'],pedal:.7,droneD:.6,
+    oct:.35,ghost:.05,thumbDeg:{0:5,7:2,1:2,10:1.5},popDeg:{0:3,7:3,3:2,1:2,10:1.5},chrom:.1,maxRing:16,
+    choke:.25,slide:.08,lag:{P:.001,dead:0,LH:.002},jit:.003,vary:.04},
+  // Muse (Chris Wolstenholme): fuzz bass, Hysteria's 16th pedal tones, Time Is Running Out 8ths, Supermassive space
+  muse:{kinds:[{w:2.5,name:'odd groupings'},{w:1,name:'melodic high line over a drone',linear:false,shape:'AABC',A:['TPTP','T-PP','TP-P'],B:['PTPT','P-PT','TPPT','-PTP'],pedal:.6,popStr:[2,3]},{w:1,name:'slow and heavy',linear:false,shape:'ABAC',A:['T---','T--T'],B:['----','T-T-','--T-','T---'],slide:.35}],name:'Muse (Chris Wolstenholme): fuzz 16ths and driving 8ths',sound:'pick',tempo:96,beat:'rock:0',modes:{5:3,2:1,1:1},linear:'odd',
+    keys:{9:5,4:3,0:1,2:1},A:['T-TP'],B:['T-TP'],pedal:.7,droneD:.6,
     oct:.35,ghost:.05,thumbDeg:{0:5,7:2,1:2,10:1.5},popDeg:{0:3,7:3,3:2,1:2,10:1.5},chrom:.1,maxRing:16,
     choke:.25,slide:.08,lag:{P:.001,dead:0,LH:.002},jit:.003,vary:.04},
   // Jaco: fingerstyle 16ths with left-hand-muted staccato notes, octaves, chromatic movement, Dorian funk
@@ -2768,6 +2780,53 @@ function genChancellor(root,mode,nb,fixed){
   return {id:newId(),root,mode,steps,box:[Math.max(1,rf),Math.max(1,rf)+3],style:'chancellor',inst:'bass',tune:TU.slice(),spb:L,ts:TS,native:true,...(SR.long?{long:true}:{}),kind:'Chancellor: '+[...used].map(k=>name[k]).join(' + ')}}
 // Tony Levin, from tabs of Sledgehammer and Big Time. Standard tuning, root on the A string (Sledgehammer: Eb at
 // the 6th fret). Sledgehammer is picked through an octave pedal; Big Time was drumsticks on the strings (funk fingers).
+// ===== RIFF FAMILIES for bass: Royal Blood (Mike Kerr) and Muse (Chris Wolstenholme) =====
+// Each family keeps a song's shape (rhythm, technique, intervals) and draws new notes/placements every riff.
+function genFamBass(st,root,mode,nb,fixed){
+  const TU=[28,33,38,43],TS=fixed&&fixed.ts||SR.ts||'4/4',L=(METERS[TS]||METERS['4/4']).L,rn=n=>Math.floor(Math.random()*n),pk=a=>a[rn(a.length)];
+  const W=o=>{let s=Object.values(o).reduce((a,b)=>a+b,0)*Math.random();for(const k in o){s-=o[k];if(s<=0)return k}return Object.keys(o)[0]};
+  const sc=scaleOf(mode),inS=d=>sc.includes(((d%12)+12)%12);
+  const FO=Object.fromEntries(featList('bass',st).map(f=>[f.id,f.on]));
+  // root low: on the E string (frets 0-7), else the A string
+  let rf=((root-TU[0])%12+12)%12,ps=0;if(rf>7){ps=1;rf=((root-TU[1])%12+12)%12}const R0=TU[ps]+rf;
+  const at=(m,want)=>{if(want!=null){const f=m-TU[want];if(f>=0&&f<=15)return {s:want,f}}let best=null;for(let s=0;s<4;s++){const f=m-TU[s];if(f<0||f>15)continue;const v=Math.abs(f-Math.max(rf,2))+Math.abs(s-ps)*.8;if(!best||v<best.v)best={s,f,v}}return best?{s:best.s,f:best.f}:{s:0,f:Math.max(0,m-TU[0])}};
+  const N=(d,o={})=>{let m=R0+d;while(m<TU[0])m+=12;return {s:'T',m,pos:at(m),muted:false,vel:.85,...o}},X=(o={})=>({s:'T',muted:true,vel:.45,...o}),_=()=>({s:'-'});   // below the low E: up an octave
+  const H=(a,b,o={})=>{const ma=R0+a,pa=at(ma),fb=R0+b-TU[pa.s];if(!FO.ham||fb<=pa.f||fb>15)return [N(a,o),N(b,o)];return [{...N(a,o),pos:pa,ham:true},{s:'O',m:R0+b,pos:{s:pa.s,f:fb},muted:false,vel:.8}]};
+  const SL=(d,o={})=>{const n=N(d,o);return FO.slide&&n.pos.f>=2?{...n,slide:2}:n};
+  const fit=a=>{let o=a.slice(0,L);while(o.length<L)o=o.concat(a.slice(0,L-o.length));return o};
+  const sn=d=>{for(const x of [0,-1,1,-2,2])if(inS(d+x))return d+x;return d};
+  const RB={
+    // Out of the Black: driving root 8ths, then a falling line to the root
+    otb:()=>{const rh=pk(['R.R.R.RR','RR.RR.R.','R..RR.R.','R.RRR.R.']),tl=pk([[3,2,1,0],[5,3,2,0],[3,1,0,0],[7,5,3,0],[6,5,3,0],[10,7,5,3]]),pl=pk([[0,2,4,6],[0,2,3,6],[0,1,4,6]]);
+      const o=rh.split('').map((c,i)=>c==='R'?N(0,{vel:i%2?.75:.95}):_()).concat(Array.from({length:8},_));pl.forEach((p,i)=>o[8+p]=i===0?SL(tl[i],{vel:.95}):N(tl[i],{vel:.85}));return o},
+    // Figure It Out: root pedal stabbing between pentatonic notes walking up, then stop-time
+    fio:()=>{const up=pk([[3,5,7],[5,7,10],[3,5,3],[7,10,12],[5,3,0]]),o=[N(0,{vel:1}),N(up[0]),N(0,{vel:.8}),N(up[1]),N(0,{vel:.8}),N(up[2],{vel:.95}),_(),_()];
+      const st2=pk([[N(up[2]),_(),_(),N(0),_(),_(),N(pk([10,12,7])),_()],[N(12,{vel:.95}),_(),_(),N(10),_(),N(7),_(),_()],[_(),N(0),_(),N(3),_(),N(5),N(3),_()]]);return o.concat(st2)},
+    // Little Monster / Honeybrains: fretted note then the open root, twice, then a hammer-on figure
+    hb:()=>{const a=pk([7,5,10,3]),hx=sn(pk([9,7,5,10])),hy=sn(hx+2);const o=[N(a,{vel:.95}),N(0),_(),N(a,{vel:.9}),N(0),_(),_(),_()];o.push(...H(hx,hy,{vel:.9}),N(hx),_(),pk([X(),_()]),N(0,{vel:.8}),_(),_());return o},
+    // Lights Out: galloping root 16ths with a chromatic slide up into the 5th
+    lo:()=>{const g=pk(['R.RRR.RR','RRR.RRR.','R.RR.RRR']),o=g.split('').map(c=>c==='R'?N(0,{vel:.85}):_());const tl=pk([[6,7],[3,5],[1,3],[10,12]]);
+      return o.concat([N(tl[0],{vel:.9}),SL(tl[1],{vel:1}),_(),_(),N(0,{vel:.8}),N(0,{vel:.7}),pk([N(3),_()]),_()])},
+    // Come On Over: fast blues 16ths around the root (b3, 4, b5, 5, b7)
+    com:()=>{const ln=pk([[0,0,3,0,0,5,6,7,0,0,10,0,7,6,5,3],[0,3,0,5,0,6,7,0,10,7,0,5,0,3,0,0],[0,0,10,0,0,7,0,5,6,5,3,0,0,3,5,0]]);return ln.map((d,i)=>N(d,{vel:i%4===0?.95:.75}))}};
+  const MU={
+    // Hysteria: every 16th, an open-string pedal alternating with a falling (chromatic) line
+    hys:()=>{const pat='mpmpmmpmpmmpmmpm',top=pk([10,12,7,5]);let v=top;const line=[];for(let i=0;i<10;i++){line.push(v);v=Math.max(2,Math.min(14,v+pk([0,0,-1,-1,-2,2])));if(i===3&&Math.random()<.5)v=top}
+      let li=0;return pat.split('').map(c=>c==='p'?N(0,{vel:.8}):N(line[li++],{vel:.95}))},
+    // Hysteria verse: pedal hits, then a quick line
+    hysv:()=>{const b=pk([7,5,10,3,12,8]),tl=[b,0,sn(b+1),sn(b+1),b,sn(b-2),b],rh=pk([[1,1,0,1,0,0,1,0,1],[1,0,1,1,0,1,0,0,1],[1,1,0,1,1,0,0,1,0]]),o=rh.map(v=>v?N(0):_());tl.forEach(d=>o.push(N(d,{vel:.9})));return o},
+    // Time Is Running Out: a a b a in 8ths, the pair moving with the chords
+    tiro:()=>{const segs=pk([[[0,3],[2,0]],[[0,3],[-5,2]],[[0,3],[-4,-2]],[[2,0],[0,3]],[[-5,2],[-4,-2]]]),out=[];segs.forEach(([a,b])=>{'aaba'.split('').forEach(c=>{out.push(N(c==='a'?a:b,{vel:c==='a'?.9:.85}),_())})});return out},
+    // Supermassive Black Hole: space, a fat root and syncopated stabs
+    smbh:()=>pk([[N(0,{vel:1}),_(),_(),_(),_(),_(),_(),_(),_(),_(),N(0,{vel:.9}),_(),N(0,{vel:.85}),_(),pk([N(3),_()]),_()],[N(0,{vel:1}),_(),_(),N(0),_(),N(0),_(),_(),SL(5,{vel:.9}),_(),_(),N(3),_(),N(0),_(),_()],[N(0,{vel:1}),_(),_(),_(),_(),_(),N(12,{vel:.85}),_(),N(10),_(),N(7),_(),N(0),_(),_(),_()]]),
+    // Stockholm Syndrome: root 16th pedal with the top note moving up the neck
+    stock:()=>{const tops=pk([[7,8,10,12],[5,7,8,10],[12,10,8,7],[3,5,7,8],[7,7,8,5],[10,12,10,8],[3,3,5,2],[12,12,10,7]]).map(d=>sn(d)),o=[];for(let q=0;q<4;q++)o.push(N(0,{vel:.85}),N(0,{vel:.7}),N(tops[q],{vel:.95}),N(0,{vel:.7}));return o}};
+  const F=st==='royalblood'?RB:MU,kinds={};for(const k in F)if(FO['k:'+k]!==false)kinds[k]=1;if(!Object.keys(kinds).length)kinds[Object.keys(F)[0]]=1;
+  const NM={otb:'Out of the Black-style',fio:'Figure It Out-style',hb:'Little Monster-style',lo:'Lights Out-style',com:'Come On Over-style',hys:'Hysteria-style 16ths',hysv:'Hysteria verse-style',tiro:'Time Is Running Out-style',smbh:'Supermassive-style',stock:'Stockholm Syndrome-style'};
+  const k1=W(kinds),k2=Math.random()<.4?W(kinds):k1,steps=[],used=new Set();
+  for(let b=0;b<nb;b++){const k=b%4===3||(nb===2&&b===1&&Math.random()<.35)?k2:k1;used.add(NM[k]);fit(F[k]()).forEach(x=>{x.bar=b;steps.push(x)})}
+  steps.forEach((x,i)=>{x.blk=i>>1;x.k=i&1});
+  return {id:newId(),root,mode,steps,box:[Math.max(0,rf-1),rf+4],style:st,inst:'bass',spb:L,ts:TS,native:true,...(SR.long?{long:true}:{}),kind:(st==='royalblood'?'Royal Blood: ':'Muse: ')+[...used].join(' + ')}}
 function genLevin(root,mode,nb,fixed){
   const TU=[28,33,38,43],TS=fixed&&fixed.ts||SR.ts||'4/4',L=(METERS[TS]||METERS['4/4']).L,rn=n=>Math.floor(Math.random()*n),pk=a=>a[rn(a.length)];
   const W=o=>{let s=Object.values(o).reduce((a,b)=>a+b,0)*Math.random();for(const k in o){s-=o[k];if(s<=0)return k}return Object.keys(o)[0]};
@@ -3480,6 +3539,7 @@ function bandColor(r,ST,explicit,mode){
 // Shared techniques (what turning one off/on does) and, per player, which ones they get and their default.
 // 'k:<kind>' toggles one of the player's kinds of riff, 'w:<way>' one of a band's kinds of riff.
 const FT={
+  'fx:octup':{name:'Octave up + fuzz'},'fx:fuzz':{name:'Fuzz'},
   opedal:{name:'Octave pedal'},   // played note by note (SUBOCT)
   ds4:{name:'Double stops as 4ths'},   // handled after the riff is written (ds4Fix)
   ds:{name:'Double stops',on:{add:{A:['T-D-','T--D'],B:['--D-','D-P-','-D-D','TD--','D---']},need:'D'},off:{rep:[['D','P']]}},
@@ -3505,6 +3565,8 @@ const FEATS={
     wooten:[['ham',1],['ds',0],['ds4',0,'Double stops as 4ths'],['k:thumb grooves',1]]},
   bass:{mix:[['k:sparse',1,'Sparse lines'],['k:driving 8ths',1,'Driving 8ths'],['chrom',1],['slide',1],['ds',0],['ds4',0,'Double stops as 4ths']],
     jamerson:[['chrom',1],['k:walking 8ths with chromatic approaches',1,'Walking 8ths'],['k:sparse ballad line with pickups',1,'Sparse ballad lines'],['slide',1]],
+    royalblood:[['fx:octup',1,'Octave up + fuzz (his rig)'],['k:otb',1,'Out of the Black-style'],['k:fio',1,'Figure It Out-style'],['k:hb',1,'Little Monster / Honeybrains-style'],['k:lo',1,'Lights Out-style'],['k:com',1,'Come On Over-style'],['ham',1],['slide',1]],
+    muse:[['fx:fuzz',1,'Fuzz'],['k:hys',1,'Hysteria-style 16ths'],['k:hysv',1,'Hysteria verse-style'],['k:tiro',1,'Time Is Running Out-style'],['k:smbh',1,'Supermassive Black Hole-style'],['k:stock',1,'Stockholm Syndrome-style'],['ham',1],['slide',1]],
     levin:[['opedal',1,'Octave pedal'],['k:sledge',1,'Sledgehammer-style'],['k:bigtime',1,'Big Time funk fingers'],['k:funk',1,'Funky octave grooves'],['ham',1],['slide',1]],
     chancellor:[['k:melodic high line over a drone',1,'Moody melodic lines'],['k:odd groupings',1,'Odd groupings'],['k:slow and heavy',1,'Slow and heavy'],['slide',1],['ds',1,'Chords / double stops'],['ds4',0,'Double stops as 4ths']],
     jaco:[['k:melodic high-register line',1,'Melodic high lines'],['k:double stops and chords',1,'Double stops and chords'],['ds4',0,'Double stops as 4ths'],['chrom',1],['slide',1]],
@@ -3638,6 +3700,7 @@ function genStyledRiff(st,fixed,instIn){
   if(inst==='slap'&&st==='king')return genKingLG(root,mode,+SR.bars||1,fixed);
   if(inst==='bass'&&st==='chancellor')return genChancellor(root,mode,+SR.bars||1,fixed);
   if(inst==='bass'&&st==='levin')return genLevin(root,mode,+SR.bars||1,fixed);
+  if(inst==='bass'&&(st==='royalblood'||st==='muse'))return genFamBass(st,root,mode,+SR.bars||1,fixed);
   if(!ST.cmp&&(fixed&&fixed.long!=null?fixed.long:SR.long)){const nbL=+SR.bars||2;
     if(inst==='slap'){const r=genLongCell(st,ST,root,mode,nbL,fixed,'bass','slap'),s=toSlap(r,SR_STYLES[st]?st:'mix');return s}
     return genLongCell(st,ST,root,mode,nbL,fixed,inst)}
@@ -4471,7 +4534,14 @@ const btFxNow=()=>BT.fxSel==='auto'?(BT.track&&BT.track.fx)||'none':BT.fxSel;
 let btFx=null;
 // effect units after the amp: wah (rocked in time with the beat), phaser, flanger
 // effect units: wah (rocked in time with the beat), phaser, flanger. Returns {out,osc,rate} or null for none
+let FUZZC=null;const fuzzCurve=()=>{if(FUZZC)return FUZZC;const n=2048,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(x*7)*.9+Math.tanh(x*2)*.1}return FUZZC=c};
+// effect actually used: the one picked in Effects, else the player's own rig (Royal Blood octave-up + fuzz, Muse fuzz)
+function effFx(){const f=SR.fx||'none';if(f!=='none'||crMode!=='bass')return f;const r=SR.riff;if(!r)return 'none';const on=id=>(featList('bass',r.style).find(x=>x.id===id)||{}).on;
+  if(r.style==='royalblood'&&on('fx:octup'))return 'octup';if(r.style==='muse'&&on('fx:fuzz'))return 'fuzz';return 'none'}
 function makeFx(kind,inp,dest,bpm,low){if(!kind||kind==='none'||kind==='octave'){inp.connect(dest);return null}  // octave pedal works note by note (SUBOCT)
+  if(kind==='fuzz'||kind==='octup'){const out=ctx.createGain(),dry=ctx.createGain(),wet=ctx.createGain(),pre=ctx.createGain(),ws=ctx.createWaveShaper(),lp=ctx.createBiquadFilter(),hp=ctx.createBiquadFilter();
+    out.connect(dest);inp.connect(dry);dry.connect(out);dry.gain.value=kind==='octup'?.35:.25;pre.gain.value=kind==='octup'?3.2:4.5;ws.curve=fuzzCurve();ws.oversample='4x';hp.type='highpass';hp.frequency.value=45;lp.type='lowpass';lp.frequency.value=kind==='octup'?4500:3200;
+    inp.connect(pre);pre.connect(hp);hp.connect(ws);ws.connect(lp);lp.connect(wet);wet.gain.value=.42;wet.connect(out);return {out,osc:[],rate:null}}
   const out=ctx.createGain(),osc=[],dry=ctx.createGain(),wet=ctx.createGain();out.connect(dest);(inp).connect(dry);dry.connect(out);wet.connect(out);
   const lfo=(rate,depth,param,type)=>{const o=ctx.createOscillator(),d=ctx.createGain();o.type=type||'sine';o.frequency.value=rate;d.gain.value=depth;o.connect(d);d.connect(param);o.start();osc.push(o);return o};
   let rate=null;if(low){const hs=ctx.createBiquadFilter();hs.type='highshelf';hs.frequency.value=700;hs.gain.value=9;inp.connect(hs);inp=hs}
