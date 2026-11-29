@@ -748,7 +748,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.29-0221';
+const APP_VERSION='2026.11.29-0228';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2016,6 +2016,8 @@ S.cguit=Object.assign({},SRD,{tempo:100,sound:'clean',tabOpen:true,yardOpen:fals
 // Slap is now a set of bass styles (keys 'slap_…'). Move an old Slap-tab session into Bass once.
 if(!S.crMerged){S.crMerged=1;if(S.crMode==='slap'||!S.crMode){const o=S.sriff;Object.assign(S.cbass,{style:'slap_'+(o.style||'mix'),tempo:o.tempo,beat:o.beat,back:o.back,space:o.space,ghosts:o.ghosts,bars:o.bars,riff:o.riff?Object.assign(o.riff,{inst:'slap'}):null,barOn:o.barOn});S.crMode='bass'}}
 let crMode=S.crMode==='guitar'?'guitar':'bass';
+// once: Mark King's Techniques back to their defaults (4ths off), so his grooves sound as they did
+if(!S.kingReset1){try{if(S.cbass&&S.cbass.feat)delete S.cbass.feat['slap:king']}catch(e){}S.kingReset1=1}
 let SR=crMode==='bass'?S.cbass:S.cguit;
 if(S.cguit&&S.cguit.sound==='drive'&&['iommi','page','angus'].includes(S.cguit.style))S.cguit.sound=S.cguit.style==='iommi'?'heavy':'crunch';
 for(const [o,G] of [[S.cbass,'bass'],[S.cguit,'guitar']])if(!SOUNDS[G].some(s=>s.id===o.sound))o.sound=G==='bass'?'finger':'clean';
@@ -2283,7 +2285,7 @@ function slapHit(x,t,e16,acc,ringSteps,feel,inst){
     case 'T':slSamp(t,x.m,ring,v,null,0,0,0,x.slide);if(x.m2!=null)slSamp(t+.004,x.m2,ring,v*.85);break;
     case 'P':slSamp(t,x.m,ring,v*.95,null,0,0,0,x.slide);if(x.m2!=null)slSamp(t+.004,x.m2,ring,v*.8);slNoiseHit(t,.012,4200,1.5,.15*v);break;
     case 'H':slSamp(t,x.m,Math.min(ring,e16*1.02),v);break;
-    case 'O':case 'L':slSamp(t,x.m,ring,v*.62,['lowpass',x.s==='L'?1900:1600,.7],.012);if(x.m2!=null)slSamp(t+.004,x.m2,ring,v*.55,['lowpass',x.s==='L'?1900:1600,.7],.012);break;
+    case 'O':case 'L':slSamp(t,x.m,ring,v*.62,['lowpass',x.s==='L'?1900:1600,.7],.012);if(x.m2!=null&&x.ds4mv)slSamp(t+.004,x.m2,ring,v*.55,['lowpass',x.s==='L'?1900:1600,.7],.012);break;
   }
 }
 // how many 16ths each note rings: until the next sound (dead notes and slaps stop it too)
@@ -3648,7 +3650,7 @@ function ds4Fix(r,force){if(!r||geomOf(r.inst||'slap')!=='bass'||!(force||ds4On(
     // room around a move: no other fretted note in the 2 steps before or after, so the hand has time to get there and away
     const fretted=j=>{const y=S[((j%S.length)+S.length)%S.length];return y&&y.m!=null&&!y.muted&&pfFrets(y).length},room=k=>!fretted(i-1)&&!fretted(i-2)&&!fretted(i+k+1)&&!fretted(i+k+2);
     if(ds(n)&&n.pos.s===x.pos.s&&n.pos.f!==x.pos.f&&Math.abs(n.pos.f-x.pos.f)<=2&&n.s!=='O'&&n.s!=='L'&&room(1)){if(n.pos.f>x.pos.f){x.ham=true;n.s='O'}else{x.pull=true;n.s='L'}n.slide=0;i++;continue}  // already the next shape up or down
-    const b=Math.floor(i/L);if(!(n.s==='-'||n.muted)||(i+1)%L===0||(perBar[b]||0)>=1||Math.random()>.5)continue;
+    const b=Math.floor(i/L);if(n.s!=='-'||(i+1)%L===0||(perBar[b]||0)>=1||Math.random()>.5)continue;
     if(!room(1))continue;
     // up (hammer-on) or down (pull-off), both left-hand sounds, never the slide sound; a barre only moves 1-2 frets
     const dn=Math.random()<.45&&x.pos.f>=1,dirs=dn?[-2,-1,2,1]:[2,1,-2,-1];
