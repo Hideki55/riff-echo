@@ -741,7 +741,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-2132';
+const APP_VERSION='2026.11.28-2136';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2591,32 +2591,49 @@ function genKingLG(root,mode,nb,fixed){
   const starts0=Object.keys(CELLS).filter(c=>c[0]==='0');
   const dna=[pk(starts0),W(CELLS),W(CELLS)],shape=pk(['ABAB','ABCA','ABAC','AABC','ABCB']);
   const barEnds=[0,1].map(()=>({pre:W(PRE),end:W(END),e8:null,m:null}));
-  const popP=pk([0,.08,.15]),spaceP=pk([0,0,.25]);
+  const popP=pk([0,.08,.15]),spaceP=pk([0,0,.2]),fillP=pk([.25,.35,.45]),dsP=pk([.3,.4,.5]);
+  const fillW={octaves:1.3,tpop:1.1,hamPop:1.1,dbl:2.4,dblDbl:1.3,walk:.8,dblThumb:1,popPull:.9};
   const prog=nb>=4&&Math.random()<.35?[0,0,pk([5,10,3].filter(d=>sc.includes((root+d)%12)).concat([0])),0]:[0];
   const steps=[];let usedMelo=false;
   for(let b=0;b<nb;b++){
     const pc=(root+prog[b%prog.length])%12,R0=rootAt(pc),mR=TU[R0.s]+R0.f,hs=Math.min(R0.s+1,2),hf0=mR+10-TU[hs],hf=hf0<0?hf0+12:hf0;
     const T=()=>({s:'T',m:mR,pos:{...R0},muted:false}),S=()=>({s:'S',muted:true}),t=()=>({s:'T',muted:true}),p=()=>({s:'P',muted:true});
     const pop=m=>{const q=posFor(m,[2,3],Math.max(1,R0.f),R0.f+7,TU)||posFor(m,[3,2],1,15,TU);return q?{s:'P',m:TU[q.s]+q.f,pos:q,muted:false}:S()};
-    const D=()=>{const g=mR+24-TU[3],d=mR+17-TU[2];return g>=0&&g<=15&&d>=0&&d<=15?{s:'P',m:mR+24,pos:{s:3,f:g},m2:mR+17,pos2:{s:2,f:d},muted:false}:pop(mR+12)};
+    // popped double stops on the D and G strings: the song's 9/7 (5th under the octave), octave + 5th, b7 + b3,
+    // 4ths, and the octave over the b7; only shapes whose notes are in the mode
+    const DS=[[17,24,3],[12,19,2],[10,15,1.5],[12,17,1.2],[10,17,1],[15,22,1],[7,12,.8]].filter(([a,c])=>inS(mR+a)&&inS(mR+c));
+    const D=()=>{const ok=DS.filter(([a,c])=>{const d=mR+a-TU[2],g=mR+c-TU[3];return d>=0&&d<=12&&g>=0&&g<=12&&Math.abs(d-g)<=3});if(!ok.length)return pop(mR+12);
+      let s=ok.reduce((x,y)=>x+y[2],0)*Math.random(),c=ok[0];for(const o of ok){s-=o[2];if(s<=0){c=o;break}}return {s:'P',m:mR+c[1],pos:{s:3,f:mR+c[1]-TU[3]},m2:mR+c[0],pos2:{s:2,f:mR+c[0]-TU[2]},muted:false}};
     const H=()=>({s:'T',m:TU[hs]+hf,pos:{s:hs,f:hf},muted:false,ham:true}),O=()=>({s:'O',m:TU[hs]+hf+2,pos:{s:hs,f:hf+2},muted:false});
     const onA=f=>({s:'T',m:TU[hs]+f,pos:{s:hs,f},muted:false});
     const fitUp=f=>{for(const d of [0,-1,1,-2,2]){const g=f+d;if(g>=1&&inS(mR+g))return g}return f};
-    const cell=(c,i0)=>c.split('').map((k,i)=>k==='0'?T():k==='x'?((i0+i)%2?S():t()):k==='S'?S():k==='t'?t():k==='p'?(Math.random()<popP?pop(mR+pk([12,22,19])):p()):k==='D'?D():k==='P'?{...pop(mR+12),vel:1}:k==='H'?H():k==='O'?O():{s:'-'});
+    const cell=(c,i0)=>c.split('').map((k,i)=>k==='0'?T():k==='x'?((i0+i)%2?S():t()):k==='S'?S():k==='t'?t():k==='p'?(Math.random()<dsP?D():Math.random()<popP?pop(mR+pk([12,22,19])):p()):k==='D'?D():k==='P'?{...pop(mR+12),vel:1}:k==='H'?H():k==='O'?O():{s:'-'});
     const melBeat=(f,last)=>{const g=fitUp(f),hm=mR+g,pq=pop(hm+17);return [{...T(),ham:true},{s:'O',m:hm,pos:{s:R0.s,f:R0.f+g},muted:false},last?pq:t(),last?{s:'T',m:hm,pos:{s:R0.s,f:R0.f+g},muted:false}:pq]};
     const E8=pk([[hf,hf+2],[hf,hf-1],[hf,hf-2],[hf-2,hf],[hf+2,hf]].filter(([a,c])=>a>=0&&c>=0&&inS(TU[hs]+a)&&inS(TU[hs]+c)).concat([[hf,hf+2]]));
+    const oct=pop(mR+12),b7=pop(mR+22)||oct;
+    const FILL={
+      octaves:()=>[T(),{...oct},t(),{...oct}],                                    // thumb E, pop octave, twice
+      tpop:()=>[T(),S(),{...oct},{...b7}],                                        // E, slap, octave pop, b7 pop
+      hamPop:()=>[H(),O(),{...oct},S()],                                          // 5h7 then the octave popped
+      dbl:()=>[T(),S(),D(),S()],                                                  // a popped double stop on the &
+      dblDbl:()=>[D(),S(),D(),t()],                                               // two double stops
+      walk:()=>{const a=[mR+3,mR+5,mR+7].filter(inS);const n=a.map(m=>{const q=posFor(m,[0,1],Math.max(0,R0.f),R0.f+7,TU);return q?{s:'T',m:TU[q.s]+q.f,pos:q,muted:false}:S()});return [T(),...n,S()].slice(0,4)},
+      dblThumb:()=>[T(),T(),S(),{...oct}],                                        // double thumb then pop
+      popPull:()=>{const q=posFor(mR+22,[3],1,12,TU);if(!q||q.f<3)return [T(),S(),{...oct},S()];const lo=[1,2].map(d=>mR+22-d).find(inS)||mR+20;return [T(),{s:'P',m:TU[3]+q.f,pos:q,muted:false,pull:true},{s:'L',m:lo,pos:{s:3,f:lo-TU[3]},muted:false},S()]}};
     const beats=Math.floor(L/4),half=L%4;let bar=[];
     // the melodic answer: a whole bar of hammer-and-pop beats, falling
-    if(b%2===1&&Math.random()<.28){usedMelo=true;const ups=pk([[7,5,2,3],[7,5,3,2],[5,3,2,3],[9,7,5,2],[7,9,7,5],[3,5,7,5]]);for(let q=0;q<beats;q++)bar.push(...melBeat(ups[q%ups.length],q===beats-1));if(half)bar.push(...cell('0x',0))}
+    if(b%2===1&&Math.random()<.15){usedMelo=true;const ups=pk([[7,5,2,3],[7,5,3,2],[5,3,2,3],[9,7,5,2],[7,9,7,5],[3,5,7,5]]);for(let q=0;q<beats;q++)bar.push(...melBeat(ups[q%ups.length],q===beats-1));if(half)bar.push(...cell('0x',0))}
     else{const be=Math.random()<.8?barEnds[b%2]:{pre:W(PRE),end:W(END)};
       for(let q=0;q<beats;q++){const i0=q*4;let c;
         if(q===beats-1)c=be.end;else if(q===beats-2&&beats>1)c=be.pre;else c=dna['ABC'.indexOf(shape[q%4])];
         if(q===0&&c[0]!=='0')c='0'+c.slice(1);
+        if(q>0&&q<beats-1&&Math.random()<fillP){bar.push(...FILL[W(fillW)]());continue}
         if(c==='8'){bar.push(onA(E8[0]),{s:'-'},onA(E8[1]),{s:'-'});continue}
         if(c==='m'){bar.push(...melBeat(pk([7,5,3,2]),true));continue}
         if(q===beats-1&&Math.random()<spaceP&&/P$/.test(be.pre)){bar.push({s:'-'},{s:'-'},{s:'-'},{s:'-'});continue}
         bar.push(...cell(c,i0))}
-      if(half)bar.push(...cell('0x',0))}
+      if(half)bar.push(...cell('0x',0));
+      if(!bar.some(y=>y.m2!=null)){const c=[...Array(L).keys()].filter(i=>i%4===2&&i>2&&i<L-4&&bar[i]&&bar[i].muted&&bar[i+1]?.s!=='O');if(c.length){const i=pk(c);bar[i]=D()}}}
     bar.forEach(y=>{y.bar=b;steps.push(y)})}
   steps.forEach((x,i)=>{x.blk=i>>1;x.k=i&1});
   const nm=namesFor(root,mode),moves=prog.some(d=>d)?' over '+prog.map(d=>nm[(root+d)%12]).join(' → '):'';
