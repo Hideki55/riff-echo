@@ -748,7 +748,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.29-1016';
+const APP_VERSION='2026.11.29-1019';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -3678,7 +3678,6 @@ const tuningOf=r=>{const T=tunTab(r),t=r&&r.tune;if(!t||t.length!==T.std.length)
 // Shapes are kept: standard, E flat and D standard are the same shapes a step or half step apart (the frets stay,
 // the riff sounds lower). Drop D <-> D standard keeps the notes. Drop D to the others goes through D standard.
 function retune(r,to){if(!r)return r;const g=geomOf(r.inst||'slap');if(g!=='bass'&&g!=='guitar')return r;
-  if(g==='guitar'&&/^tool/.test(r.style||''))return r;   // Tool stays as written
   const T=tunTab(r);if(!T[to])return r;let from=tuningOf(r);if(from===to)return r;
   if(r.nat==null){r.nat=from;r.natRoot=r.root;r.tune0=r.tune?r.tune.slice():null}
   const par=k=>k!=='dropd';
@@ -3971,7 +3970,6 @@ chg('srKeySel',srKeyChange);chg('srModeSel',srModeChange);
 chg('srTs',v=>{SR.ts=v;saveS();srNew();toast(v==='4/4'?'Back to 4/4':'New riffs in '+v+' until you change it')});chg('srBars',srBarsChange);chg('srSpace',v=>{SR.space=+v;srNew()});chg('srGhosts',v=>{SR.ghosts=+v;srNew()});
 document.querySelector('[aria-label="Creator settings"]').addEventListener('change',()=>setTimeout(srSummaries,0));
 chg('srTune',v=>{SR.tuneSel=v;saveS();const r=SR.riff;if(!r)return renderSR();const g=geomOf(r.inst||'slap');if(g!=='bass'&&g!=='guitar')return;
-  if(g==='guitar'&&/^tool/.test(r.style||'')){renderSR();return toast('Tool riffs stay in their own tuning')}
   // the riff on screen (and playing) is converted in place: same riff, same rhythm, just the new tuning
   const was=tuningOf(r),to=v==='auto'?(r.nat!=null?r.nat:g==='bass'&&r.style==='chancellor'?'dropd':'std'):v;
   if(was!==to){retune(r,to);playFix(r,{noOct:true});saveS();renderSR();slSoftRestart();
