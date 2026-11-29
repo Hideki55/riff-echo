@@ -748,7 +748,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.29-0213';
+const APP_VERSION='2026.11.29-0221';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -3645,11 +3645,11 @@ function ds4Fix(r,force){if(!r||geomOf(r.inst||'slap')!=='bass'||!(force||ds4On(
   const sc=scaleOf(r.mode).map(d=>(r.root+d)%12),inS=m=>sc.includes(((m%12)+12)%12),S=r.steps,L=SPB(r),ds=x=>x&&x.m2!=null&&x.m3==null&&!x.muted&&x.pos&&x.pos2&&x.pos2.s===x.pos.s+1&&x.pos2.f===x.pos.f;
   const perBar={};
   for(let i=0;i<S.length-1;i++){const x=S[i],n=S[i+1];if(!ds(x)||x.ham||x.pull||x.s==='O'||x.s==='L')continue;
-    if(ds(n)&&n.pos.s===x.pos.s&&n.pos.f!==x.pos.f&&Math.abs(n.pos.f-x.pos.f)<=2&&n.s!=='O'&&n.s!=='L'){if(n.pos.f>x.pos.f){x.ham=true;n.s='O'}else{x.pull=true;n.s='L'}n.slide=0;i++;continue}  // already the next shape up or down
+    // room around a move: no other fretted note in the 2 steps before or after, so the hand has time to get there and away
+    const fretted=j=>{const y=S[((j%S.length)+S.length)%S.length];return y&&y.m!=null&&!y.muted&&pfFrets(y).length},room=k=>!fretted(i-1)&&!fretted(i-2)&&!fretted(i+k+1)&&!fretted(i+k+2);
+    if(ds(n)&&n.pos.s===x.pos.s&&n.pos.f!==x.pos.f&&Math.abs(n.pos.f-x.pos.f)<=2&&n.s!=='O'&&n.s!=='L'&&room(1)){if(n.pos.f>x.pos.f){x.ham=true;n.s='O'}else{x.pull=true;n.s='L'}n.slide=0;i++;continue}  // already the next shape up or down
     const b=Math.floor(i/L);if(!(n.s==='-'||n.muted)||(i+1)%L===0||(perBar[b]||0)>=1||Math.random()>.5)continue;
-    // room around it: no other fretted note in the 2 steps before or after, so the hand has time to get there and away
-    const fretted=j=>{const y=S[((j%S.length)+S.length)%S.length];return y&&y.m!=null&&!y.muted&&pfFrets(y).length};
-    if(fretted(i-1)||fretted(i-2)||fretted(i+2)||fretted(i+3))continue;
+    if(!room(1))continue;
     // up (hammer-on) or down (pull-off), both left-hand sounds, never the slide sound; a barre only moves 1-2 frets
     const dn=Math.random()<.45&&x.pos.f>=1,dirs=dn?[-2,-1,2,1]:[2,1,-2,-1];
     for(const d of dirs){const f=x.pos.f+d;if(f>15||f<0)continue;const m=TU[x.pos.s]+f;if(!inS(m)||!inS(m+5))continue;
@@ -3678,40 +3678,26 @@ function retune(r,to){if(!r||geomOf(r.inst||'slap')!=='bass')return r;let from=t
 // fret less at fast tempos, one more at slow ones). Open strings give the hand time to move, so they don't count.
 // A note that's too far is played at the same pitch somewhere closer (another string); failing that, an octave
 // away; notes tied up in hammer-ons and pull-offs are left alone. The riff loops, so the end leads to the start.
-const PF_LIM=(gap,tempo,bass)=>{const b=bass?(gap<=1?3:gap===2?5:gap<=4?7:99):(gap<=1?5:gap===2?7:gap<=4?9:99);return b+(tempo>=125?-1:tempo<=80?1:0)};
-// Bass: the hand covers 4 frets without shifting (one finger per fret), so a 16th allows 3 frets, an 8th 5, a beat 7.
-// A double stop is a barred shape, slower to move: one fret less to or from one. A move that still can't be made
-// in time becomes a dead note (the rhythm stays), and a 4ths move that can't be reached is taken out.
+const PF_LIM=(gap,tempo)=>{const b=gap<=1?5:gap===2?7:gap<=4?9:99;return b+(tempo>=125?-1:tempo<=80?1:0)};
 function pfFrets(x){return [x.pos,x.pos2,x.pos3].filter(Boolean).filter(q=>q.f>0).map(q=>q.f)}
 function pfMove(a,b){const A=pfFrets(a),B=pfFrets(b);if(!A.length||!B.length)return 0;return Math.min(...B.map(f=>Math.min(...A.map(g=>Math.abs(f-g)))))}
-function playFix(r,opt={}){if(!r||!r.steps)return r;const st=r.steps,N=st.length,G0=geomOf(r.inst||'slap'),
-  // Mark King keeps the earlier, looser check (his open-E and left-hand-slap grooves as they were)
-  king=/king/.test(r.style||''),G=king&&G0==='bass'?'bassK':G0,TU=r.tune||TUNING[G0],tempo=opt.tempo||SR.tempo||100,slap=(r.inst||'slap')==='slap';
+function playFix(r,opt={}){if(!r||!r.steps)return r;const st=r.steps,N=st.length,G=geomOf(r.inst||'slap'),TU=r.tune||TUNING[G],tempo=opt.tempo||SR.tempo||100,slap=(r.inst||'slap')==='slap';
   const ev=[];st.forEach((x,i)=>{if(x.m!=null&&!x.muted&&x.pos)ev.push(i)});if(ev.length<2)return r;
   const locked=x=>x.ham||x.pull||x.s==='O'||x.s==='L';
   const strOK=(x,s)=>!slap||(x.s==='P'?s>=2:x.s==='T'||x.s==='H'?s<=2:true);
   // every way to play a step at pitch shift d: single notes on any string, chords as the same shape on other strings
   const voicings=(x,d)=>{const out=[];if(x.m2==null){TU.forEach((o,s)=>{const f=x.m+d-o;if(f>=0&&f<=(G==='guitar'?17:15)&&strOK(x,s))out.push({m:x.m+d,pos:{s,f}})});return out}
-    if(G==='bassK'||G==='bass'&&(x.m3!=null||/claypool/.test(r.style||'')))return out; // Claypool's double stops stay on the D and G strings
-    const parts=[['pos','m'],['pos2','m2'],['pos3','m3']].filter(([p])=>x[p]),SH=G==='bass'?1:2;
-    for(let sh=-SH;sh<=SH;sh++){const v={};let ok=true;for(const [p,k] of parts){const s=x[p].s+sh,m=x[k]+d;if(s<0||s>=TU.length){ok=false;break}const f=m-TU[s];if(f<0||f>17){ok=false;break}v[p]={s,f};v[k]=m}if(ok)out.push(v)}return out};
+    if(G==='bass')return out; // bass double stops stay where they are (D and G strings)
+    const parts=[['pos','m'],['pos2','m2'],['pos3','m3']].filter(([p])=>x[p]);
+    for(let sh=-2;sh<=2;sh++){const v={};let ok=true;for(const [p,k] of parts){const s=x[p].s+sh,m=x[k]+d;if(s<0||s>=TU.length){ok=false;break}const f=m-TU[s];if(f<0||f>17){ok=false;break}v[p]={s,f};v[k]=m}if(ok)out.push(v)}return out};
   let fixed=0,left=0;
   for(let pass=0;pass<2;pass++)for(let k=0;k<ev.length;k++){const ia=ev[(k-1+ev.length)%ev.length],ib=ev[k],ic=ev[(k+1)%ev.length];if(k===0&&pass===0)continue;
-    const a=st[ia],b=st[ib],c=st[ic],gap=((ib-ia)%N+N)%N||N,lim=Math.max(2,PF_LIM(gap,tempo,G==='bass')-(G==='bass'&&(a.m2!=null||b.m2!=null)?1:0));if(pfMove(a,b)<=lim)continue;
-    if(opt.keep===ib){left++;continue}
-    if(locked(b)){
-      // a 4ths double-stop move that lands too far from the note before: take the move out (the second shape becomes a dead note)
-      const mv=b.ds4mv?b:a.ds4mv?a:null,from=mv&&st[st.indexOf(mv)-1];
-      if(G0==='bass'&&mv&&from){Object.assign(mv,{s:slap?'S':'T',muted:true,m:undefined,pos:undefined,m2:undefined,pos2:undefined,slide:0});delete mv.ds4mv;delete from.ham;delete from.pull;fixed++;continue}
-      // a hammer-on or pull-off the hand can't get to in time: the note before it becomes a dead note instead
-      if(G==='bass'&&gap<=4&&!locked(a)&&ia!==ib){Object.assign(a,{muted:true,m:undefined,pos:undefined,m2:undefined,pos2:undefined,m3:undefined,pos3:undefined,slide:0});if(slap&&a.s==='H')a.s='S';fixed++;continue}
-      left++;continue}
+    const a=st[ia],b=st[ib],c=st[ic],gap=((ib-ia)%N+N)%N||N,lim=PF_LIM(gap,tempo);if(pfMove(a,b)<=lim)continue;
+    if(locked(b)||opt.keep===ib){left++;continue}
     const gapN=((ic-ib)%N+N)%N||N,limN=PF_LIM(gapN,tempo),score=v=>{const y={...b,...v};const m1=pfMove(a,y),m2=c===b?0:pfMove(y,c);return (m1>lim?100+m1:m1)+(m2>limN?100+m2:m2)*.7};
     let best=null;for(const v of voicings(b,0)){const s=score(v);if(!best||s<best.s)best={v,s}}
     if((!best||best.s>=100)&&!opt.noOct)for(const d of [-12,12])for(const v of voicings(b,d)){const s=score(v)+3;if(!best||s<best.s)best={v,s}}
-    if(best&&best.s<100){Object.assign(b,best.v);b.slide=0;fixed++}
-    else if(G==='bass'&&gap<=4&&!opt.noOct&&!locked(c)){Object.assign(b,{muted:true,m:undefined,pos:undefined,m2:undefined,pos2:undefined,m3:undefined,pos3:undefined,slide:0});if(slap&&(b.s==='O'||b.s==='L'||b.s==='H'))b.s='S';delete b.ham;delete b.pull;fixed++}
-    else left++}
+    if(best&&best.s<100){Object.assign(b,best.v);b.slide=0;fixed++}else left++}
   r.pf={fixed,left};return r}
 function genSlapRiff0(){
   // a fingerstyle player's line, slapped: write it in their style, then convert (thumbs, pops, left-hand slaps)
