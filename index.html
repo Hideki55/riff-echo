@@ -751,7 +751,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.29-1400';
+const APP_VERSION='2026.11.29-1611';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -3041,6 +3041,11 @@ function genBand(st,ST,root,mode,nb,fixed){
     const cp=()=>{const sq=pick([[0,3,5,6,5],[0,5,3,6,5],[0,3,6,5,3],[0,1,3,0,1],[0,10,8,7,5],[0,3,5,3,6]]),rh=pick(['C . . C . . C . C . . C . . C C','C . C . . C . C . . C . C . . C','C . . C . . C . . C . . C . C .']);let i=0;return rh.split(' ').map(x=>x==='C'?'C'+sq[Math.min(i++,sq.length-1)]:x).join(' ')};
     const cc=()=>{const sq=pick([[0,3,5,6,5],[0,5,3,3,0],[0,3,6,5,3],[0,1,0,3,1]]);return J(['X','X','C'+sq[0],'.','X','X','C'+sq[1],'.','X','X','C'+sq[2],'.','C'+sq[3],'.','C'+sq[4],'.'])};
     return [tk(),tk(),tk2(),dr(),dr(),drc(),aw(),aw(),cp(),cc()]};
+  // ===== RIFF FAMILIES (the user's name for this method) =====
+  // Instead of fixed song riffs, each band has a few families taken from real songs' tabs. A family keeps what makes
+  // the song recognizable (its rhythm shape, technique, intervals) and randomizes the details (notes, placement,
+  // groupings, chords) every riff. The exact song shapes stay in BAND_TPL at a low weight. Used by: Rob Zombie (zgen),
+  // Megadeth (mgen), and the Tool chug (chugVar). To add a band: write xgen() here and hook it into tplCoh (TT/WW).
   // Megadeth: new riffs in the manner of Mustaine's (a fresh one of each family per riff)
   const mgen=()=>{const J=a=>a.join(' '),r16=()=>Array(16).fill('.');
     // Holy Wars gallop: root gallops (8th + two 16ths) with a chromatic climb and chord answer
