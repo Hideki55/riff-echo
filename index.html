@@ -748,7 +748,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.29-0028';
+const APP_VERSION='2026.11.29-0031';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2368,7 +2368,7 @@ const BASS_STYLES={
     A:['T-P-','T-T-','T-PP','T---'],B:['P-T-','T-P-','PP-T','-TP-','T-PT','P-P-','T-tP'],hook:.7,
     oct:.35,ghost:.04,popDeg:{0:3,7:3,9:2.5,4:2,2:1},chrom:.15,choke:.25,slide:.12,lag:{P:.003,dead:0,LH:.003},jit:.004,vary:.06}};
 const GTR_STYLES={
-  mix:{kinds:[{w:1,name:'riff'},{w:1,name:'power-chord riff',power:true,A:['D-D-','D--D'],B:['D-D-','-D-D','D---','T-D-']},{w:1,name:'single-note line',A:['T-TT','TTT-'],B:['T-T-','TT-T','-TTT','T-TP']}],name:'Mixed (no particular player)',sound:'clean',modes:{1:3,5:3,4:2,0:1},shape:'ABAC',pent:true,
+  mix:{kinds:[{w:1.2,name:'riff',power:true,A:['D-T-','D-TT','T-D-'],B:['D-T-','T-D-','DT-T','D---','T-TD']},{w:1.6,name:'power-chord riff',power:true,A:['D-D-','D--D'],B:['D-D-','-D-D','D---','T-D-']},{w:.7,name:'single-note line',A:['T-TT','TTT-'],B:['T-T-','TT-T','-TTT','T-TP']}],name:'Mixed (no particular player)',sound:'clean',modes:{1:3,5:3,4:2,0:1},shape:'ABAC',pent:true,
     A:['T-TP','T-P-','TtPt','THO-'],B:['-TP-','PLT-','T-PT','tTP-','P-T-','TPL-','-T-P'],oct:.3,ghost:.12,chrom:.1,choke:.35,slide:.15,lag:{P:.003,dead:-.002,LH:.004},jit:.005,vary:.1},
   // Nile Rodgers: syncopated single-note 16ths, octaves and choppy partial chords with lots of muted strokes
   rodgers:{kinds:[{w:2,name:'16th single notes'},{w:1,name:'choppy chord stabs',A:['D-p-','Dp-D'],B:['p-D-','-D-p','D-pD','pDp-']},{w:1,name:'octave line',A:['PpPp','P-P-'],B:['P-pP','pP-P','PP-p'],oct:.8}],name:'Nile Rodgers: funk single notes',sound:'clean',tempo:114,beat:'funk:0',modes:{1:3,4:2,0:2},shape:'ABAC',
@@ -3435,6 +3435,9 @@ function genLongCell(st,ST,root,mode,nb,fixed,inst,fInst){
   if(on('slide'))steps.forEach((x,i)=>{const p=steps.slice(0,i).reverse().find(y=>y.m!=null&&!y.muted);if(x.s==='T'&&x.m!=null&&!x.muted&&x.m2==null&&p&&x.pos.f>=2&&Math.abs(x.m-p.m)<=2&&x.m!==p.m&&R()<.4)x.slide=Math.min(2,x.pos.f)});
   // chromatic approach: a note a half step below a landing replaces the hit before it
   if(on('chrom'))steps.forEach((x,i)=>{const p=steps[i-2];if(x.m!=null&&!x.muted&&p&&p.s==='T'&&p.m!=null&&!p.muted&&p.m2==null&&!p.ham&&x.s!=='O'&&x.pos.f>=1&&p.m!==x.m-1&&R()<.18){p.m=x.m-1;p.pos={s:x.pos.s,f:x.pos.f-1};delete p.slide}});
+  if(G==='guitar'){const cp={mix:.55,angus:.5,page:.4,hendrix:.2}[st]||0;
+    if(cp&&(!has('k:power-chord riff')||on('k:power-chord riff'))){let made=0;const c=steps.map((x,i)=>x.m!=null&&!x.muted&&x.s==='T'&&x.m2==null&&!x.ham&&steps[i+1]?.s!=='O'&&x.pos.s<=2&&x.pos.f+2<=15?i:-1).filter(i=>i>=0);
+      c.forEach((i,j)=>{const x=steps[i];if(R()<cp||(made===0&&j===c.length-1)){x.m2=x.m+7;x.pos2={s:x.pos.s+1,f:x.pos.f+(x.pos.s===3?3:2)};made++}})}}
   steps.forEach((x,i)=>{x.bar=Math.floor(i/BL);x.blk=i>>1;x.k=i&1});
   return {id:newId(),root,mode,steps,box:[lo,hi],style:st,inst:G==='guitar'?'guitar':'bass',fv:ST.__fv,seed,long:true,spb:BL,ts:TS,kind:'long riff: '+B.name+(TS!=='4/4'?' in '+TS:'')}}
 function genStyledRiff(st,fixed,instIn){
