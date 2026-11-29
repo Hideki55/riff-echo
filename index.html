@@ -748,7 +748,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.29-1019';
+const APP_VERSION='2026.11.29-1034';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2018,6 +2018,11 @@ if(!S.crMerged){S.crMerged=1;if(S.crMode==='slap'||!S.crMode){const o=S.sriff;Ob
 let crMode=S.crMode==='guitar'?'guitar':'bass';
 // once: Mark King's Techniques back to their defaults (4ths off), so his grooves sound as they did
 if(!S.kingReset1){try{if(S.cbass&&S.cbass.feat)delete S.cbass.feat['slap:king']}catch(e){}S.kingReset1=1}
+// tuning is remembered per style (Nirvana in half-step down doesn't change Tool). The old single setting: bass keeps
+// it for the style it was on, guitar starts fresh ("Band's own" everywhere)
+try{if(S.cguit&&S.cguit.tuneSel!=null)delete S.cguit.tuneSel;if(S.cbass&&S.cbass.tuneSel!=null){if(S.cbass.tuneSel!=='auto'&&S.cbass.style)S.cbass.tuneBy={...(S.cbass.tuneBy||{}),[S.cbass.style]:S.cbass.tuneSel};delete S.cbass.tuneSel}}catch(e){}
+function tSel(){return (SR.tuneBy||{})[SR.style]||'auto'}
+function setTSel(v){SR.tuneBy=SR.tuneBy||{};SR.tuneBy[SR.style]=v}
 let SR=crMode==='bass'?S.cbass:S.cguit;
 if(S.cguit&&S.cguit.sound==='drive'&&['iommi','page','angus'].includes(S.cguit.style))S.cguit.sound=S.cguit.style==='iommi'?'heavy':'crunch';
 for(const [o,G] of [[S.cbass,'bass'],[S.cguit,'guitar']])if(!SOUNDS[G].some(s=>s.id===o.sound))o.sound=G==='bass'?'finger':'clean';
@@ -3634,7 +3639,7 @@ function genSlapRiff1(){const r=genSlapRiff2();
   // now and then a riff came out one 16th short (63 steps): fill the missing 16th with a rest so every bar is whole
   const L=SPB(r);r.steps=r.steps.filter(Boolean);while(r.steps.length%L){const p=r.steps[r.steps.length-1]||{},i=r.steps.length;r.steps.push({s:'-',bar:p.bar,blk:i>>1,k:i&1})}
   return r}
-function genSlapRiff2(){const r0=genSlapRiff0(),r=SR.ts&&SR.ts!=='4/4'?meterize(r0,SR.ts):r0;if(SR.tuneSel&&SR.tuneSel!=='auto')retune(r,SR.tuneSel);ds4Fix(r);playFix(r);return r}
+function genSlapRiff2(){const r0=genSlapRiff0(),r=SR.ts&&SR.ts!=='4/4'?meterize(r0,SR.ts):r0;if(tSel()!=='auto')retune(r,tSel());ds4Fix(r);playFix(r);return r}
 // "Double stops as 4ths": every two-note double stop becomes the lower note plus the same fret one string up
 // (D string fret 5 + G string fret 5). The lower note keeps its string and fret; if it sits on the top string,
 // it moves to the same note one string down first so there's a string above it.
@@ -3830,7 +3835,7 @@ function renderSR(){
 function syncYard(inst){const sl=inst==='slap',y=$('yardBox');if(y.hidden===sl){y.hidden=!sl;if(sl)y.open=true}$('legSlap').hidden=!sl;$('legInst').hidden=sl}
 function srSummaries(){const txt=id=>{const s=$(id);return s&&s.selectedIndex>=0&&!s.closest('[hidden]')?s.options[s.selectedIndex].text:''};
   const fl=(()=>{try{const [fi,fs]=featKey();return featList(fi,fs)}catch(e){return []}})();if($('sumTech'))$('sumTech').textContent=fl.length?fl.filter(f=>f.on).length+' of '+fl.length+' on':'';
-  if($('sumSound'))$('sumSound').textContent=[txt('srSound'),SR.tuneSel&&SR.tuneSel!=='auto'?txt('srTune').replace(/ \(.*/,''):'',SR.fx&&SR.fx!=='none'?txt('srFx'):''].filter(Boolean).join(' · ')||'Default';
+  if($('sumSound'))$('sumSound').textContent=[txt('srSound'),tSel()!=='auto'?txt('srTune').replace(/ \(.*/,''):'',SR.fx&&SR.fx!=='none'?txt('srFx'):''].filter(Boolean).join(' · ')||'Default';
   if($('sumFeel'))$('sumFeel').textContent=[txt('srSpace').replace(/:.*/,''),SR.back==='drums'?txt('srBeat'):txt('srBack')].filter(Boolean).join(' · ')}
 function renderSRControls(){
   $('srKeySel').innerHTML=$('keySel').innerHTML;$('srKeySel').value=SR.key;
@@ -3849,8 +3854,8 @@ function renderSRControls(){
   // the rhythm yardstick is a slap tool: shown (open) only for slap players
   $('yardBox').hidden=ci!=='slap';if(ci==='slap')$('yardBox').open=true;
   {const [fi,fs]=featKey(),fl=featList(fi,fs);$('srFeatF').hidden=!fl.length;$('srFeat').innerHTML=fl.map(f=>`<button type="button" class="slchip" data-feat="${f.id}" aria-pressed="${f.on}">${f.name}</button>`).join('')}
-  $('srTs').value=SR.ts||'4/4';{const canLong=true;$('srBars').querySelectorAll('.longopt').forEach(o=>{o.hidden=!canLong;o.disabled=!canLong});$('srBars').value=SR.long&&canLong?'L'+SR.bars:String(SR.bars)}$('srSpace').value=SR.space;$('srGhosts').value=SR.ghosts;$('srBack').value=SR.back;$('srFx').value=SR.fx||'none';$('srTune').value=SR.tuneSel||'auto';$('srTuneF').hidden=false;{const g=crMode!=='bass',o=g?[['auto','Band’s own'],['std','Standard (E A D G B E)'],['eb','Half-step down (E♭ A♭ D♭ G♭ B♭ E♭)'],['dropd','Drop D (D A D G B E)'],['dstd','D standard (D G C F A D)']]:[['auto','Player’s own'],['std','Standard (E A D G)'],['dropd','Drop D (D A D G)'],['dstd','D standard (D G C F)']];
-    $('srTuneL').textContent=g?'Guitar tuning':'Bass tuning';$('srTune').innerHTML=o.map(([v,n])=>`<option value="${v}">${n}</option>`).join('');$('srTune').value=SR.tuneSel&&o.some(x=>x[0]===SR.tuneSel)?SR.tuneSel:'auto'}
+  $('srTs').value=SR.ts||'4/4';{const canLong=true;$('srBars').querySelectorAll('.longopt').forEach(o=>{o.hidden=!canLong;o.disabled=!canLong});$('srBars').value=SR.long&&canLong?'L'+SR.bars:String(SR.bars)}$('srSpace').value=SR.space;$('srGhosts').value=SR.ghosts;$('srBack').value=SR.back;$('srFx').value=SR.fx||'none';$('srTuneF').hidden=false;{const g=crMode!=='bass',o=g?[['auto','Band’s own'],['std','Standard (E A D G B E)'],['eb','Half-step down (E♭ A♭ D♭ G♭ B♭ E♭)'],['dropd','Drop D (D A D G B E)'],['dstd','D standard (D G C F A D)']]:[['auto','Player’s own'],['std','Standard (E A D G)'],['dropd','Drop D (D A D G)'],['dstd','D standard (D G C F)']];
+    $('srTuneL').textContent=g?'Guitar tuning':'Bass tuning';$('srTune').innerHTML=o.map(([v,n])=>`<option value="${v}">${n}</option>`).join('');$('srTune').value=o.some(x=>x[0]===tSel())?tSel():'auto'}
   $('srBeat').innerHTML=beatOpts();$('srBeat').value=slBeatKey(SR);$('srBeat').disabled=SR.back!=='drums';
   $('srTone').value=SL.tone||'real';$('srNames').checked=SR.showNames;
   $('srTempo').value=SR.tempo;$('srTempoVal').textContent=SR.tempo;
@@ -3969,7 +3974,7 @@ chg('srStyle',onStyle);
 chg('srKeySel',srKeyChange);chg('srModeSel',srModeChange);
 chg('srTs',v=>{SR.ts=v;saveS();srNew();toast(v==='4/4'?'Back to 4/4':'New riffs in '+v+' until you change it')});chg('srBars',srBarsChange);chg('srSpace',v=>{SR.space=+v;srNew()});chg('srGhosts',v=>{SR.ghosts=+v;srNew()});
 document.querySelector('[aria-label="Creator settings"]').addEventListener('change',()=>setTimeout(srSummaries,0));
-chg('srTune',v=>{SR.tuneSel=v;saveS();const r=SR.riff;if(!r)return renderSR();const g=geomOf(r.inst||'slap');if(g!=='bass'&&g!=='guitar')return;
+chg('srTune',v=>{setTSel(v);saveS();const r=SR.riff;if(!r)return renderSR();const g=geomOf(r.inst||'slap');if(g!=='bass'&&g!=='guitar')return;
   // the riff on screen (and playing) is converted in place: same riff, same rhythm, just the new tuning
   const was=tuningOf(r),to=v==='auto'?(r.nat!=null?r.nat:g==='bass'&&r.style==='chancellor'?'dropd':'std'):v;
   if(was!==to){retune(r,to);playFix(r,{noOct:true});saveS();renderSR();slSoftRestart();
