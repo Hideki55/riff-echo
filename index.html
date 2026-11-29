@@ -741,7 +741,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-2057';
+const APP_VERSION='2026.11.28-2100';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2085,7 +2085,7 @@ const SPB=r=>(r&&r.spb)||16;
 function meterMaps(ts){const M=METERS[ts]||METERS['4/4'];if(M.beats)return M.beats.map(bs=>bs.flatMap(b=>[b*4,b*4+1,b*4+2,b*4+3]));
   if(M.drops)return M.drops.map(d=>Array.from({length:16},(_,i)=>i).filter(i=>!d.includes(i)));return [Array.from({length:16},(_,i)=>i)]}
 // re-cut a 4/4 riff: copies of the source steps; hammer-ons/pull-offs whose first note was cut become plain notes
-function meterize(r,ts,mi){if(!ts||ts==='4/4'||!METERS[ts]||r.long)return r;const maps=meterMaps(ts);if(mi==null||!maps[mi])mi=rnd(maps.length);const map=maps[mi],L=map.length;
+function meterize(r,ts,mi){if(!ts||ts==='4/4'||!METERS[ts]||r.long||r.native)return r;const maps=meterMaps(ts);if(mi==null||!maps[mi])mi=rnd(maps.length);const map=maps[mi],L=map.length;
   const src=r.steps,nb=Math.max(1,Math.round(src.length/16)),out=[];
   for(let b=0;b<nb;b++)map.forEach(j=>{const x=JSON.parse(JSON.stringify(src[b*16+j]||{s:'-'}));x.src=b*16+j;out.push(x)});
   out.forEach((x,k)=>{const p=out[(k-1+out.length)%out.length],n=out[(k+1)%out.length];
@@ -2260,6 +2260,7 @@ function crHit(x,t,v,ring,inst){
 }
 function slapHit(x,t,e16,acc,ringSteps,feel,inst){
   if(x.s==='-')return;
+  if(x.gun3){const d=e16*2/3;slapHit({s:'T',m:x.m,pos:x.pos,muted:false,vel:1},t,e16,true,.6,null,inst);slapHit({s:'T',m:x.m,pos:x.pos,muted:false,vel:.85},t+d,e16,false,.6,null,inst);SL_MUTED.S(t+2*d,.8);return}
   if(x.gun){const d=e16*4/6;for(let j=0;j<6;j++){const k=j%3,tt=t+j*d;
       if(k===0)slapHit({s:'T',m:x.m,pos:x.pos,muted:false,vel:j?.85:1},tt,e16,j===0,.66,null,inst);
       else if(k===1)SL_MUTED.S(tt,.8);else slapHit({s:'P',m:x.gun.m,pos:x.gun.pos,muted:false,vel:.8},tt,e16,false,.66,null,inst)}return}
@@ -2528,7 +2529,7 @@ const SR_STYLES={
     A:['T-P-','T-T-','T---','T-tP','T-P-'],B:['T-P-','P-T-','--P-','T-T-','P---','-T-P','T-PT','t-P-','T-tP'],
     oct:.88,ghost:.08,thumbDeg:{0:7,7:2,10:2,5:1},chrom:.05,choke:.55,slide:.15,hook:.4,lag:{P:.006,dead:0,LH:.004},jit:.005,vary:.08},
   // Mark King: linear 16ths, the thumb hammering the root (often open E) between left-hand slaps, few pops
-  king:{kinds:[{w:2.5,name:'machine-gun 16ths'},{w:1,name:'machine-gun with more pops',oct:.85,rootLock:.7}],name:'Mark King: machine-gun 16ths',tempo:118,beat:'funk:0',modes:{1:3,5:2,0:1,4:1},linear:'king',hook:.45,rootLock:.95,maxRing:12,
+  king:{kinds:[{w:2.5,name:'machine-gun 16ths'},{w:1,name:'machine-gun with more pops',oct:.85,rootLock:.7}],name:'Mark King: machine-gun 16ths',tempo:108,beat:'funk:0',modes:{1:3,5:2,0:1,4:1},linear:'king',hook:.45,rootLock:.95,maxRing:12,
     keys:{4:1},A:['TtPt'],B:['TStP'],
     oct:.8,ghost:.03,thumbDeg:{0:12,7:1.5,10:1,3:.6},chrom:.05,choke:.6,slide:.05,lag:{P:.003,dead:-.001,LH:.002},jit:.003,vary:.06},
   // Flea: "static bass" thumbs on open E with pops moving round the minor pentatonic, octaves moved around the scale,
@@ -2567,6 +2568,29 @@ function addGuns(r,prob){const st=r.steps,L=SPB(r),nb=st.length/L,TU=TUNING.bass
     const beats=[];for(let q=4;q+3<L;q+=4)beats.push(q);const q=Math.random()<.65?beats[beats.length-1]:beats[Math.floor(Math.random()*beats.length)],i=b*L+q;
     st[i]={s:'T',m:mT,pos:{s:low.s,f:low.f},muted:false,gun:{m:mT+12,pos:pop},bar:b};for(let k=1;k<4;k++)st[i+k]={s:'-',bar:b}}
   st.forEach((x,i)=>{x.blk=i>>1;x.k=i&1});r.kind=(r.kind||'')+(r.kind?' + ':'')+'machine-gun triplets';return r}
+// Mark King, from the Love Games transcription (Em7, 108 bpm): every 16th is played. The thumb hits the open low E
+// with dead notes between (0 x 0 x | x 0 x x | 0 x x ...), and each bar ends with a figure: two dead notes then the
+// thumb on the A string's 5th fret hammered to the 7th (D to E), or a popped double stop (A and E on the D and G
+// strings), two hammer-ons in a row, an octave pop, or a quick triplet. Built for any meter, beat by beat.
+function genKingLG(root,mode,nb,fixed){
+  const TU=TUNING.bass,TS=fixed&&fixed.ts||SR.ts||'4/4',L=(METERS[TS]||METERS['4/4']).L;
+  const rs=[0,1].find(s=>TU[s]%12===root%12),R0=rs!=null?{s:rs,f:0}:(()=>{const f=((root-TU[0])%12+12)%12;return f<=7?{s:0,f}:{s:1,f:((root-TU[1])%12+12)%12}})();
+  const mR=TU[R0.s]+R0.f,hs=R0.s+1,hf=mR+10-TU[hs]<0?mR+22-TU[hs]:mR+10-TU[hs];
+  const T=()=>({s:'T',m:mR,pos:{...R0},muted:false}),t=()=>({s:'T',muted:true}),S=()=>({s:'S',muted:true});
+  const P=()=>{const q=posFor(mR+12,[2,3],Math.max(1,R0.f),R0.f+5,TU)||{s:2,f:mR+12-TU[2]};return {s:'P',m:TU[q.s]+q.f,pos:q,muted:false}};
+  const D=()=>{const g=mR+24-TU[3],d=mR+17-TU[2];return g>=0&&g<=15&&d>=0&&d<=15?{s:'P',m:mR+24,pos:{s:3,f:g},m2:mR+17,pos2:{s:2,f:d},muted:false}:P()};
+  const H=()=>({s:'T',m:TU[hs]+hf,pos:{s:hs,f:hf},muted:false,ham:true}),O=()=>({s:'O',m:TU[hs]+hf+2,pos:{s:hs,f:hf+2},muted:false});
+  const cell=c=>c.split('').map(k=>({T,t,S,P,D,H,O}[k])());
+  const OPEN=[['TSTS','tTSt','TSSt'],['TSTS','tTSt','TStD'],['TSTS','tTSt','TStt'],['TSTt','tTSt','TSSt']],END=['ttHO','SSHO','HOHO','tSHO','TStP','DtHO'];
+  const steps=[];
+  for(let b=0;b<nb;b++){const op=OPEN[Math.floor(Math.random()*OPEN.length)],beats=Math.floor(L/4),half=L%4;let bar=[];
+    for(let q=0;q<beats-1;q++)bar.push(...cell(op[q%op.length]));
+    bar.push(...cell(END[Math.floor(Math.random()*END.length)]));if(half)bar.push(...cell('TS'));
+    // now and then a quick triplet (open E, open E, dead note) in place of a beat, like bar 4 of the song
+    if(beats>=3&&Math.random()<.3){const q=(beats-2)*4;bar[q]={...T(),gun3:true};bar[q+1]={s:'-'};bar[q+2]={...S()};bar[q+3]=t()}
+    bar.forEach(x=>{x.bar=b;steps.push(x)})}
+  steps.forEach((x,i)=>{x.blk=i>>1;x.k=i&1});
+  return {id:newId(),root,mode,steps,box:[Math.max(1,R0.f),Math.max(1,R0.f)+3],style:'king',inst:'slap',spb:L,ts:TS,native:true,...(SR.long?{long:true}:{}),kind:'Love Games-style machine-gun 16ths'}}
 function kingBar(canHammer){
   const M=['TSTS','TSTS','TSTS','TSTP','TSHO','TSTS','TSPS','TTST','TSTT'];
   const pick=()=>M[rnd(M.length)];let s;
@@ -3203,7 +3227,8 @@ function genStyledRiff(st,fixed,instIn){
   const inst=instIn||crMode,ST=varySt(styOf(inst)[st],fixed,inst,st),mk=Object.keys(ST.modes).map(Number),G=geomOf(inst),TU=TUNING[G],NS=TU.length,LOW=G==='guitar'?[0,1,2]:[0,1],HIGH=G==='guitar'?[3,4,5]:[2,3];
   const root=fixed?fixed.root:SR.key==='random'?(ST.keys?slPick(Object.keys(ST.keys).map(Number),Object.values(ST.keys)):rnd(12)):+SR.key,mode=fixed?fixed.mode:SR.mode==='random'?slPick(mk,mk.map(k=>ST.modes[k])):+SR.mode;
   const explicit=fixed?!fixed.band:SR.mode!=='random';
-  if(!ST.cmp&&(fixed&&fixed.long!=null?fixed.long:SR.long)&&!(inst==='slap'&&st==='king')){const nbL=+SR.bars||2;
+  if(inst==='slap'&&st==='king'){const r=genKingLG(root,mode,+SR.bars||1,fixed);if(Math.random()<.35)addGuns(r,.5);return r}
+  if(!ST.cmp&&(fixed&&fixed.long!=null?fixed.long:SR.long)){const nbL=+SR.bars||2;
     if(inst==='slap'){const r=genLongCell(st,ST,root,mode,nbL,fixed,'bass','slap'),s=toSlap(r,SR_STYLES[st]?st:'mix');if(st==='king')addGuns(s,.5);return s}
     return genLongCell(st,ST,root,mode,nbL,fixed,inst)}
   if(ST.compose==='sabbath')return bandColor(genSabbath(ST,root,mode,+SR.bars||1),ST,explicit,mode);
