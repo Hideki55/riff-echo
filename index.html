@@ -741,7 +741,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-2008';
+const APP_VERSION='2026.11.28-2014';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -3131,8 +3131,10 @@ function genLongCell(st,ST,root,mode,nb,fixed,inst,fInst){
   // chromatic approaches (a technique that's on always shows up at least once)
   const FO=Object.fromEntries(featList(fInst||inst,st).map(f=>[f.id,f.on])),has=k=>k in FO,on=k=>!!FO[k];
   const ghostP=Math.min(.45,(ST.ghost||.2)*.6),octP=on('oct')?.4:has('oct')?0:Math.min(.5,ST.oct||0),busy=st==='rocco'||st==='jaco'||st==='flea';
+  if(on('tri')&&!SET.includes(6)){SET.push(6);SET.sort((a,b)=>a-b)} // Claypool's flat 5
   const build=()=>{const LW={...(LONG_W[st]||{gesture:2,pedal:1.5,spoon:1.5,verse:1})};if(on('drone'))LW.pedal=(LW.pedal||1)*1.8;const ty=W(LW);
-    const n=d=>[{k:'N',d},busy&&R()<ghostP?{k:'X'}:null],R0=()=>[R()<ghostP*.6?{k:'X'}:{k:'N',d:0},null],hold=()=>[null,null],ham=(a,b)=>has('ham')&&!on('ham')?[{k:'N',d:b},null]:[{k:'N',d:a},{k:'NO',d:b}];
+    const gal=on('k:galloping thumbs')&&st==='claypool';
+    const n=d=>[{k:'N',d},busy&&R()<ghostP?{k:'X'}:null],R0=()=>[R()<ghostP*.6?{k:'X'}:{k:'N',d:0},gal&&R()<.45?{k:'X'}:null],hold=()=>[null,null],ham=(a,b)=>has('ham')&&!on('ham')?[{k:'N',d:b},null]:[{k:'N',d:a},{k:'NO',d:b}];
     const lift=d=>R()<octP&&d>0&&d<12?d+12:d;let cells=[],name='';
     if(ty==='gesture'){const X=pk(SET.filter(d=>d>=3&&d<=7)),s0=pk([1,1,2]),L=SET.slice(1),asc=[L[Math.min(L.length-1,s0-1)],L[Math.min(L.length-1,s0)],L[Math.min(L.length-1,s0+2)]];
       const lands=pk([asc,asc,[asc[2],asc[1],asc[0]],[asc[0],asc[2],asc[1]]]);const g=Ld=>[R0(),R0(),hold(),n(X),hold(),R0(),n(lift(Ld)),hold()],k=Math.max(1,Math.floor((total-4)/8));
@@ -3160,7 +3162,18 @@ function genLongCell(st,ST,root,mode,nb,fixed,inst,fInst){
       if(q){st0={s:'T',m,pos:q,muted:false};prevPos=q}}
     steps.push(st0)});
   // double stops: a note with the next string up (a 4th or 5th above, or that string ringing open, Claypool-style)
-  if(on('ds')){const cand=steps.map((x,i)=>x.m!=null&&!x.muted&&x.s==='T'&&!x.ham&&x.pos.s<NS-1&&steps[i+1]?.s!=='O'?i:-1).filter(i=>i>=0);let made=0;
+  if(on('ds')&&G==='bass'){
+    // bass double stops live on the D and G strings: the melody note on the G string over a 3rd, 4th, 5th (or the
+    // flat 5) on the D string, or the open D ringing under a G-string melody (Claypool's drone); they replace
+    // some of the riff's non-root notes, keeping the note's letter on top
+    const DS=2,GS=3,scPc=sc.map(d=>(root+d)%12),openD=scPc.includes(TU[DS]%12)||on('drone'),ivs=[3,4,5,7].concat(on('tri')?[6]:[]);
+    const pairFor=m=>{const pc=m%12,out=[];for(let fg=0;fg<=12;fg++){const mg=TU[GS]+fg;if(mg%12!==pc)continue;
+        if(openD&&fg>0)out.push({m:mg,pos:{s:GS,f:fg},m2:TU[DS],pos2:{s:DS,f:0},w:st==='claypool'?3:1.2});
+        for(const iv of ivs){const md=mg-iv,fd=md-TU[DS];if(fd>=1&&fd<=12&&Math.abs(fd-fg)<=2&&scPc.includes(md%12)||fd>=1&&fd<=12&&iv===6&&Math.abs(fd-fg)<=2)out.push({m:mg,pos:{s:GS,f:fg},m2:md,pos2:{s:DS,f:fd},w:iv===5?2:iv===3||iv===4?2.4:1})}}return out};
+    const cand=steps.map((x,i)=>x.m!=null&&!x.muted&&x.s==='T'&&!x.ham&&steps[i+1]?.s!=='O'&&(x.m-rootM)%12!==0?i:-1).filter(i=>i>=0);let made=0;
+    cand.forEach((i,j)=>{if(R()>.45&&!(made<2&&j>=cand.length-2))return;const P=pairFor(steps[i].m);if(!P.length)return;let s=P.reduce((a,b)=>a+b.w,0)*R(),pr=P[0];for(const q of P){s-=q.w;if(s<=0){pr=q;break}}
+      Object.assign(steps[i],{m:pr.m,pos:pr.pos,m2:pr.m2,pos2:pr.pos2,slide:0});made++})}
+  else if(on('ds')){const cand=steps.map((x,i)=>x.m!=null&&!x.muted&&x.s==='T'&&!x.ham&&x.pos.s<NS-1&&steps[i+1]?.s!=='O'?i:-1).filter(i=>i>=0);let made=0;
     cand.forEach((i,j)=>{if(R()>.38&&!(made===0&&j===cand.length-1))return;const x=steps[i],s2=x.pos.s+1,opts=[{s:s2,f:x.pos.f},{s:s2,f:x.pos.f+2},{s:s2,f:0}].filter(q=>q.f>=0&&q.f<=17);
       const q=opts[Math.floor(R()*opts.length)];x.m2=TU[s2]+q.f;x.pos2=q;made++})}
   // slides into notes that move by a step or two
@@ -3297,7 +3310,7 @@ function genStyledRiff(st,fixed,instIn){
             out.push({s:'T',m:pc.m,pos:{s:pc.s,f:pc.f},m2:pc.m+7,pos2:{s:pc.s+1,f:pc.f+2},muted:false});lastT=pc.m;continue}
           if(c==='D'){ // double stop: two strings popped together (3rd, 4th or 5th apart)
             const hs=HIGH[HIGH.length-1],ls=HIGH[HIGH.length-2];
-            const pairs=[];for(const g of spots.filter(q=>q.s===hs))for(const d of spots.filter(q=>q.s===ls&&Math.abs(q.f-g.f)<=2&&(q.f>0||g.f===0))){const iv=g.m-d.m;if(iv>=3&&iv<=7)pairs.push({g,d,w:(iv===5?3:iv===3||iv===4?2.5:1)*(strong.has(deg(g.m))?1.5:1)})}
+            const pairs=[];const dr=ST.pedal&&st==='claypool';for(const g of spots.filter(q=>q.s===hs))for(const d of spots.filter(q=>q.s===ls&&(Math.abs(q.f-g.f)<=2&&(q.f>0||g.f===0)||dr&&q.f===0&&g.f>0))){const iv=g.m-d.m;if(iv>=3&&iv<=7||dr&&d.f===0)pairs.push({g,d,w:(dr&&d.f===0?3:iv===5?3:iv===3||iv===4?2.5:1)*(strong.has(deg(g.m))?1.5:1)})}
             if(pairs.length){const pr=slPick(pairs,pairs.map(q=>q.w));Object.assign(x,{m:pr.g.m,pos:{s:hs,f:pr.g.f},m2:pr.d.m,pos2:{s:ls,f:pr.d.f}})}}
           out.push(x);continue}
       }
