@@ -748,7 +748,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.29-0158';
+const APP_VERSION='2026.11.29-0200';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -3645,10 +3645,12 @@ function ds4Fix(r,force){if(!r||geomOf(r.inst||'slap')!=='bass'||!(force||ds4On(
   const sc=scaleOf(r.mode).map(d=>(r.root+d)%12),inS=m=>sc.includes(((m%12)+12)%12),S=r.steps,L=SPB(r),ds=x=>x&&x.m2!=null&&x.m3==null&&!x.muted&&x.pos&&x.pos2&&x.pos2.s===x.pos.s+1&&x.pos2.f===x.pos.f;
   const perBar={};
   for(let i=0;i<S.length-1;i++){const x=S[i],n=S[i+1];if(!ds(x)||x.ham||x.pull||x.s==='O'||x.s==='L')continue;
-    if(ds(n)&&n.pos.s===x.pos.s&&n.pos.f>x.pos.f&&n.pos.f-x.pos.f<=4&&n.s!=='O'&&n.s!=='L'){x.ham=true;n.s='O';n.slide=0;i++;continue}  // already the next shape up
+    if(ds(n)&&n.pos.s===x.pos.s&&n.pos.f!==x.pos.f&&Math.abs(n.pos.f-x.pos.f)<=4&&n.s!=='O'&&n.s!=='L'){if(n.pos.f>x.pos.f){x.ham=true;n.s='O'}else{x.pull=true;n.s='L'}n.slide=0;i++;continue}  // already the next shape up or down
     const b=Math.floor(i/L);if(!(n.s==='-'||n.muted)||(i+1)%L===0||(perBar[b]||0)>=2||Math.random()>.5)continue;
-    for(const d of [2,1,3]){const f=x.pos.f+d;if(f>15)break;const m=TU[x.pos.s]+f;if(!inS(m)||!inS(m+5))continue;
-      Object.assign(n,{s:'O',m,pos:{s:x.pos.s,f},m2:m+5,pos2:{s:x.pos.s+1,f},muted:false,slide:0,vel:.85});x.ham=true;perBar[b]=(perBar[b]||0)+1;i++;break}}
+    // up (hammer-on) or down (pull-off), both left-hand sounds, never the slide sound
+    const dn=Math.random()<.45&&x.pos.f>=1,dirs=dn?[-2,-1,-3,2,1,3]:[2,1,3,-2,-1,-3];
+    for(const d of dirs){const f=x.pos.f+d;if(f>15||f<0)continue;const m=TU[x.pos.s]+f;if(!inS(m)||!inS(m+5))continue;
+      Object.assign(n,{s:d>0?'O':'L',m,pos:{s:x.pos.s,f},m2:m+5,pos2:{s:x.pos.s+1,f},muted:false,slide:0,vel:.85});if(d>0)x.ham=true;else x.pull=true;perBar[b]=(perBar[b]||0)+1;i++;break}}
   r.v=(r.v||0)+1;return r}
 // ---- Bass tunings: standard, drop D, D standard (the whole bass a step down, as with a tuning pedal) ----
 // Standard <-> D standard keeps the frets (so a D-standard riff reads as the same shapes in E standard, a step higher);
