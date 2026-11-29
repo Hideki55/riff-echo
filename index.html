@@ -748,7 +748,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.29-0131';
+const APP_VERSION='2026.11.29-0146';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -3624,7 +3624,11 @@ function genStyledRiff(st,fixed,instIn){
     steps.forEach((x,i)=>{if(x.s==='T'&&!x.muted&&x.m!=null&&!x.ham&&!x.pull&&x.m2==null&&x.m%12!==root%12&&steps[i+1]?.s!=='O'&&Math.random()<.75)Object.assign(x,{m:TUb[rp.s]+rp.f,pos:{...rp},slide:0})});}
   return out;
 }
-function genSlapRiff(){const r0=genSlapRiff0(),r=SR.ts&&SR.ts!=='4/4'?meterize(r0,SR.ts):r0;if(crMode==='bass'&&SR.tuneSel&&SR.tuneSel!=='auto')retune(r,SR.tuneSel);ds4Fix(r);playFix(r);return r}
+function genSlapRiff(){let r=genSlapRiff1();
+  // with 4ths on you want to hear double stops: try a few more riffs if one came out with none
+  if(crMode==='bass'&&ds4On())for(let k=0;k<8&&!r.steps.some(x=>x.m2!=null&&x.m3==null&&!x.muted);k++)r=genSlapRiff1();
+  return r}
+function genSlapRiff1(){const r0=genSlapRiff0(),r=SR.ts&&SR.ts!=='4/4'?meterize(r0,SR.ts):r0;if(crMode==='bass'&&SR.tuneSel&&SR.tuneSel!=='auto')retune(r,SR.tuneSel);ds4Fix(r);playFix(r);return r}
 // "Double stops as 4ths": every two-note double stop becomes the lower note plus the same fret one string up
 // (D string fret 5 + G string fret 5). The lower note keeps its string and fret; if it sits on the top string,
 // it moves to the same note one string down first so there's a string above it.
@@ -3833,7 +3837,13 @@ $('srFeat').onclick=e=>{const b=e.target.closest('[data-feat]');if(!b)return;con
   if(cur.on&&/^[kw]:/.test(id)){const pre=id.slice(0,2),kinds=fl.filter(f=>f.id.startsWith(pre)&&f.on);const total=(FEATS[fi][fs]||[]).filter(x=>x[0].startsWith(pre)).length;
     const hasMain=id.startsWith('k:')&&(styOf(fi==='slap'?'slap':fi)[fs]||{}).kinds&&!(FEATS[fi][fs]||[]).some(x=>x[0]==='k:'+(styOf(fi==='slap'?'slap':fi)[fs].kinds[0].name));
     if(!hasMain&&kinds.length<=1){toast('Keep at least one kind of riff on');return}}
-  SR.feat=SR.feat||{};SR.feat[k]={...(SR.feat[k]||{}),[id]:!cur.on};saveS();renderSRControls();
+  SR.feat=SR.feat||{};SR.feat[k]={...(SR.feat[k]||{}),[id]:!cur.on};
+  // 4ths need double stops: turning 4ths on turns Double stops on; turning Double stops off turns 4ths off
+  const dsF=fl.find(f=>f.id==='ds'||f.id==='k:double stops and chords');
+  if(id==='ds4'&&!cur.on&&dsF&&!dsF.on){SR.feat[k][dsF.id]=true;saveS();renderSRControls();srNew();toast('Double stops on, played as 4ths');return}
+  if(dsF&&id===dsF.id&&cur.on)SR.feat[k].ds4=false;
+  saveS();renderSRControls();
+  if(id==='ds4'&&!cur.on&&SR.riff&&!SR.riff.steps.some(x=>x.m2!=null&&x.m3==null&&!x.muted)){srNew();toast('Double stops as 4ths: on');return}
   if(id==='ds4'&&SR.riff){const r=SR.riff;if(!cur.on){r.preDs4=JSON.stringify(r.steps);ds4Fix(r,true);playFix(r,{noOct:true})}else if(r.preDs4){r.steps=JSON.parse(r.preDs4);delete r.preDs4;r.v=(r.v||0)+1}
     saveS();renderSR();slSoftRestart();toast(`${cur.name}: ${cur.on?'off':'on'}`);return}
   srNew();toast(`${cur.name}: ${cur.on?'off':'on'}`)};
