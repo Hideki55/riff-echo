@@ -748,7 +748,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.29-0102';
+const APP_VERSION='2026.11.29-0116';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -3298,6 +3298,7 @@ function bandColor(r,ST,explicit,mode){
 // Shared techniques (what turning one off/on does) and, per player, which ones they get and their default.
 // 'k:<kind>' toggles one of the player's kinds of riff, 'w:<way>' one of a band's kinds of riff.
 const FT={
+  ds4:{name:'Double stops as 4ths'},   // handled after the riff is written (ds4Fix)
   ds:{name:'Double stops',on:{add:{A:['T-D-','T--D'],B:['--D-','D-P-','-D-D','TD--','D---']},need:'D'},off:{rep:[['D','P']]}},
   ham:{name:'Hammer-ons',off:{rep:[['HO','T-'],['H','T'],['O','-']]}},
   pull:{name:'Pull-offs',off:{rep:[['L','-']],set:{pullP:0,pullOpen:0}},offBand:{rep:[['L','X']],set:{pullP:0}}},
@@ -3312,17 +3313,17 @@ const FT={
   push:{name:'Pushed chord changes',off:{set:{pushP:0}}},
   inv:{name:'Inverted chords',off:{set:{inv:0}}}};
 const FEATS={
-  slap:{mix:[['ds',0],['ham',1],['pull',1],['lhs',1],['oct',1],['slide',1]],
-    graham:[['oct',1],['ds',0],['ham',1],['lhs',1],['slide',1],['k:busy octave 16ths',1],['k:sparse funk with space',1]],
-    king:[['ds',1,'Double stops'],['lhs',1],['oct',1],['ham',1],['chrom',1,'Walk-ups']],
-    flea:[['ds',0],['ham',1],['oct',1],['drone',1,'Open-string thumbing'],['chrom',1],['lhs',1],['k:melodic pentatonic pops',1],['k:laid-back groove with space',1]],
-    claypool:[['ds',0],['drone',1],['tri',1],['pull',1],['k:galloping thumbs',1],['k:pop melody on the G string',1]],
-    miller:[['ds',1],['slide',1],['oct',1],['ham',1],['k:busier 16th funk',1],['k:double stops',1,'Double-stop riffs']],
-    wooten:[['ham',1],['ds',0],['k:thumb grooves',1]]},
-  bass:{mix:[['k:sparse',1,'Sparse lines'],['k:driving 8ths',1,'Driving 8ths'],['chrom',1],['slide',1],['ds',0]],
+  slap:{mix:[['ds',0],['ds4',0,'Double stops as 4ths'],['ham',1],['pull',1],['lhs',1],['oct',1],['slide',1]],
+    graham:[['oct',1],['ds',0],['ds4',0,'Double stops as 4ths'],['ham',1],['lhs',1],['slide',1],['k:busy octave 16ths',1],['k:sparse funk with space',1]],
+    king:[['ds',1,'Double stops'],['ds4',0,'Double stops as 4ths'],['lhs',1],['oct',1],['ham',1],['chrom',1,'Walk-ups']],
+    flea:[['ds',0],['ds4',0,'Double stops as 4ths'],['ham',1],['oct',1],['drone',1,'Open-string thumbing'],['chrom',1],['lhs',1],['k:melodic pentatonic pops',1],['k:laid-back groove with space',1]],
+    claypool:[['ds',0],['ds4',0,'Double stops as 4ths'],['drone',1],['tri',1],['pull',1],['k:galloping thumbs',1],['k:pop melody on the G string',1]],
+    miller:[['ds',1],['ds4',0,'Double stops as 4ths'],['slide',1],['oct',1],['ham',1],['k:busier 16th funk',1],['k:double stops',1,'Double-stop riffs']],
+    wooten:[['ham',1],['ds',0],['ds4',0,'Double stops as 4ths'],['k:thumb grooves',1]]},
+  bass:{mix:[['k:sparse',1,'Sparse lines'],['k:driving 8ths',1,'Driving 8ths'],['chrom',1],['slide',1],['ds',0],['ds4',0,'Double stops as 4ths']],
     jamerson:[['chrom',1],['k:walking 8ths with chromatic approaches',1,'Walking 8ths'],['k:sparse ballad line with pickups',1,'Sparse ballad lines'],['slide',1]],
-    chancellor:[['k:melodic high line over a drone',1,'Moody melodic lines'],['k:odd groupings',1,'Odd groupings'],['k:slow and heavy',1,'Slow and heavy'],['slide',1],['ds',1,'Chords / double stops']],
-    jaco:[['k:melodic high-register line',1,'Melodic high lines'],['k:double stops and chords',1,'Double stops and chords'],['chrom',1],['slide',1]],
+    chancellor:[['k:melodic high line over a drone',1,'Moody melodic lines'],['k:odd groupings',1,'Odd groupings'],['k:slow and heavy',1,'Slow and heavy'],['slide',1],['ds',1,'Chords / double stops'],['ds4',0,'Double stops as 4ths']],
+    jaco:[['k:melodic high-register line',1,'Melodic high lines'],['k:double stops and chords',1,'Double stops and chords'],['ds4',0,'Double stops as 4ths'],['chrom',1],['slide',1]],
     rocco:[['k:staccato 8ths',1,'Staccato 8ths'],['chrom',1]],
     kaye:[['k:Motown 8ths',1,'Motown 8ths'],['k:syncopated funk',1,'Syncopated funk'],['chrom',1],['slide',1]]},
   guitar:{mix:[['k:power-chord riff',1,'Power-chord riffs'],['k:single-note line',1,'Single-note lines'],['slide',1],['chrom',1]],
@@ -3620,7 +3621,20 @@ function genStyledRiff(st,fixed,instIn){
     steps.forEach((x,i)=>{if(x.s==='T'&&!x.muted&&x.m!=null&&!x.ham&&!x.pull&&x.m2==null&&x.m%12!==root%12&&steps[i+1]?.s!=='O'&&Math.random()<.75)Object.assign(x,{m:TUb[rp.s]+rp.f,pos:{...rp},slide:0})});}
   return out;
 }
-function genSlapRiff(){const r0=genSlapRiff0(),r=SR.ts&&SR.ts!=='4/4'?meterize(r0,SR.ts):r0;if(crMode==='bass'&&SR.tuneSel&&SR.tuneSel!=='auto')retune(r,SR.tuneSel);playFix(r);return r}
+function genSlapRiff(){const r0=genSlapRiff0(),r=SR.ts&&SR.ts!=='4/4'?meterize(r0,SR.ts):r0;if(crMode==='bass'&&SR.tuneSel&&SR.tuneSel!=='auto')retune(r,SR.tuneSel);ds4Fix(r);playFix(r);return r}
+// "Double stops as 4ths": every two-note double stop becomes a 4th, the two notes stacked at the same fret on
+// neighbouring strings (one finger). The top note (the melody) stays; the lower note becomes the note a 4th under it.
+// If that note isn't in the mode, the lower note stays and the top becomes the 4th above it; if neither fits, it's left.
+function ds4On(){try{const [fi,fs]=featKey();return !!(featList(fi,fs).find(f=>f.id==='ds4')||{}).on}catch(e){return false}}
+function ds4Fix(r,force){if(!r||geomOf(r.inst||'slap')!=='bass'||!(force||ds4On()))return r;const TU=r.tune||TUNING.bass,sc=scaleOf(r.mode).map(d=>(r.root+d)%12),inS=m=>sc.includes(((m%12)+12)%12);
+  for(const x of r.steps){if(x.m2==null||x.m3!=null||!x.pos||!x.pos2||x.muted)continue;
+    const hi=x.m>=x.m2?{m:x.m,p:x.pos}:{m:x.m2,p:x.pos2},lo=x.m>=x.m2?{m:x.m2,p:x.pos2}:{m:x.m,p:x.pos};
+    const at=(m,s)=>{if(s<0||s>=TU.length)return null;const f=m-TU[s];return f>=0&&f<=17?{s,f}:null};
+    let a=null,b=null;
+    for(const s of [hi.p.s,hi.p.s+1,hi.p.s-1]){const top=at(hi.m,s),bot=at(hi.m-5,s-1);if(top&&bot&&top.f===bot.f&&inS(hi.m-5)){a={m:hi.m,p:top};b={m:hi.m-5,p:bot};break}}
+    if(!a)for(const s of [lo.p.s,lo.p.s-1,lo.p.s+1]){const bot=at(lo.m,s),top=at(lo.m+5,s+1);if(top&&bot&&top.f===bot.f&&inS(lo.m+5)){a={m:lo.m+5,p:top};b={m:lo.m,p:bot};break}}
+    if(!a)continue;x.m=a.m;x.pos=a.p;x.m2=b.m;x.pos2=b.p;x.slide=0}
+  r.v=(r.v||0)+1;return r}
 // ---- Bass tunings: standard, drop D, D standard (the whole bass a step down, as with a tuning pedal) ----
 // Standard <-> D standard keeps the frets (so a D-standard riff reads as the same shapes in E standard, a step higher);
 // drop D <-> D standard keeps the notes (the low string stays put, the other strings move two frets). Drop D to
@@ -3786,7 +3800,7 @@ function srBarsChange(v){if(/^L/.test(v)||SR.long){const L=/^L/.test(v);SR.long=
   const r=SR.riff,nb=+v;SR.bars=nb;if(!r){srNew();return}const L=SPB(r),cur=r.steps.length/L;if(cur===nb){saveS();return}
   if(nb<cur){r.steps=r.steps.slice(0,nb*L)}
   else{// keep your bars, write the new ones to fit (same player, key and mode)
-    const f0=meterize(genStyledRiff(r.style||'mix',{root:r.root,mode:r.mode,band:!!r.bandMode,fv:r.fv,lo:r.box?r.box[0]:undefined,seed:r.seed,tune:r.seed!=null?r.tune||null:undefined},r.inst||'slap'),r.ts,r.tmap),f=retune(f0,tuningOf(r));
+    const f0=meterize(genStyledRiff(r.style||'mix',{root:r.root,mode:r.mode,band:!!r.bandMode,fv:r.fv,lo:r.box?r.box[0]:undefined,seed:r.seed,tune:r.seed!=null?r.tune||null:undefined},r.inst||'slap'),r.ts,r.tmap),f=ds4Fix(retune(f0,tuningOf(r)));
     const add=f.steps.slice(cur*L,nb*L).map(x=>({...x}));r.steps=r.steps.concat(add);playFix(r)}
   r.steps.forEach((x,i)=>{x.bar=Math.floor(i/L)});delete r.base;r.colorMode=null;r.v=(r.v||0)+1;SR.barOn=null;saveS();renderSR();slSoftRestart()}
 $('srPlay').onclick=()=>slBus&&slKind==='riff'?slapStop():slapPlay('riff');
@@ -3800,7 +3814,7 @@ function srRegenBar(b){
   const r=SR.riff;if(!r)return;const L=SPB(r),nb=r.steps.length/L,keepBars=SR.bars,sig=a=>a.map(x=>x.s+(x.m??'')+(x.muted?'x':'')).join();
   const cur=sig(r.steps.slice(b*L,b*L+L));let bar=null;
   SR.bars=nb;
-  try{for(let k=0;k<8&&!bar;k++){const FX={long:!!r.long,ts:r.ts,root:r.root,mode:r.mode,band:!!r.bandMode,fv:r.fv,lo:r.box[0],seed:r.seed,regen:r.seed!=null?b:null,tune:r.seed!=null?r.tune||null:undefined},f=/^slap_of_/.test(r.style||'')?toSlap(genStyledRiff(r.style.slice(8),FX,'bass'),'mix'):genStyledRiff(r.style||'mix',FX,r.inst||'slap'),fm=retune(meterize(f,r.ts,r.tmap),tuningOf(r)),cand=fm.steps.slice(b*L,b*L+L);if(sig(cand)!==cur)bar=cand}}
+  try{for(let k=0;k<8&&!bar;k++){const FX={long:!!r.long,ts:r.ts,root:r.root,mode:r.mode,band:!!r.bandMode,fv:r.fv,lo:r.box[0],seed:r.seed,regen:r.seed!=null?b:null,tune:r.seed!=null?r.tune||null:undefined},f=/^slap_of_/.test(r.style||'')?toSlap(genStyledRiff(r.style.slice(8),FX,'bass'),'mix'):genStyledRiff(r.style||'mix',FX,r.inst||'slap'),fm=ds4Fix(retune(meterize(f,r.ts,r.tmap),tuningOf(r))),cand=fm.steps.slice(b*L,b*L+L);if(sig(cand)!==cur)bar=cand}}
   finally{SR.bars=keepBars}
   if(!bar){toast('Couldn’t find a different version, try again');return}
   r.steps.splice(b*L,L,...bar.map(x=>Object.assign({},x,{bar:b})));
@@ -3816,7 +3830,10 @@ $('srFeat').onclick=e=>{const b=e.target.closest('[data-feat]');if(!b)return;con
   if(cur.on&&/^[kw]:/.test(id)){const pre=id.slice(0,2),kinds=fl.filter(f=>f.id.startsWith(pre)&&f.on);const total=(FEATS[fi][fs]||[]).filter(x=>x[0].startsWith(pre)).length;
     const hasMain=id.startsWith('k:')&&(styOf(fi==='slap'?'slap':fi)[fs]||{}).kinds&&!(FEATS[fi][fs]||[]).some(x=>x[0]==='k:'+(styOf(fi==='slap'?'slap':fi)[fs].kinds[0].name));
     if(!hasMain&&kinds.length<=1){toast('Keep at least one kind of riff on');return}}
-  SR.feat=SR.feat||{};SR.feat[k]={...(SR.feat[k]||{}),[id]:!cur.on};saveS();renderSRControls();srNew();toast(`${cur.name}: ${cur.on?'off':'on'}`)};
+  SR.feat=SR.feat||{};SR.feat[k]={...(SR.feat[k]||{}),[id]:!cur.on};saveS();renderSRControls();
+  if(id==='ds4'&&SR.riff){const r=SR.riff;if(!cur.on){r.preDs4=JSON.stringify(r.steps);ds4Fix(r,true);playFix(r,{noOct:true})}else if(r.preDs4){r.steps=JSON.parse(r.preDs4);delete r.preDs4;r.v=(r.v||0)+1}
+    saveS();renderSR();slSoftRestart();toast(`${cur.name}: ${cur.on?'off':'on'}`);return}
+  srNew();toast(`${cur.name}: ${cur.on?'off':'on'}`)};
 // same riff, different mode colour: always recoloured from the riff as first written, so you can switch back
 chg('srColor',v=>{const r=SR.riff;if(!r)return;if(!r.base)r.base={steps:JSON.parse(JSON.stringify(r.steps)),mode:r.mode,bandMode:!!r.bandMode};
   const TU=r.tune||TUNING[geomOf(r.inst||'slap')];
