@@ -741,7 +741,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-2053';
+const APP_VERSION='2026.11.28-2057';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -3203,7 +3203,7 @@ function genStyledRiff(st,fixed,instIn){
   const inst=instIn||crMode,ST=varySt(styOf(inst)[st],fixed,inst,st),mk=Object.keys(ST.modes).map(Number),G=geomOf(inst),TU=TUNING[G],NS=TU.length,LOW=G==='guitar'?[0,1,2]:[0,1],HIGH=G==='guitar'?[3,4,5]:[2,3];
   const root=fixed?fixed.root:SR.key==='random'?(ST.keys?slPick(Object.keys(ST.keys).map(Number),Object.values(ST.keys)):rnd(12)):+SR.key,mode=fixed?fixed.mode:SR.mode==='random'?slPick(mk,mk.map(k=>ST.modes[k])):+SR.mode;
   const explicit=fixed?!fixed.band:SR.mode!=='random';
-  if(!ST.cmp&&(fixed&&fixed.long!=null?fixed.long:SR.long)){const nbL=+SR.bars||2;
+  if(!ST.cmp&&(fixed&&fixed.long!=null?fixed.long:SR.long)&&!(inst==='slap'&&st==='king')){const nbL=+SR.bars||2;
     if(inst==='slap'){const r=genLongCell(st,ST,root,mode,nbL,fixed,'bass','slap'),s=toSlap(r,SR_STYLES[st]?st:'mix');if(st==='king')addGuns(s,.5);return s}
     return genLongCell(st,ST,root,mode,nbL,fixed,inst)}
   if(ST.compose==='sabbath')return bandColor(genSabbath(ST,root,mode,+SR.bars||1),ST,explicit,mode);
@@ -3670,7 +3670,7 @@ function renderTab(){
     for(let i=0;i<L;i++){const x=st[b*L+i],cx=X0+i*W+W/2;
       if(E8?i%2===0:i%4===0){const ga=E8&&((METERS[SR.riff.ts]||{}).acc||[]).includes(i);h+=`<text x="${cx}" y="${y0+SY[n-1]+21}" text-anchor="middle" font-size="${ga?13:11}" font-weight="800" fill="${ga?'var(--acc)':'var(--muted)'}">${E8?i/2+1:i/4+1}</text>`}
       if(x.s==='-')continue;
-      const tech=x.gun?'TSP×2':TECH[x.s]||'';
+      const tech=x.gun?'MG':TECH[x.s]||'';
       if(tech)h+=`<text x="${cx}" y="${y0+15}" text-anchor="middle" font-size="${tech.length>1?8:10}" font-weight="800" fill="${SLCOL[x.s]||'var(--ink)'}">${tech}</text>`;
       const num=(p,txt,col)=>`<rect x="${cx-7}" y="${y0+yOf(p.s)-6.5}" width="14" height="13" fill="var(--bg)"/><text x="${cx}" y="${y0+yOf(p.s)+4}" text-anchor="middle" font-size="${txt.length>2?9:11}" font-weight="800" fill="${col}">${txt}</text>`;
       if(x.muted||x.m==null){
@@ -3680,7 +3680,7 @@ function renderTab(){
       if(x.s==='T'||x.s==='H')lastTs=x.pos.s;if(x.s==='P')lastPs=x.pos.s;
       h+=num(x.pos,(x.slide?'/':'')+x.pos.f,'var(--ink)');
       if(x.pos2)h+=num(x.pos2,String(x.pos2.f),'var(--ink)');if(x.pos3)h+=num(x.pos3,String(x.pos3.f),'var(--ink)');
-      if(x.gun){h+=num(x.gun.pos,String(x.gun.pos.f),'var(--ink)');h+=`<path d="M${cx-6} ${y0+19}h${W*4-8}" stroke="var(--acc)" stroke-width="1.5"/><text x="${cx+W*1.5}" y="${y0+27}" text-anchor="middle" font-size="9" font-weight="800" fill="var(--acc)">machine gun</text>`}
+      if(x.gun){h+=num(x.gun.pos,String(x.gun.pos.f),'var(--ink)');h+=`<path d="M${cx-6} ${y0+20}h${W*3}" stroke="var(--acc)" stroke-width="1.5"/><text x="${cx+W*1.5-3}" y="${y0+16}" text-anchor="middle" font-size="8" font-weight="800" fill="var(--acc)">TSP TSP</text>`}
       if((x.s==='O'||x.s==='L')&&i>0){const px=cx-W,yy=y0+yOf(x.pos.s)-8;h+=`<path d="M${px} ${yy}Q${px+W/2} ${yy-8} ${cx} ${yy}" fill="none" stroke="var(--mint)" stroke-width="1.8"/>`}
     }
     h+='</g>'}
