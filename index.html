@@ -748,7 +748,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.29-0208';
+const APP_VERSION='2026.11.29-0213';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -3684,13 +3684,15 @@ const PF_LIM=(gap,tempo,bass)=>{const b=bass?(gap<=1?3:gap===2?5:gap<=4?7:99):(g
 // in time becomes a dead note (the rhythm stays), and a 4ths move that can't be reached is taken out.
 function pfFrets(x){return [x.pos,x.pos2,x.pos3].filter(Boolean).filter(q=>q.f>0).map(q=>q.f)}
 function pfMove(a,b){const A=pfFrets(a),B=pfFrets(b);if(!A.length||!B.length)return 0;return Math.min(...B.map(f=>Math.min(...A.map(g=>Math.abs(f-g)))))}
-function playFix(r,opt={}){if(!r||!r.steps)return r;const st=r.steps,N=st.length,G=geomOf(r.inst||'slap'),TU=r.tune||TUNING[G],tempo=opt.tempo||SR.tempo||100,slap=(r.inst||'slap')==='slap';
+function playFix(r,opt={}){if(!r||!r.steps)return r;const st=r.steps,N=st.length,G0=geomOf(r.inst||'slap'),
+  // Mark King keeps the earlier, looser check (his open-E and left-hand-slap grooves as they were)
+  king=/king/.test(r.style||''),G=king&&G0==='bass'?'bassK':G0,TU=r.tune||TUNING[G0],tempo=opt.tempo||SR.tempo||100,slap=(r.inst||'slap')==='slap';
   const ev=[];st.forEach((x,i)=>{if(x.m!=null&&!x.muted&&x.pos)ev.push(i)});if(ev.length<2)return r;
   const locked=x=>x.ham||x.pull||x.s==='O'||x.s==='L';
   const strOK=(x,s)=>!slap||(x.s==='P'?s>=2:x.s==='T'||x.s==='H'?s<=2:true);
   // every way to play a step at pitch shift d: single notes on any string, chords as the same shape on other strings
   const voicings=(x,d)=>{const out=[];if(x.m2==null){TU.forEach((o,s)=>{const f=x.m+d-o;if(f>=0&&f<=(G==='guitar'?17:15)&&strOK(x,s))out.push({m:x.m+d,pos:{s,f}})});return out}
-    if(G==='bass'&&(x.m3!=null||/claypool/.test(r.style||'')))return out; // Claypool's double stops stay on the D and G strings
+    if(G==='bassK'||G==='bass'&&(x.m3!=null||/claypool/.test(r.style||'')))return out; // Claypool's double stops stay on the D and G strings
     const parts=[['pos','m'],['pos2','m2'],['pos3','m3']].filter(([p])=>x[p]),SH=G==='bass'?1:2;
     for(let sh=-SH;sh<=SH;sh++){const v={};let ok=true;for(const [p,k] of parts){const s=x[p].s+sh,m=x[k]+d;if(s<0||s>=TU.length){ok=false;break}const f=m-TU[s];if(f<0||f>17){ok=false;break}v[p]={s,f};v[k]=m}if(ok)out.push(v)}return out};
   let fixed=0,left=0;
@@ -3700,7 +3702,7 @@ function playFix(r,opt={}){if(!r||!r.steps)return r;const st=r.steps,N=st.length
     if(locked(b)){
       // a 4ths double-stop move that lands too far from the note before: take the move out (the second shape becomes a dead note)
       const mv=b.ds4mv?b:a.ds4mv?a:null,from=mv&&st[st.indexOf(mv)-1];
-      if(G==='bass'&&mv&&from){Object.assign(mv,{s:slap?'S':'T',muted:true,m:undefined,pos:undefined,m2:undefined,pos2:undefined,slide:0});delete mv.ds4mv;delete from.ham;delete from.pull;fixed++;continue}
+      if(G0==='bass'&&mv&&from){Object.assign(mv,{s:slap?'S':'T',muted:true,m:undefined,pos:undefined,m2:undefined,pos2:undefined,slide:0});delete mv.ds4mv;delete from.ham;delete from.pull;fixed++;continue}
       // a hammer-on or pull-off the hand can't get to in time: the note before it becomes a dead note instead
       if(G==='bass'&&gap<=4&&!locked(a)&&ia!==ib){Object.assign(a,{muted:true,m:undefined,pos:undefined,m2:undefined,pos2:undefined,m3:undefined,pos3:undefined,slide:0});if(slap&&a.s==='H')a.s='S';fixed++;continue}
       left++;continue}
