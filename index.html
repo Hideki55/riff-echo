@@ -741,7 +741,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-2136';
+const APP_VERSION='2026.11.28-2159';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2344,7 +2344,7 @@ const BASS_STYLES={
   // Justin Chancellor (Tool): picked, a droning open string under higher melodic notes, hypnotic repetition,
   // odd groupings (7+7+2, 3+3+3+3+4…) laid over straight 4/4, Phrygian/Dorian colours
   chancellor:{kinds:[{w:2.5,name:'odd groupings'},{w:1,name:'melodic high line over a drone',linear:false,shape:'AABC',A:['TPTP','T-PP','TP-P'],B:['PTPT','P-PT','TPPT','-PTP'],pedal:.6,popStr:[2,3]},{w:1,name:'slow and heavy',linear:false,shape:'ABAC',A:['T---','T--T'],B:['----','T-T-','--T-','T---'],slide:.35}],name:'Justin Chancellor: Tool-style odd groupings',sound:'pick',tempo:112,beat:'rock:0',modes:{2:3,1:2,5:2},linear:'odd',
-    keys:{2:4,4:3,9:2,7:1,0:.5,5:.5,11:.3,1:.2,3:.2,6:.2,8:.2,10:.2},A:['T-TP'],B:['T-TP'],pedal:.7,droneD:.6,
+    keys:{2:8,9:2,4:1.5,7:1},A:['T-TP'],B:['T-TP'],pedal:.7,droneD:.6,
     oct:.35,ghost:.05,thumbDeg:{0:5,7:2,1:2,10:1.5},popDeg:{0:3,7:3,3:2,1:2,10:1.5},chrom:.1,maxRing:16,
     choke:.25,slide:.08,lag:{P:.001,dead:0,LH:.002},jit:.003,vary:.04},
   // Jaco: fingerstyle 16ths with left-hand-muted staccato notes, octaves, chromatic movement, Dorian funk
@@ -2638,6 +2638,63 @@ function genKingLG(root,mode,nb,fixed){
   steps.forEach((x,i)=>{x.blk=i>>1;x.k=i&1});
   const nm=namesFor(root,mode),moves=prog.some(d=>d)?' over '+prog.map(d=>nm[(root+d)%12]).join(' → '):'';
   return {id:newId(),root,mode,steps,box:[1,5],style:'king',inst:'slap',spb:L,ts:TS,native:true,...(SR.long?{long:true}:{}),kind:'Mark King groove'+(usedMelo?' with a melodic hammer-and-pop bar':'')+moves}}
+// Justin Chancellor (Tool), from tabs of Schism, The Pot and Forty Six & 2: drop D, played with a pick, and built
+// from a few kinds of bar (each riff leans on one and answers with another; the Techniques toggles choose which):
+//  dyads    Schism's intro - two-note chords on the D and G strings (6ths, 3rds, 4ths) moving in a lopsided
+//           3+3+2 rhythm, sliding into the next shape, sometimes pulled off to the open D
+//  hammers  Schism's verse - the open D hammered up the neck (0h10h12) answered by high notes on the G string
+//           (10, 9), the open D ringing back between them
+//  odd      Forty Six & 2 / odd groupings - the low D pedal with dead notes, accents falling in groups of 3+3+2
+//           (or 3+3+3+3+2+2), the 3rd and 5th frets for the moving notes
+//  pot      The Pot - a syncopated single-string line up and down the D string, funk-like, with space
+//  heavy    slow and heavy - big held low notes with slides
+function genChancellor(root,mode,nb,fixed){
+  const TU=[26,33,38,43],TS=fixed&&fixed.ts||SR.ts||'4/4',L=(METERS[TS]||METERS['4/4']).L,rn=n=>Math.floor(Math.random()*n),pk=a=>a[rn(a.length)];
+  const W=o=>{let s=Object.values(o).reduce((a,b)=>a+b,0)*Math.random();for(const k in o){s-=o[k];if(s<=0)return k}return Object.keys(o)[0]};
+  const sc=scaleOf(mode).map(d=>(root+d)%12),inS=m=>sc.includes(((m%12)+12)%12);
+  const FO=Object.fromEntries(featList('bass','chancellor').map(f=>[f.id,f.on]));
+  const kinds={};if(FO.ds)kinds.dyads=2.6;if(FO['k:melodic high line over a drone'])kinds.hammers=2.2;if(FO['k:odd groupings']){kinds.odd=2.4;kinds.pot=1.8}if(FO['k:slow and heavy'])kinds.heavy=1.1;if(!Object.keys(kinds).length)kinds.odd=1;
+  const rf=((root-TU[0])%12+12)%12,mR=TU[0]+rf;          // the low root on the dropped D string
+  const N=(s,f,o={})=>({s:'T',m:TU[s]+f,pos:{s,f},muted:false,...o}),X=()=>({s:'T',muted:true}),R=()=>({s:'-'});
+  const fr=(s,m)=>{let f=m-TU[s];while(f<0)f+=12;while(f>15)f-=12;return f};
+  const groups=n=>{const opts={8:[[3,3,2]],12:[[3,3,3,3],[3,3,2,2,2]],14:[[3,3,2,3,3],[3,3,3,3,2]],16:[[3,3,2,3,3,2],[3,3,3,3,2,2],[3,3,3,3,4]],20:[[3,3,2,3,3,2,2,2],[3,3,3,3,2,3,3]],28:[[3,3,2,3,3,2,3,3,2,2,2,2],[3,3,3,3,2,3,3,3,3,2]],10:[[3,3,2,2]],6:[[3,3]]};return pk(opts[n]||[Array(Math.floor(n/2)).fill(2).concat(n%2?[1]:[])])};
+  const bar={
+    dyads:()=>{// lower note on the D string, upper on the G string; sizes like Schism's 8, 4, 5, 4 semitones
+      const lowD=[0,1,2,3,4,5,7,8,10].map(f=>({f,m:TU[2]+fr(2,TU[2]+f+((root-TU[2])%12+12)%12-((root-TU[2])%12+12)%12)})).filter(q=>inS(TU[2]+q.f));
+      const pairs=[];for(const q of lowD)for(const iv of [8,4,5,3,9]){const mg=TU[2]+q.f+iv,g=mg-TU[3];if(g>=0&&g<=12&&inS(mg)&&Math.abs(g-q.f)<=4)pairs.push({d:q.f,g,iv})}
+      if(pairs.length<3)return bar.odd();
+      let seq=[];let cur=pk(pairs.filter(p=>p.d<=3).concat(pairs.slice(0,2)));for(let i=0;i<4;i++){seq.push(cur);const nx=pairs.filter(p=>p.d>cur.d&&p.d-cur.d<=4&&p.iv!==cur.iv);cur=nx.length?pk(nx):pk(pairs)}
+      const G=groups(L),o=[];let gi=0;
+      G.forEach((n,k)=>{const p=seq[gi++%seq.length],prev=seq[(gi-2+seq.length)%seq.length];const st={s:'T',m:TU[3]+p.g,pos:{s:3,f:p.g},m2:TU[2]+p.d,pos2:{s:2,f:p.d},muted:false,vel:k===0?1:.88};
+        if(FO.slide&&k>0&&p.d!==prev.d&&p.g-prev.g===p.d-prev.d&&Math.abs(p.d-prev.d)<=3&&p.d>=2)st.slide=Math.min(2,Math.abs(p.d-prev.d));
+        o.push(st);for(let j=1;j<n;j++)o.push(R())});
+      // Schism's ending: the last dyad's low note pulled off to the open D
+      const li=o.length-1-[...o].reverse().findIndex(x=>x.m2!=null);if(li<o.length-1&&o[li].pos2.f>0&&inS(TU[2])){const x=o[li];o[li+1]={s:'L',m:TU[2],pos:{s:2,f:0},muted:false};Object.assign(x,{m:x.m2,pos:x.pos2,pull:true});delete x.m2;delete x.pos2}
+      return o.slice(0,L)},
+    hammers:()=>{// open D hammered up to two notes high on the D string, answered on the G string, open D between
+      const ups=[[10,12],[7,10],[5,7],[12,14],[10,12]].map(([a,b])=>[a,b].map(f=>{for(const d of [0,-1,1])if(inS(TU[2]+f+d))return f+d;return f})).filter(([a,b])=>b>a),hg=[10,9,12,8,7].filter(f=>inS(TU[3]+f));
+      const [a,b]=pk(ups),h1=pk(hg.length?hg:[10]),h2=pk(hg.length?hg:[9]);
+      const cellA=()=>[N(2,0,{ham:true}),{s:'O',m:TU[2]+a,pos:{s:2,f:a},muted:false,ham:true},{s:'O',m:TU[2]+b,pos:{s:2,f:b},muted:false},R()];
+      const o=[];let k=0;while(o.length<L){const left=L-o.length;
+        if(k%3===0&&left>=4)o.push(...cellA());else if(k%3===1)o.push(N(3,h1),R(),N(2,0),R());else o.push(N(3,h2),R(),N(2,0),N(2,0));k++}
+      return o.slice(0,L)},
+    odd:()=>{// low D pedal, accents in groups, dead notes and the 3rd/5th frets moving
+      const moves=[3,5,7,1].filter(f=>inS(mR+f)),G=groups(L),o=[];G.forEach((n,k)=>{o.push(N(0,rf,{vel:1}));for(let j=1;j<n;j++){const r=Math.random();o.push(r<.55?X():r<.85&&moves.length?N(0,rf+pk(moves),{vel:.8}):N(0,rf,{vel:.78}))}});
+      if(Math.random()<.5){const i=o.length-2;if(moves.length)o[i]=N(0,rf+moves[0]),o[i+1]=N(0,rf+(moves[1]||moves[0]))}
+      return o.slice(0,L)},
+    pot:()=>{// syncopated line on the D string
+      const fs=[0,3,5,7,10,12].map(f=>{for(const d of [0,-1,1])if(inS(TU[2]+f+d)&&f+d>=0)return f+d;return f});const spots=pk([[0,3,6,8,10,13],[0,2,5,8,11,14],[0,3,5,8,10,12,14],[0,3,6,10,12,15]]);
+      const o=Array.from({length:L},R);let li=0;const line=pk([[0,1,2,1,3,2],[0,2,1,3,4,3],[4,3,2,1,0,1],[0,1,0,2,3,2,1]]);
+      spots.forEach((p,k)=>{for(let off=0;p+off<L;off+=16){o[p+off]=N(2,fs[line[(li++)%line.length]%fs.length],{vel:k===0?1:.85})}});
+      if(L>16)for(let p=16;p<L;p++)if(o[p].s==='-'&&o[p-16].s!=='-')o[p]={...o[p-16]};
+      return o},
+    heavy:()=>{const o=Array.from({length:L},R),a=pk([3,5,7].filter(f=>inS(mR+f)).concat([5]));o[0]=N(0,rf,{vel:1});const m=Math.floor(L/2);o[m]=N(0,rf+a,{slide:FO.slide?2:0});if(L>=12)o[L-2]=N(0,rf+(a>3?a-2:a));return o}};
+  const main=W(kinds),alt=Object.keys(kinds).length>1?W(Object.fromEntries(Object.entries(kinds).filter(([k])=>k!==main))):main;
+  const steps=[],used=new Set();
+  for(let b=0;b<nb;b++){const k=b%2===1&&Math.random()<.4?alt:main;used.add(k);bar[k]().forEach(x=>{x.bar=b;steps.push(x)})}
+  steps.forEach((x,i)=>{x.blk=i>>1;x.k=i&1});
+  const name={dyads:'Schism-style dyads',hammers:'open-D hammer-ons answered on the G string',odd:'low-D pedal in odd groupings',pot:'The Pot-style syncopated D-string line',heavy:'slow and heavy'};
+  return {id:newId(),root,mode,steps,box:[Math.max(1,rf),Math.max(1,rf)+3],style:'chancellor',inst:'bass',tune:TU.slice(),spb:L,ts:TS,native:true,...(SR.long?{long:true}:{}),kind:'Chancellor: '+[...used].map(k=>name[k]).join(' + ')}}
 function kingBar(canHammer){
   const M=['TSTS','TSTS','TSTS','TSTP','TSHO','TSTS','TSPS','TTST','TSTT'];
   const pick=()=>M[rnd(M.length)];let s;
@@ -3150,7 +3207,7 @@ const FEATS={
     wooten:[['ham',1],['ds',0],['k:thumb grooves',1]]},
   bass:{mix:[['k:sparse',1,'Sparse lines'],['k:driving 8ths',1,'Driving 8ths'],['chrom',1],['slide',1],['ds',0]],
     jamerson:[['chrom',1],['k:walking 8ths with chromatic approaches',1,'Walking 8ths'],['k:sparse ballad line with pickups',1,'Sparse ballad lines'],['slide',1]],
-    chancellor:[['k:melodic high line over a drone',1,'Moody melodic lines'],['k:odd groupings',1,'Odd groupings'],['k:slow and heavy',1,'Slow and heavy'],['slide',1],['ds',0,'Chords / double stops']],
+    chancellor:[['k:melodic high line over a drone',1,'Moody melodic lines'],['k:odd groupings',1,'Odd groupings'],['k:slow and heavy',1,'Slow and heavy'],['slide',1],['ds',1,'Chords / double stops']],
     jaco:[['k:melodic high-register line',1,'Melodic high lines'],['k:double stops and chords',1,'Double stops and chords'],['chrom',1],['slide',1]],
     rocco:[['k:staccato 8ths',1,'Staccato 8ths'],['chrom',1]],
     kaye:[['k:Motown 8ths',1,'Motown 8ths'],['k:syncopated funk',1,'Syncopated funk'],['chrom',1],['slide',1]]},
@@ -3275,6 +3332,7 @@ function genStyledRiff(st,fixed,instIn){
   const root=fixed?fixed.root:SR.key==='random'?(ST.keys?slPick(Object.keys(ST.keys).map(Number),Object.values(ST.keys)):rnd(12)):+SR.key,mode=fixed?fixed.mode:SR.mode==='random'?slPick(mk,mk.map(k=>ST.modes[k])):+SR.mode;
   const explicit=fixed?!fixed.band:SR.mode!=='random';
   if(inst==='slap'&&st==='king')return genKingLG(root,mode,+SR.bars||1,fixed);
+  if(inst==='bass'&&st==='chancellor')return genChancellor(root,mode,+SR.bars||1,fixed);
   if(!ST.cmp&&(fixed&&fixed.long!=null?fixed.long:SR.long)){const nbL=+SR.bars||2;
     if(inst==='slap'){const r=genLongCell(st,ST,root,mode,nbL,fixed,'bass','slap'),s=toSlap(r,SR_STYLES[st]?st:'mix');return s}
     return genLongCell(st,ST,root,mode,nbL,fixed,inst)}
@@ -3534,7 +3592,7 @@ function renderSR(){
   const cur=slKind==='riff'&&slPlayingStep>=0?st[slPlayingStep]:null;
   const at=(x,p)=>!!(cur&&!cur.muted&&(cur.pos&&cur.pos.s===p.s&&cur.pos.f===p.f||cur.pos2&&cur.pos2.s===p.s&&cur.pos2.f===p.f||cur.pos3&&cur.pos3.s===p.s&&cur.pos3.f===p.f));
   const items=st.filter(x=>x.pos).map(x=>({p:x.pos,label:nm[x.m%12],play:at(x,x.pos),old:x.muted})).concat(st.filter(x=>x.pos3).map(x=>({p:x.pos3,label:nm[x.m3%12],play:at(x,x.pos3)}))).concat(st.filter(x=>x.pos2).map(x=>({p:x.pos2,label:nm[x.m2%12],play:at(x,x.pos2)})));
-  {const k0=STRNAMES.guitar[0];if(r.tune)STRNAMES.guitar[0]='D';try{$('srBoard').innerHTML=fretSVG(items,geomOf(inst))}finally{STRNAMES.guitar[0]=k0}}
+  {const Gi=geomOf(inst),k0=STRNAMES[Gi][0];if(r.tune)STRNAMES[Gi][0]='D';try{$('srBoard').innerHTML=fretSVG(items,Gi)}finally{STRNAMES[Gi][0]=k0}}
   renderSlPlay();renderTab();
 }
 // the rhythm yardstick (and slap legend) belong to slap lines only
@@ -3725,7 +3783,7 @@ $('srSavedList').onclick=e=>{
 // ---- Guitar Pro-style tab with a moving line: play/pause, back to start, tap or drag to move the line ----
 // geometry for the instrument on screen: string lines top→bottom (highest string first)
 function tabGeo(){const G=geomOf(SR.riff&&SR.riff.inst||crMode),n=TUNING[G].length,SY=Array.from({length:n},(_,k)=>30+k*15);
-  const nm=STRNAMES[G].slice();if(G==='guitar'&&SR.riff&&SR.riff.tune)nm[0]='D';return {G,n,X0:26,W:20,SY,RH:SY[n-1]+30,names:nm.reverse()}}
+  const nm=STRNAMES[G].slice();if(SR.riff&&SR.riff.tune)nm[0]='D';return {G,n,X0:26,W:20,SY,RH:SY[n-1]+30,names:nm.reverse()}}
 function renderTab(){
   const box=$('srTab');if(!box||!SR.riff)return;
   const st=SR.riff.steps,L=SPB(SR.riff),E8=!!(METERS[SR.riff.ts]||{}).eighth,nb=st.length/L,on=srBarsOn(nb),{n,X0,W,RH,SY,names}=tabGeo(),inst=SR.riff.inst||'slap',VW=Math.max(352,X0+L*W+10);
