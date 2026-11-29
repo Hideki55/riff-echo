@@ -741,7 +741,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-1923';
+const APP_VERSION='2026.11.28-2008';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -3120,16 +3120,19 @@ function varySt(S0,fixed,inst,st){if(!S0||S0.cmp||S0.compose)return S0;
 const LONG_W={chancellor:{pedal:2.2,gesture:2,spoon:1.6},jaco:{spoon:2,gesture:1.5,pedal:1},rocco:{pedal:2.5,gesture:1.2},jamerson:{gesture:2,spoon:1.6,verse:.8},
   kaye:{gesture:2,spoon:1.2,verse:1},claypool:{pedal:2,spoon:1.5,gesture:1},flea:{spoon:2,gesture:1.5,pedal:1},rodgers:{pedal:2,gesture:1.5},page:{verse:2,gesture:1.5,spoon:1},
   hendrix:{spoon:2,verse:1.5,gesture:1},angus:{pedal:2,verse:1.5,gesture:1}};
-function genLongCell(st,ST,root,mode,nb,fixed,inst){
+function genLongCell(st,ST,root,mode,nb,fixed,inst,fInst){
   const G=geomOf(inst),TU=TUNING[G],NS=TU.length,seed=fixed&&fixed.seed!=null?fixed.seed:Math.floor(Math.random()*4294967295),regen=fixed&&fixed.regen!=null?fixed.regen:-1;
   const TS=fixed&&fixed.ts||SR.ts||'4/4',BL=(METERS[TS]||METERS['4/4']).L,S8=BL/2,total=nb*S8;
   let R=mkRng(seed);const pk=a=>a[Math.floor(R()*a.length)],W=o=>{const k=Object.keys(o);let s=Object.values(o).reduce((a,b)=>a+b,0)*R();for(const x of k){s-=o[x];if(s<=0)return x}return k[k.length-1]};
   const box=srBox(root,TU),lo=fixed&&fixed.lo||box.lo,hi=lo+3,rootM=box.rootM;
   const sc=scaleOf(mode),BS=(ST.pent?[0,3,5,7,10]:sc.filter(d=>d!==0&&d!==1&&d!==6||st==='chancellor')).filter(d=>d<12).concat([12]);const SET=[0,...BS.filter(d=>d>0)];
   const up=d=>SET.find(x=>x>d)??d+2,dn=d=>[...SET].reverse().find(x=>x<d)??Math.max(0,d-2);
-  const ghostP=Math.min(.45,(ST.ghost||.2)*.6),octP=Math.min(.5,ST.oct||0),busy=st==='rocco'||st==='jaco'||st==='flea';
-  const build=()=>{const ty=W(LONG_W[st]||{gesture:2,pedal:1.5,spoon:1.5,verse:1});
-    const n=d=>[{k:'N',d},busy&&R()<ghostP?{k:'X'}:null],R0=()=>[R()<ghostP*.6?{k:'X'}:{k:'N',d:0},null],hold=()=>[null,null],ham=(a,b)=>[{k:'N',d:a},{k:'NO',d:b}];
+  // the player's Techniques toggles count here too: double stops, octaves, open-string drones, hammer-ons, slides,
+  // chromatic approaches (a technique that's on always shows up at least once)
+  const FO=Object.fromEntries(featList(fInst||inst,st).map(f=>[f.id,f.on])),has=k=>k in FO,on=k=>!!FO[k];
+  const ghostP=Math.min(.45,(ST.ghost||.2)*.6),octP=on('oct')?.4:has('oct')?0:Math.min(.5,ST.oct||0),busy=st==='rocco'||st==='jaco'||st==='flea';
+  const build=()=>{const LW={...(LONG_W[st]||{gesture:2,pedal:1.5,spoon:1.5,verse:1})};if(on('drone'))LW.pedal=(LW.pedal||1)*1.8;const ty=W(LW);
+    const n=d=>[{k:'N',d},busy&&R()<ghostP?{k:'X'}:null],R0=()=>[R()<ghostP*.6?{k:'X'}:{k:'N',d:0},null],hold=()=>[null,null],ham=(a,b)=>has('ham')&&!on('ham')?[{k:'N',d:b},null]:[{k:'N',d:a},{k:'NO',d:b}];
     const lift=d=>R()<octP&&d>0&&d<12?d+12:d;let cells=[],name='';
     if(ty==='gesture'){const X=pk(SET.filter(d=>d>=3&&d<=7)),s0=pk([1,1,2]),L=SET.slice(1),asc=[L[Math.min(L.length-1,s0-1)],L[Math.min(L.length-1,s0)],L[Math.min(L.length-1,s0+2)]];
       const lands=pk([asc,asc,[asc[2],asc[1],asc[0]],[asc[0],asc[2],asc[1]]]);const g=Ld=>[R0(),R0(),hold(),n(X),hold(),R0(),n(lift(Ld)),hold()],k=Math.max(1,Math.floor((total-4)/8));
@@ -3156,6 +3159,14 @@ function genLongCell(st,ST,root,mode,nb,fixed,inst){
       const q=posFor(m,Array.from({length:NS},(_,k)=>k),lo,hi,TU)||(()=>{let b=null;TU.forEach((o,s)=>{const f=m-o;if(f>=0&&f<=17&&(!b||Math.abs(f-lo)<Math.abs(b.f-lo)))b={s,f}});return b})();
       if(q){st0={s:'T',m,pos:q,muted:false};prevPos=q}}
     steps.push(st0)});
+  // double stops: a note with the next string up (a 4th or 5th above, or that string ringing open, Claypool-style)
+  if(on('ds')){const cand=steps.map((x,i)=>x.m!=null&&!x.muted&&x.s==='T'&&!x.ham&&x.pos.s<NS-1&&steps[i+1]?.s!=='O'?i:-1).filter(i=>i>=0);let made=0;
+    cand.forEach((i,j)=>{if(R()>.38&&!(made===0&&j===cand.length-1))return;const x=steps[i],s2=x.pos.s+1,opts=[{s:s2,f:x.pos.f},{s:s2,f:x.pos.f+2},{s:s2,f:0}].filter(q=>q.f>=0&&q.f<=17);
+      const q=opts[Math.floor(R()*opts.length)];x.m2=TU[s2]+q.f;x.pos2=q;made++})}
+  // slides into notes that move by a step or two
+  if(on('slide'))steps.forEach((x,i)=>{const p=steps.slice(0,i).reverse().find(y=>y.m!=null&&!y.muted);if(x.s==='T'&&x.m!=null&&!x.muted&&x.m2==null&&p&&x.pos.f>=2&&Math.abs(x.m-p.m)<=2&&x.m!==p.m&&R()<.4)x.slide=Math.min(2,x.pos.f)});
+  // chromatic approach: a note a half step below a landing replaces the hit before it
+  if(on('chrom'))steps.forEach((x,i)=>{const p=steps[i-2];if(x.m!=null&&!x.muted&&p&&p.s==='T'&&p.m!=null&&!p.muted&&p.m2==null&&!p.ham&&x.s!=='O'&&x.pos.f>=1&&p.m!==x.m-1&&R()<.18){p.m=x.m-1;p.pos={s:x.pos.s,f:x.pos.f-1};delete p.slide}});
   steps.forEach((x,i)=>{x.bar=Math.floor(i/BL);x.blk=i>>1;x.k=i&1});
   return {id:newId(),root,mode,steps,box:[lo,hi],style:st,inst:G==='guitar'?'guitar':'bass',fv:ST.__fv,seed,long:true,spb:BL,ts:TS,kind:'long riff: '+B.name+(TS!=='4/4'?' in '+TS:'')}}
 function genStyledRiff(st,fixed,instIn){
@@ -3163,7 +3174,7 @@ function genStyledRiff(st,fixed,instIn){
   const root=fixed?fixed.root:SR.key==='random'?(ST.keys?slPick(Object.keys(ST.keys).map(Number),Object.values(ST.keys)):rnd(12)):+SR.key,mode=fixed?fixed.mode:SR.mode==='random'?slPick(mk,mk.map(k=>ST.modes[k])):+SR.mode;
   const explicit=fixed?!fixed.band:SR.mode!=='random';
   if(!ST.cmp&&(fixed&&fixed.long!=null?fixed.long:SR.long)){const nbL=+SR.bars||2;
-    if(inst==='slap'){const r=genLongCell(st,ST,root,mode,nbL,fixed,'bass');return toSlap(r,SR_STYLES[st]?st:'mix')}
+    if(inst==='slap'){const r=genLongCell(st,ST,root,mode,nbL,fixed,'bass','slap');return toSlap(r,SR_STYLES[st]?st:'mix')}
     return genLongCell(st,ST,root,mode,nbL,fixed,inst)}
   if(ST.compose==='sabbath')return bandColor(genSabbath(ST,root,mode,+SR.bars||1),ST,explicit,mode);
   if(ST.cmp)return bandColor(genBand(st,ST,root,mode,+SR.bars||1,fixed),ST,explicit,mode);
