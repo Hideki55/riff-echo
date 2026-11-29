@@ -748,7 +748,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.29-0234';
+const APP_VERSION='2026.11.29-0241';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -3630,7 +3630,11 @@ function genSlapRiff(){let r=genSlapRiff1();
   // with 4ths on you want to hear double stops: try a few more riffs if one came out with none
   if(crMode==='bass'&&ds4On())for(let k=0;k<8&&!r.steps.some(x=>x.m2!=null&&x.m3==null&&!x.muted);k++)r=genSlapRiff1();
   return r}
-function genSlapRiff1(){const r0=genSlapRiff0(),r=SR.ts&&SR.ts!=='4/4'?meterize(r0,SR.ts):r0;if(crMode==='bass'&&SR.tuneSel&&SR.tuneSel!=='auto')retune(r,SR.tuneSel);ds4Fix(r);playFix(r);return r}
+function genSlapRiff1(){const r=genSlapRiff2();
+  // now and then a riff came out one 16th short (63 steps): fill the missing 16th with a rest so every bar is whole
+  const L=SPB(r);r.steps=r.steps.filter(Boolean);while(r.steps.length%L){const p=r.steps[r.steps.length-1]||{},i=r.steps.length;r.steps.push({s:'-',bar:p.bar,blk:i>>1,k:i&1})}
+  return r}
+function genSlapRiff2(){const r0=genSlapRiff0(),r=SR.ts&&SR.ts!=='4/4'?meterize(r0,SR.ts):r0;if(crMode==='bass'&&SR.tuneSel&&SR.tuneSel!=='auto')retune(r,SR.tuneSel);ds4Fix(r);playFix(r);return r}
 // "Double stops as 4ths": every two-note double stop becomes the lower note plus the same fret one string up
 // (D string fret 5 + G string fret 5). The lower note keeps its string and fret; if it sits on the top string,
 // it moves to the same note one string down first so there's a string above it.
@@ -3650,7 +3654,7 @@ function ds4Fix(r,force){if(!r||geomOf(r.inst||'slap')!=='bass'||!(force||ds4On(
     // room around a move: no other fretted note in the 2 steps before or after, so the hand has time to get there and away
     const fretted=j=>{const y=S[((j%S.length)+S.length)%S.length];return y&&y.m!=null&&!y.muted&&pfFrets(y).length},room=k=>!fretted(i-1)&&!fretted(i-2)&&!fretted(i+k+1)&&!fretted(i+k+2);
     if(ds(n)&&n.pos.s===x.pos.s&&n.pos.f!==x.pos.f&&Math.abs(n.pos.f-x.pos.f)<=2&&n.s!=='O'&&n.s!=='L'&&room(1)){if(n.pos.f>x.pos.f){x.ham=true;n.s='O'}else{x.pull=true;n.s='L'}n.slide=0;i++;continue}  // already the next shape up or down
-    const b=Math.floor(i/L);if(n.s!=='-'||(i+1)%L===0||(perBar[b]||0)>=1||Math.random()>.5)continue;
+    const b=Math.floor(i/L);if(!(n.s==='-'||n.muted&&n.s==='S')||(i+1)%L===0||(perBar[b]||0)>=1||Math.random()>.5)continue;
     if(!room(1))continue;
     // up (hammer-on) or down (pull-off), both left-hand sounds, never the slide sound; a barre only moves 1-2 frets
     const dn=Math.random()<.45&&x.pos.f>=1,dirs=dn?[-2,-1,2,1]:[2,1,-2,-1];
@@ -3687,6 +3691,15 @@ function pfMove(a,b){const A=pfFrets(a),B=pfFrets(b);if(!A.length||!B.length)ret
 // all 16ths). Only double stops are looked at; single notes, open strings and dead notes are never changed.
 // The double stop (with its hammer/pull partner) moves to the same notes on other strings, or an octave down/up,
 // whichever fits the notes around it; if nothing fits it keeps just the note that can be reached.
+// Popping hand: two pops in a row is fine (index and middle), three on straight 16ths isn't, and a popped double
+// stop takes both fingers, so the 16th either side of it can't be another pop. The pop that's too many becomes a
+// left-hand slap (dead note) on the same 16th, so the rhythm stays.
+function popFix(r){const S=r.steps,N=S.length,isP=x=>x&&x.s==='P',free=x=>!(x.ham||x.pull);
+  const dead=x=>{Object.assign(x,{s:'S',muted:true,m:undefined,pos:undefined,m2:undefined,pos2:undefined,slide:0})};
+  for(let i=0;i<N;i++){const x=S[i];if(!isP(x)||x.m2==null)continue;
+    for(const j of [i-1,i+1]){const y=S[j];if(isP(y)&&free(y)&&!(S[j-1]&&S[j-1].ham)){if(y.m2==null||j>i)dead(y)}}}
+  for(let i=0;i+2<N;i++)if(isP(S[i])&&isP(S[i+1])&&isP(S[i+2])&&free(S[i+1])&&!S[i].ham)dead(S[i+1]);
+  return r}
 const DS_LIM=gap=>gap<=1?3:gap===2?4:gap<=4?6:99;
 function dsReach(r,opt={}){const S=r.steps,N=S.length,TU=r.tune||TUNING.bass,claypool=/claypool/.test(r.style||'');
   const on=x=>x&&x.m!=null&&!x.muted&&x.pos;
@@ -3730,6 +3743,7 @@ function playFix(r,opt={}){if(!r||!r.steps)return r;const st=r.steps,N=st.length
     if((!best||best.s>=100)&&!opt.noOct)for(const d of [-12,12])for(const v of voicings(b,d)){const s=score(v)+3;if(!best||s<best.s)best={v,s}}
     if(best&&best.s<100){Object.assign(b,best.v);b.slide=0;fixed++}else left++}
   if(G==='bass')dsReach(r,opt);
+  if(slap)popFix(r);
   r.pf={fixed,left};return r}
 function genSlapRiff0(){
   // a fingerstyle player's line, slapped: write it in their style, then convert (thumbs, pops, left-hand slaps)
