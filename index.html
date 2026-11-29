@@ -751,7 +751,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.29-1345';
+const APP_VERSION='2026.11.29-1352';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -3003,6 +3003,28 @@ function genBand(st,ST,root,mode,nb,fixed){
       if(last&&fl&&g>=3){const hi=pick([6,5,7,3]);tok.push(...['N0','.','N'+hi,'NL0'].slice(0,g),...Array(Math.max(0,g-4)).fill('X'));return}
       for(let j=0;j<g;j++)tok.push((atEnd?j===g-1:j===0)?acc:'X')});
     return tok.slice(0,16).join(' ')};
+  // Rob Zombie / White Zombie: new riffs in the manner of the song shapes (a fresh one of each family per riff)
+  const zgen=()=>{const J=a=>a.join(' '),r16=()=>Array(16).fill('.');
+    // Thunder Kiss '65: muted open chugs, then four single notes (often a falling chromatic/minor line), sometimes a chord on the first
+    const tk=()=>{const ch=pick([['X','X','.','X','.','X','X','.'],['X','X','X','.','X','X','.','X'],['X','.','X','X','.','X','X','.'],['X','X','.','X','X','.','X','.']]);
+      const ln=pick([[7,3,6,2],[7,6,3,2],[5,3,6,2],[7,3,1,0],[10,7,6,3],[7,6,5,3],[3,6,5,3],[6,5,3,2]]),pl=pick([[0,2,4,6],[0,2,3,5],[1,2,4,6],[0,1,4,5]]);
+      const o=ch.concat(Array(8).fill('.'));pl.forEach((p,i)=>o[8+p]=(i===0&&R()<.3?'C':'N')+ln[i]);return J(o)};
+    // Thunder Kiss '65 second half: chugs with b5 stabs, a high power chord, three notes down
+    const tk2=()=>{const b5=pick([6,6,5,3]),hi=pick([13,12,10,15]),dn=pick([[7,3,6],[7,6,2],[5,3,2],[10,7,6]]);
+      return J(['X','X','X','N'+b5,'X','X','N'+b5,'.','C'+hi,'.','N'+dn[0],'N'+dn[1],'.','N'+dn[2],pick(['N2','N0','X']),'.'])};
+    // Dragula: one note hammered in 8ths (octave root, root or 5th), stepping to a neighbour at the end
+    const dr=()=>{const b=pick([12,12,0,7,10]),nb=b+pick([1,1,2,-2,3]),n=pick([6,6,5,4]),gal=R()<.35,o=r16();
+      for(let i=0;i<8;i++){const v=i<n?b:nb;if(gal&&i%2===1){o[i*2]='N'+v;o[i*2+1]='N'+v}else o[i*2]='N'+v}return J(o)};
+    // Dragula chorus: two notes on the low string, slid between, with space
+    const drc=()=>{const [a,b]=pick([[6,3],[5,3],[6,5],[3,0],[8,6],[10,7],[7,5]]),o=r16();const sp=pick([[0,3,6,10,12],[0,3,6,11,13],[0,4,8,12],[0,3,8,11]]);
+      sp.forEach((p,i)=>o[p]='N'+(i%2?b:a));return J(o)};
+    // American Witch: palm-muted open pedal broken up by a short figure up the neck
+    const aw=()=>{const fig=pick([[13,12],[13,12,16],[13,12,10],[15,13],[13,15,12],[10,12,13],[12,13,12,10]]),at=pick([7,8,10,4]),o=Array(16).fill('X');
+      for(let i=at;i<16;i++)o[i]='X';fig.forEach((d,i)=>{if(at+i<16)o[at+i]='N'+d});if(at+fig.length<15)o[at+fig.length]='.';return J(o)};
+    // chord pushes / chug and chords (Superbeast, Living Dead Girl)
+    const cp=()=>{const sq=pick([[0,3,5,6,5],[0,5,3,6,5],[0,3,6,5,3],[0,1,3,0,1],[0,10,8,7,5],[0,3,5,3,6]]),rh=pick(['C . . C . . C . C . . C . . C C','C . C . . C . C . . C . C . . C','C . . C . . C . . C . . C . C .']);let i=0;return rh.split(' ').map(x=>x==='C'?'C'+sq[Math.min(i++,sq.length-1)]:x).join(' ')};
+    const cc=()=>{const sq=pick([[0,3,5,6,5],[0,5,3,3,0],[0,3,6,5,3],[0,1,0,3,1]]);return J(['X','X','C'+sq[0],'.','X','X','C'+sq[1],'.','X','X','C'+sq[2],'.','C'+sq[3],'.','C'+sq[4],'.'])};
+    return [tk(),tk(),tk2(),dr(),dr(),drc(),aw(),aw(),cp(),cc()]};
   const mkHook=t=>shift(parse(pick(C.rhy),{fig:pick(C.figs),ch:[0,pick(C.ch2),pick(C.ch2)]}),t);
   const ANS={
     repeat:h=>h.slice(),
@@ -3088,7 +3110,7 @@ function genBand(st,ST,root,mode,nb,fixed){
   // the answer bar repeats the shape with a new last beat (a turnaround back to the top: a chromatic walk into the
   // root, chugs, a chord hit, or a pull-off), a bar can move the whole shape up a 4th or down a whole step and come
   // home, and an 8-bar riff's middle takes another of the band's shapes as its new section.
-  const tplCoh=()=>{const B=BAND_TPL[st],P=B.t.map(s=>parse(s)),pi=B.w?(()=>{let s=B.w.reduce((a,b)=>a+b,0)*R();for(let i=0;i<B.w.length;i++){s-=B.w[i];if(s<=0)return i}return 0})():Math.floor(R()*P.length),A0=P[pi];
+  const tplCoh=()=>{const B=BAND_TPL[st],TT=st==='zombie'?B.t.concat(zgen()):B.t,P=TT.map(s=>parse(s)),WW=st==='zombie'?B.t.map(()=>.45).concat(Array(TT.length-B.t.length).fill(2.2)):B.w,pi=WW?(()=>{let s=WW.reduce((a,b)=>a+b,0)*R();for(let i=0;i<WW.length;i++){s-=WW[i];if(s<=0)return i}return 0})():Math.floor(R()*P.length),A0=P[pi];
     // RATM: single-note shapes break into heavy chords on the answer bars (notes become power chords)
     const A=A0,toC=bar=>bar.map(x=>x&&(x.k==='N'||x.k==='V')?{...x,k:'C'}:x);
     const bars=[];for(let i=0;i<A.length;i+=16)bars.push(A.slice(i,i+16));
