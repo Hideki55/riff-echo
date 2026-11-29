@@ -748,7 +748,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.29-0228';
+const APP_VERSION='2026.11.29-0234';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -3683,6 +3683,35 @@ function retune(r,to){if(!r||geomOf(r.inst||'slap')!=='bass')return r;let from=t
 const PF_LIM=(gap,tempo)=>{const b=gap<=1?5:gap===2?7:gap<=4?9:99;return b+(tempo>=125?-1:tempo<=80?1:0)};
 function pfFrets(x){return [x.pos,x.pos2,x.pos3].filter(Boolean).filter(q=>q.f>0).map(q=>q.f)}
 function pfMove(a,b){const A=pfFrets(a),B=pfFrets(b);if(!A.length||!B.length)return 0;return Math.min(...B.map(f=>Math.min(...A.map(g=>Math.abs(f-g)))))}
+// Bass double stops the hand can't reach in time (e.g. a pop at fret 2, then a 7/9 double stop, then fret 2 again,
+// all 16ths). Only double stops are looked at; single notes, open strings and dead notes are never changed.
+// The double stop (with its hammer/pull partner) moves to the same notes on other strings, or an octave down/up,
+// whichever fits the notes around it; if nothing fits it keeps just the note that can be reached.
+const DS_LIM=gap=>gap<=1?3:gap===2?4:gap<=4?6:99;
+function dsReach(r,opt={}){const S=r.steps,N=S.length,TU=r.tune||TUNING.bass,claypool=/claypool/.test(r.style||'');
+  const on=x=>x&&x.m!=null&&!x.muted&&x.pos;
+  const prevOn=i=>{for(let g=1;g<N;g++){const j=((i-g)%N+N)%N;if(on(S[j]))return [j,g]}return null},nextOn=i=>{for(let g=1;g<N;g++){const j=(i+g)%N;if(on(S[j]))return [j,g]}return null};
+  for(let i=0;i<N;i++){const x=S[i];if(!on(x)||x.m2==null||x.m3!=null)continue;
+    // the unit: this double stop plus a hammered/pulled partner
+    let u=[i];if((x.ham||x.pull)&&on(S[(i+1)%N])&&(i+1)<N)u=[i,i+1];else if((x.s==='O'||x.s==='L')&&i>0&&on(S[i-1])&&S[i-1].m2!=null)continue; // handled with its first half
+    const first=u[0],last=u[u.length-1],P=prevOn(first),Q=nextOn(last);
+    const bad=(pos)=>{let b=0;const A=pos[0],Z=pos[pos.length-1];
+      if(P&&!u.includes(P[0])){const m=pfMove(S[P[0]],A);if(m>DS_LIM(P[1]))b+=m-DS_LIM(P[1])}
+      if(Q&&!u.includes(Q[0])){const m=pfMove(Z,S[Q[0]]);if(m>DS_LIM(Q[1]))b+=m-DS_LIM(Q[1])}return b};
+    const cur=u.map(k=>S[k]);if(!bad(cur))continue;
+    // candidates: shift strings (same notes), or an octave down/up on any strings
+    let best=null;
+    for(const d of opt.noOct?[0]:[0,-12,12])for(let sh=-3;sh<=3;sh++){if(!d&&!sh)continue;if(claypool&&!d)continue;
+      const v=u.map(k=>{const y=S[k],ps=[['pos','m'],['pos2','m2']].map(([p,mk])=>{const s=y[p].s+sh,m=y[mk]+d,f=m-TU[s];return s>=0&&s<TU.length&&f>=0&&f<=15?{s,f,m}:null});return ps.every(Boolean)?{...y,m:ps[0].m,pos:{s:ps[0].s,f:ps[0].f},m2:ps[1].m,pos2:{s:ps[1].s,f:ps[1].f}}:null});
+      if(!v.every(Boolean))continue;
+      if(u.length===2&&!(v[1].pos.s===v[0].pos.s&&(v[1].s==='O'?v[1].pos.f>v[0].pos.f:v[1].pos.f<v[0].pos.f)))continue;
+      if(r.inst==='slap'&&v.some(y=>y.s==='P'&&Math.min(y.pos.s,y.pos2.s)<1))continue; // pops stay on the upper strings
+      const sc=bad(v)*10+Math.abs(d)/6+Math.abs(sh)*.5;if(!best||sc<best.sc)best={v,sc}}
+    if(best&&bad(best.v)===0){u.forEach((k,j)=>{Object.assign(S[k],{m:best.v[j].m,pos:best.v[j].pos,m2:best.v[j].m2,pos2:best.v[j].pos2,slide:0})});i=last;continue}
+    // nothing fits: keep the one note of the pair the hand can reach (single double stops only)
+    if(u.length===1){const opts=[{m:x.m,pos:x.pos},{m:x.m2,pos:x.pos2}].map(o=>({...x,...o,m2:undefined,pos2:undefined}));
+      const ok=opts.filter(o=>!bad([o])).sort((a,b)=>b.m-a.m)[0];if(ok){Object.assign(x,{m:ok.m,pos:ok.pos,slide:0});delete x.m2;delete x.pos2}}}
+  return r}
 function playFix(r,opt={}){if(!r||!r.steps)return r;const st=r.steps,N=st.length,G=geomOf(r.inst||'slap'),TU=r.tune||TUNING[G],tempo=opt.tempo||SR.tempo||100,slap=(r.inst||'slap')==='slap';
   const ev=[];st.forEach((x,i)=>{if(x.m!=null&&!x.muted&&x.pos)ev.push(i)});if(ev.length<2)return r;
   const locked=x=>x.ham||x.pull||x.s==='O'||x.s==='L';
@@ -3700,6 +3729,7 @@ function playFix(r,opt={}){if(!r||!r.steps)return r;const st=r.steps,N=st.length
     let best=null;for(const v of voicings(b,0)){const s=score(v);if(!best||s<best.s)best={v,s}}
     if((!best||best.s>=100)&&!opt.noOct)for(const d of [-12,12])for(const v of voicings(b,d)){const s=score(v)+3;if(!best||s<best.s)best={v,s}}
     if(best&&best.s<100){Object.assign(b,best.v);b.slide=0;fixed++}else left++}
+  if(G==='bass')dsReach(r,opt);
   r.pf={fixed,left};return r}
 function genSlapRiff0(){
   // a fingerstyle player's line, slapped: write it in their style, then convert (thumbs, pops, left-hand slaps)
