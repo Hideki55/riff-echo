@@ -741,7 +741,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-2039';
+const APP_VERSION='2026.11.28-2048';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2525,9 +2525,9 @@ const SR_STYLES={
     A:['T-P-','T-T-','T---','T-tP','T-P-'],B:['T-P-','P-T-','--P-','T-T-','P---','-T-P','T-PT','t-P-','T-tP'],
     oct:.88,ghost:.08,thumbDeg:{0:7,7:2,10:2,5:1},chrom:.05,choke:.55,slide:.15,hook:.4,lag:{P:.006,dead:0,LH:.004},jit:.005,vary:.08},
   // Mark King: linear 16ths, the thumb hammering the root (often open E) between left-hand slaps, few pops
-  king:{kinds:[{w:2.5,name:'machine-gun 16ths'},{w:1,name:'machine-gun with more pops',oct:.85,rootLock:.7}],name:'Mark King: machine-gun 16ths',tempo:118,beat:'funk:0',modes:{1:3,5:2,0:1,4:1},linear:'king',hook:.45,rootLock:.85,maxRing:12,
-    keys:{4:7,9:2,2:1,0:.5,7:.5,5:.5,11:.3,1:.2,3:.2,6:.2,8:.2,10:.2},A:['TtPt'],B:['TStP'],
-    oct:.65,ghost:.05,thumbDeg:{0:6,7:2,10:1.5,3:1},chrom:.05,choke:.6,slide:.05,lag:{P:.003,dead:-.001,LH:.002},jit:.003,vary:.06},
+  king:{kinds:[{w:2.5,name:'machine-gun 16ths'},{w:1,name:'machine-gun with more pops',oct:.85,rootLock:.7}],name:'Mark King: machine-gun 16ths',tempo:118,beat:'funk:0',modes:{1:3,5:2,0:1,4:1},linear:'king',hook:.45,rootLock:.95,maxRing:12,
+    keys:{4:14,9:3,2:1,0:.5,7:.5,5:.5,11:.3,1:.2,3:.2,6:.2,8:.2,10:.2},A:['TtPt'],B:['TStP'],
+    oct:.8,ghost:.03,thumbDeg:{0:12,7:1.5,10:1,3:.6},chrom:.05,choke:.6,slide:.05,lag:{P:.003,dead:-.001,LH:.002},jit:.003,vary:.06},
   // Flea: "static bass" thumbs on open E with pops moving round the minor pentatonic, octaves moved around the scale,
   // lots of dead notes, hammer-ons 2–3 frets apart
   flea:{kinds:[{w:2,name:'punk-funk 16ths'},{w:1,name:'melodic pentatonic pops',A:['T-P-','TPP-','T-PP'],B:['P-P-','PP-P','-PTP','P--P','TP-P'],octMove:.6},{w:1,name:'laid-back groove with space',A:['T--P','T---'],B:['--T-','-P--','T--P','----','-T-P']}],name:'Flea: punk-funk',tempo:112,beat:'funk:1',modes:{5:3,1:3,2:1,4:1},shape:'ABAC',keys:{4:6,9:2,2:1,7:1,0:.5,5:.5,11:.4,1:.2,3:.2,6:.2,8:.2,10:.2},
@@ -2552,14 +2552,19 @@ const SR_STYLES={
     oct:.4,ghost:.06,thumbDeg:{0:5,7:2.5,5:1.5,10:1},chrom:.05,choke:.3,slide:.05,lag:{P:.002,dead:0,LH:.003},jit:.003,vary:.06}};
 // One bar of Mark King-style linear 16ths: ringing root thumbs hammered out between left-hand slaps (S) and dead
 // thumbs (t), a few syncopated pops, or the 3-against-4 grouping (thumb, slap, pop) repeated across the bar.
+// Mark King, Love Games style: the thumb keeps hitting the open low string with a left-hand slap between every
+// stroke (T S T S...), an incessant 16th-note line; pops (mostly the octave) and hammer-ons off the open string
+// break it up, and the bar often ends in a "machine-gun" fill of thumb, left-hand slap, pop groups of three.
 function kingBar(canHammer){
-  const M=['TSTT','TTST','TSTS','TtTS','TSTt','STTS','TStS','TSTT','TStT'];
+  const M=['TSTS','TSTS','TSTS','TSTP','TSHO','TSTS','TSPS','TTST','TSTT'];
   const pick=()=>M[rnd(M.length)];let s;
-  if(Math.random()<.18){const g=Math.random()<.5?'TSP':'TST';s='';for(let i=0;i<12;i++)s+=g[i%3];s+=['TSTP','TSTT','TTSP'][rnd(3)]}
-  else{const a=pick(),b=pick(),c=pick();s=(a[0]==='T'?a:'T'+a.slice(1))+b+a+c}
-  const n=1+rnd(3),spots=[3,6,7,10,11,13,14,15].sort(()=>Math.random()-.5).slice(0,n);
-  for(const i of spots)if(s[i-1]!=='P')s=s.slice(0,i)+'P'+s.slice(i+1);
-  if(canHammer)s=s.replace(/T[tS]/g,(m,o)=>o>0&&Math.random()<.1?'HO':m);
+  if(Math.random()<.12){const g='TSP';s='';for(let i=0;i<12;i++)s+=g[i%3];s+=['TSTP','TSTS','TTSP'][rnd(3)]}
+  else{const a='TSTS',b=pick(),c=pick();s=a+b+(Math.random()<.5?a:pick())+c;
+    if(Math.random()<.5)s=s.slice(0,10)+'TSPTSP'}  // machine-gun fill into the next bar
+  const n=rnd(2),spots=[3,7,11,14].sort(()=>Math.random()-.5).slice(0,n);
+  for(const i of spots)if(s[i-1]!=='P'&&s[i-1]!=='H')s=s.slice(0,i)+'P'+s.slice(i+1);
+  if(!canHammer)s=s.replace(/HO/g,'TS');
+  else s=s.replace(/TS/g,(m,o)=>o>0&&o%4===0&&Math.random()<.12?'HO':m);
   return s;
 }
 // One bar of Wooten-style open-hammer-pluck: groups of three (H = thumbed open string, O = hammered note, P = pluck)
@@ -3119,7 +3124,7 @@ function varySt(S0,fixed,inst,st){if(!S0||S0.cmp||S0.compose)return S0;
 // their dead notes, octaves and density. Chancellor leans on drones and odd groupings, Rocco on muted 16ths.
 const LONG_W={chancellor:{pedal:2.2,gesture:2,spoon:1.6},jaco:{spoon:2,gesture:1.5,pedal:1},rocco:{pedal:2.5,gesture:1.2},jamerson:{gesture:2,spoon:1.6,verse:.8},
   kaye:{gesture:2,spoon:1.2,verse:1},claypool:{pedal:2,spoon:1.5,gesture:1},flea:{spoon:2,gesture:1.5,pedal:1},rodgers:{pedal:2,gesture:1.5},page:{verse:2,gesture:1.5,spoon:1},
-  hendrix:{spoon:2,verse:1.5,gesture:1},angus:{pedal:2,verse:1.5,gesture:1}};
+  hendrix:{spoon:2,verse:1.5,gesture:1},angus:{pedal:2,verse:1.5,gesture:1},king:{pedal:3,gesture:1.2}};
 function genLongCell(st,ST,root,mode,nb,fixed,inst,fInst){
   const G=geomOf(inst),TU=TUNING[G],NS=TU.length,seed=fixed&&fixed.seed!=null?fixed.seed:Math.floor(Math.random()*4294967295),regen=fixed&&fixed.regen!=null?fixed.regen:-1;
   const TS=fixed&&fixed.ts||SR.ts||'4/4',BL=(METERS[TS]||METERS['4/4']).L,S8=BL/2,total=nb*S8;
@@ -3130,11 +3135,11 @@ function genLongCell(st,ST,root,mode,nb,fixed,inst,fInst){
   // the player's Techniques toggles count here too: double stops, octaves, open-string drones, hammer-ons, slides,
   // chromatic approaches (a technique that's on always shows up at least once)
   const FO=Object.fromEntries(featList(fInst||inst,st).map(f=>[f.id,f.on])),has=k=>k in FO,on=k=>!!FO[k];
-  const ghostP=Math.min(.45,(ST.ghost||.2)*.6),octP=on('oct')?.4:has('oct')?0:Math.min(.5,ST.oct||0),busy=st==='rocco'||st==='jaco'||st==='flea';
+  const ghostP=Math.min(.45,(ST.ghost||.2)*.6),octP=on('oct')?.4:has('oct')?0:Math.min(.5,ST.oct||0),busy=st==='rocco'||st==='jaco'||st==='flea'||st==='king';
   if(on('tri')&&!SET.includes(6)){SET.push(6);SET.sort((a,b)=>a-b)} // Claypool's flat 5
   const build=()=>{const LW={...(LONG_W[st]||{gesture:2,pedal:1.5,spoon:1.5,verse:1})};if(on('drone'))LW.pedal=(LW.pedal||1)*1.8;const ty=W(LW);
-    const gal=on('k:galloping thumbs')&&st==='claypool';
-    const n=d=>[{k:'N',d},busy&&R()<ghostP?{k:'X'}:null],R0=()=>[R()<ghostP*.6?{k:'X'}:{k:'N',d:0},gal&&R()<.45?{k:'X'}:null],hold=()=>[null,null],ham=(a,b)=>has('ham')&&!on('ham')?[{k:'N',d:b},null]:[{k:'N',d:a},{k:'NO',d:b}];
+    const gal=on('k:galloping thumbs')&&st==='claypool'||st==='king'; // King: a left-hand slap after every thumb
+    const n=d=>[{k:'N',d},busy&&R()<ghostP?{k:'X'}:null],R0=()=>[R()<ghostP*.6&&st!=='king'?{k:'X'}:{k:'N',d:0},gal&&R()<(st==='king'?.9:.45)?{k:'X'}:null],hold=()=>[null,null],ham=(a,b)=>has('ham')&&!on('ham')?[{k:'N',d:b},null]:[{k:'N',d:a},{k:'NO',d:b}];
     const lift=d=>R()<octP&&d>0&&d<12?d+12:d;let cells=[],name='';
     if(ty==='gesture'){const X=pk(SET.filter(d=>d>=3&&d<=7)),s0=pk([1,1,2]),L=SET.slice(1),asc=[L[Math.min(L.length-1,s0-1)],L[Math.min(L.length-1,s0)],L[Math.min(L.length-1,s0+2)]];
       const lands=pk([asc,asc,[asc[2],asc[1],asc[0]],[asc[0],asc[2],asc[1]]]);const g=Ld=>[R0(),R0(),hold(),n(X),hold(),R0(),n(lift(Ld)),hold()],k=Math.max(1,Math.floor((total-4)/8));
@@ -3277,7 +3282,7 @@ function genStyledRiff(st,fixed,instIn){
         if(c==='S'){out.push({s:'S',muted:true});continue}
         if(c==='t'||c==='p'){out.push({s:c.toUpperCase(),muted:true});continue}
         if(c==='H'){const want=first?rootM+(center||0)-(center>6?12:0):null;
-          const pool=ST.linear==='ohp'&&openHams.length?openHams:hams;
+          const pool=(ST.linear==='ohp'||ST.linear==='king')&&openHams.length?openHams:hams;
           const hw=x=>x.pop?pW(x.h)*.8+.1:tW(x.o);
           const hm=(want!=null&&!(ST.linear==='ohp')&&hams.find(x=>!x.pop&&deg(x.h.m)===deg(want)))||slPick(pool,pool.map(hw));
           out.push({s:hm.pop?'P':'T',ham:true,m:hm.h.m,pos:{s:hm.h.s,f:hm.h.f}},{s:'O',m:hm.o.m,pos:{s:hm.o.s,f:hm.o.f}});k++;if(!hm.pop)lastT=hm.o.m;continue}
