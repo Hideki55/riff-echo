@@ -751,7 +751,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.29-1618';
+const APP_VERSION='2026.11.29-1638';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2393,6 +2393,11 @@ const BASS_STYLES={
     keys:{3:6,7:2,10:1.5,0:1},A:['T-TP'],B:['T-TP'],pedal:.7,droneD:.6,
     oct:.35,ghost:.05,thumbDeg:{0:5,7:2,1:2,10:1.5},popDeg:{0:3,7:3,3:2,1:2,10:1.5},chrom:.1,maxRing:16,
     choke:.25,slide:.08,lag:{P:.001,dead:0,LH:.002},jit:.003,vary:.04},
+  // Alice in Chains bass (Mike Starr, Mike Inez): picked, half-step down - Would?, Man in the Box, Them Bones, Rooster
+  aicbass:{kinds:[{w:2.5,name:'odd groupings'},{w:1,name:'melodic high line over a drone',linear:false,shape:'AABC',A:['TPTP','T-PP','TP-P'],B:['PTPT','P-PT','TPPT','-PTP'],pedal:.6,popStr:[2,3]},{w:1,name:'slow and heavy',linear:false,shape:'ABAC',A:['T---','T--T'],B:['----','T-T-','--T-','T---'],slide:.35}],name:'Alice in Chains (Mike Starr / Mike Inez): picked grunge bass',sound:'pick',tempo:100,beat:'rock:1',modes:{5:2,2:2,1:1},linear:'odd',
+    keys:{4:5,2:3,9:1},A:['T-TP'],B:['T-TP'],pedal:.7,droneD:.6,
+    oct:.35,ghost:.05,thumbDeg:{0:5,7:2,1:2,10:1.5},popDeg:{0:3,7:3,3:2,1:2,10:1.5},chrom:.1,maxRing:16,
+    choke:.25,slide:.08,lag:{P:.001,dead:0,LH:.002},jit:.003,vary:.04},
   // Royal Blood (Mike Kerr): picked bass through fuzz and an octave-up pedal, sounding like guitar and bass at once
   royalblood:{kinds:[{w:2.5,name:'odd groupings'},{w:1,name:'melodic high line over a drone',linear:false,shape:'AABC',A:['TPTP','T-PP','TP-P'],B:['PTPT','P-PT','TPPT','-PTP'],pedal:.6,popStr:[2,3]},{w:1,name:'slow and heavy',linear:false,shape:'ABAC',A:['T---','T--T'],B:['----','T-T-','--T-','T---'],slide:.35}],name:'Royal Blood (Mike Kerr): fuzz and octave-up riffs',sound:'pick',tempo:122,beat:'rock:0',modes:{5:2,1:2,4:1},linear:'odd',
     keys:{2:4,4:3,9:1,7:1},A:['T-TP'],B:['T-TP'],pedal:.7,droneD:.6,
@@ -2460,6 +2465,26 @@ const GTR_STYLES={
   // sliding chords, chromatically descending chord moves, and chord inversions that sound like drop D in standard
   stp:{name:'Stone Temple Pilots: Core-era grunge',sound:'heavy',tempo:108,beat:'rock:1',keys:{2:5,4:3,9:1},modes:{5:3,1:2,2:1},jit:.005,
     cmp:{tune:'mix',dropP:.55,inv:.6,full:.6,ways:{hook:3,prog:1.5,stomp:.8},
+      prog:[[0,10,8,7],[0,3,5,3],[0,5,4,3],[0,8,10,5],[0,1,3,5]],feels:{ring:{w:2,c4:['C...','C..C'],c8:['C.......','C.....C.']},drive:{w:2,push:false,c4:['C.C.','C.XX'],c8:['C.C.C.C.','C.XXC.XX']},palm:{w:1.5,c4:['XXX.','X.XX'],c8:['XXXXC...','X.X.C...']}},pushP:.4,fin:[0,3,5],rhy:['XXXXC...','C..XC.X.','C.XXXC..','XXC.XXC.','C...C.N.','C..C..C.','X.XXC..C','C...XXN.','XX.C.XC.'],
+      figs:[[3,5],[5,3,0],[10,0],[3,2,0],[7,5],[0,3,5],[5,7]],ch2:[3,5,10,1,2,8],
+      ans:{repeat:2,move:2.5,vary:2,stabs:2},moves:[5,3,2,-2],ends:['C...','XXC.','C.C.','N.C.','XXXX'],
+      stabs:['C3 . . C5 . . C0 .','C5 . C4 . C3 . . .','C10 . . . C8 . . .','C3 . . . C2 . . .','C1 . . . C0 . . .'],runs:['N5 N3 N2 N0 . . . .'],
+      turns:['C5 . C4 . C3 . C2 .','C3 . . C5 . . C0 .','C1 . . . C0 . . .','C10 . C9 . C8 . C7 .'],slide:.8,slideN:.08,
+      stomps:['C3 . . . . . . . C5 . . . . . . .','C0 . . . . . C10 . . . C8 . . . . .','C5 . . . C4 . . . C3 . . . C2 . . .','C10 . . . . . . . C8 . . . C7 . . .']}},
+  // Rob Zombie / White Zombie (Jay Yuenger, Riggs, John 5): drop-tuned, palm-muted open-string chugs answered by
+  // single notes and power chords - Thunder Kiss '65, Dragula, American Witch
+  zombie:{name:'Rob Zombie / White Zombie: drop-tuned groove metal',sound:'heavy',tempo:112,beat:'rock:1',keys:{2:6,4:3,1:1},modes:{2:3,5:2,1:1},jit:.004,
+    cmp:{tune:'D',inv:.6,full:.6,ways:{hook:3,prog:1.5,stomp:.8},
+      prog:[[0,10,8,7],[0,3,5,3],[0,5,4,3],[0,8,10,5],[0,1,3,5]],feels:{ring:{w:2,c4:['C...','C..C'],c8:['C.......','C.....C.']},drive:{w:2,push:false,c4:['C.C.','C.XX'],c8:['C.C.C.C.','C.XXC.XX']},palm:{w:1.5,c4:['XXX.','X.XX'],c8:['XXXXC...','X.X.C...']}},pushP:.4,fin:[0,3,5],rhy:['XXXXC...','C..XC.X.','C.XXXC..','XXC.XXC.','C...C.N.','C..C..C.','X.XXC..C','C...XXN.','XX.C.XC.'],
+      figs:[[3,5],[5,3,0],[10,0],[3,2,0],[7,5],[0,3,5],[5,7]],ch2:[3,5,10,1,2,8],
+      ans:{repeat:2,move:2.5,vary:2,stabs:2},moves:[5,3,2,-2],ends:['C...','XXC.','C.C.','N.C.','XXXX'],
+      stabs:['C3 . . C5 . . C0 .','C5 . C4 . C3 . . .','C10 . . . C8 . . .','C3 . . . C2 . . .','C1 . . . C0 . . .'],runs:['N5 N3 N2 N0 . . . .'],
+      turns:['C5 . C4 . C3 . C2 .','C3 . . C5 . . C0 .','C1 . . . C0 . . .','C10 . C9 . C8 . C7 .'],slide:.8,slideN:.08,
+      stomps:['C3 . . . . . . . C5 . . . . . . .','C0 . . . . . C10 . . . C8 . . . . .','C5 . . . C4 . . . C3 . . . C2 . . .','C10 . . . . . . . C8 . . . C7 . . .']}},
+  // Alice in Chains (Jerry Cantrell): half-step-down sludge - Man in the Box chugs, Them Bones chromatic chords,
+  // Rooster's slow weight, dissonant m7 stabs, Again/Grind stop rhythms
+  aic:{name:'Alice in Chains (Jerry Cantrell): sludgy grunge',sound:'heavy',tempo:100,beat:'rock:1',keys:{4:5,2:3,9:1},modes:{5:2,2:2,1:1},jit:.006,
+    cmp:{tune:'mix',dropP:.35,inv:.6,full:.6,ways:{hook:3,prog:1.5,stomp:.8},
       prog:[[0,10,8,7],[0,3,5,3],[0,5,4,3],[0,8,10,5],[0,1,3,5]],feels:{ring:{w:2,c4:['C...','C..C'],c8:['C.......','C.....C.']},drive:{w:2,push:false,c4:['C.C.','C.XX'],c8:['C.C.C.C.','C.XXC.XX']},palm:{w:1.5,c4:['XXX.','X.XX'],c8:['XXXXC...','X.X.C...']}},pushP:.4,fin:[0,3,5],rhy:['XXXXC...','C..XC.X.','C.XXXC..','XXC.XXC.','C...C.N.','C..C..C.','X.XXC..C','C...XXN.','XX.C.XC.'],
       figs:[[3,5],[5,3,0],[10,0],[3,2,0],[7,5],[0,3,5],[5,7]],ch2:[3,5,10,1,2,8],
       ans:{repeat:2,move:2.5,vary:2,stabs:2},moves:[5,3,2,-2],ends:['C...','XXC.','C.C.','N.C.','XXXX'],
@@ -2821,12 +2846,23 @@ function genFamBass(st,root,mode,nb,fixed){
     smbh:()=>pk([[N(0,{vel:1}),_(),_(),_(),_(),_(),_(),_(),_(),_(),N(0,{vel:.9}),_(),N(0,{vel:.85}),_(),pk([N(3),_()]),_()],[N(0,{vel:1}),_(),_(),N(0),_(),N(0),_(),_(),SL(5,{vel:.9}),_(),_(),N(3),_(),N(0),_(),_()],[N(0,{vel:1}),_(),_(),_(),_(),_(),N(12,{vel:.85}),_(),N(10),_(),N(7),_(),N(0),_(),_(),_()]]),
     // Stockholm Syndrome: root 16th pedal with the top note moving up the neck
     stock:()=>{const tops=pk([[7,8,10,12],[5,7,8,10],[12,10,8,7],[3,5,7,8],[7,7,8,5],[10,12,10,8],[3,3,5,2],[12,12,10,7]]).map(d=>sn(d)),o=[];for(let q=0;q<4;q++)o.push(N(0,{vel:.85}),N(0,{vel:.7}),N(tops[q],{vel:.95}),N(0,{vel:.7}));return o}};
-  const F=st==='royalblood'?RB:MU,kinds={};for(const k in F)if(FO['k:'+k]!==false)kinds[k]=1;if(!Object.keys(kinds).length)kinds[Object.keys(F)[0]]=1;
-  const NM={otb:'Out of the Black-style',fio:'Figure It Out-style',hb:'Little Monster-style',lo:'Lights Out-style',com:'Come On Over-style',hys:'Hysteria-style 16ths',hysv:'Hysteria verse-style',tiro:'Time Is Running Out-style',smbh:'Supermassive-style',stock:'Stockholm Syndrome-style'};
+  const AB={
+    // Would?: picked root 8ths with the b3 (or another note) jabbing in
+    would:()=>{const a=pk([3,3,5,2,7,10]),pos=pk([[0,5],[0,6],[0,4,7],[0,5,7]]),o=[];for(let i=0;i<8;i++){o.push(pos.includes(i)?N(a,{vel:.95}):N(0,{vel:.8}),_())}return o},
+    // Man in the Box: syncopated root, then a hammer from the 4th to the 5th
+    mibb:()=>{const rh=pk(['R.....R.R..','R...R.R.R..','R.R...R.R..']),o=rh.split('').map(c=>c==='R'?N(0,{vel:.9}):_());o.push(...H(5,7,{vel:.9}));o.push(N(pk([7,5,10])),_(),_());return o},
+    // Them Bones: chromatic climb, a note hammered in 8ths then up a half step
+    bonesb:()=>{const s=pk([0,0,3,5,7]),o=[];for(let i=0;i<8;i++){const d=s+(i<4?0:i<6?1:i<7?2:3);o.push(N(d,{vel:i%4===0?.95:.8}),_())}return o},
+    // Rooster: slow, heavy, a held root then a slide down to the 5th below or up to the b3
+    roob:()=>pk([[N(0,{vel:1}),_(),_(),_(),_(),_(),_(),_(),SL(3,{vel:.9}),_(),_(),_(),N(0,{vel:.85}),_(),_(),_()],[N(0,{vel:1}),_(),_(),_(),_(),_(),N(-2),_(),N(-5,{vel:.9}),_(),_(),_(),N(0),_(),_(),_()],[N(0,{vel:1}),_(),_(),_(),N(0),_(),_(),_(),N(5),_(),N(3),_(),N(0),_(),_(),_()]]),
+    // Grind / Again: stop-time root stabs with chromatic passing notes
+    grind:()=>{const sq=pk([[0,1,2,3],[0,2,3,5],[0,3,2,0],[0,1,0,3]]),rh=pk([[0,3,6,10],[0,3,7,10],[0,2,6,8],[0,4,6,12]]),o=Array.from({length:16},_);rh.forEach((p,i)=>o[p]=N(sq[i],{vel:.9}));if(Math.random()<.5)o[14]=N(0,{vel:.75});return o}};
+  const F=st==='royalblood'?RB:st==='muse'?MU:AB,kinds={};for(const k in F)if(FO['k:'+k]!==false)kinds[k]=1;if(!Object.keys(kinds).length)kinds[Object.keys(F)[0]]=1;
+  const NM={otb:'Out of the Black-style',fio:'Figure It Out-style',hb:'Little Monster-style',lo:'Lights Out-style',com:'Come On Over-style',hys:'Hysteria-style 16ths',hysv:'Hysteria verse-style',tiro:'Time Is Running Out-style',smbh:'Supermassive-style',stock:'Stockholm Syndrome-style',would:'Would?-style',mibb:'Man in the Box-style',bonesb:'Them Bones-style',roob:'Rooster-style',grind:'Grind-style'};
   const k1=W(kinds),k2=Math.random()<.4?W(kinds):k1,steps=[],used=new Set();
   for(let b=0;b<nb;b++){const k=b%4===3||(nb===2&&b===1&&Math.random()<.35)?k2:k1;used.add(NM[k]);fit(F[k]()).forEach(x=>{x.bar=b;steps.push(x)})}
   steps.forEach((x,i)=>{x.blk=i>>1;x.k=i&1});
-  return {id:newId(),root,mode,steps,box:[Math.max(0,rf-1),rf+4],style:st,inst:'bass',spb:L,ts:TS,native:true,...(SR.long?{long:true}:{}),kind:(st==='royalblood'?'Royal Blood: ':'Muse: ')+[...used].join(' + ')}}
+  return {id:newId(),root,mode,steps,box:[Math.max(0,rf-1),rf+4],style:st,inst:'bass',spb:L,ts:TS,native:true,...(SR.long?{long:true}:{}),kind:(st==='royalblood'?'Royal Blood: ':st==='muse'?'Muse: ':'Alice in Chains: ')+[...used].join(' + ')}}
 function genLevin(root,mode,nb,fixed){
   const TU=[28,33,38,43],TS=fixed&&fixed.ts||SR.ts||'4/4',L=(METERS[TS]||METERS['4/4']).L,rn=n=>Math.floor(Math.random()*n),pk=a=>a[rn(a.length)];
   const W=o=>{let s=Object.values(o).reduce((a,b)=>a+b,0)*Math.random();for(const k in o){s-=o[k];if(s<=0)return k}return Object.keys(o)[0]};
@@ -2992,6 +3028,9 @@ const BAND_TPL={
     'N0 N0 N3 N0 N5 N0 N3 N0 N6 N5 N3 N0 N3 . N0 .',                                   // Rusty Cage-style low single-note run around the open string
     'N0 N1 N0 N1 N3 N1 N0 . N0 N1 N0 N1 N5 N3 N1 .',                                   // Jesus Christ Pose-style chromatic churn
     'C0 . C0 . C3 C3 . C5 . C5 C6 . C5 . C3 .']},                                      // Searching with My Good Eye Closed-style push
+  aic:{p:.8,set:[0,1,2,3,5,7,10],t:[
+    'N0 X N0 N0 X X N0 X N0 N0 X X N10 . N12 .',                                     // Man in the Box-style chug
+    'C8 . C8 . C8 C8 C8 C7 . C7 . C7 C9 . C11 .']},                                    // Them Bones-style chords
   megadeth:{p:.8,set:[0,1,3,5,6,7,10],t:[
     'N5 N6 N7 . C10 . C9 . N5 N6 N7 . C7 . C6 .',                                      // Holy Wars: 5-6-7 climbs answered by chords
     'X X X X X X X X C3 . . C1 . . C2 .']},                                             // Symphony of Destruction-style chug and pushes
@@ -3100,6 +3139,19 @@ function genBand(st,ST,root,mode,nb,fixed){
     const cp=()=>{const sq=pick([[0,3,5,6,5],[0,5,3,6,5],[0,3,6,5,3],[0,1,3,0,1],[0,10,8,7,5],[0,3,5,3,6]]),rh=pick(['C . . C . . C . C . . C . . C C','C . C . . C . C . . C . C . . C','C . . C . . C . . C . . C . C .']);let i=0;return rh.split(' ').map(x=>x==='C'?'C'+sq[Math.min(i++,sq.length-1)]:x).join(' ')};
     const cc=()=>{const sq=pick([[0,3,5,6,5],[0,5,3,3,0],[0,3,6,5,3],[0,1,0,3,1]]);return J(['X','X','C'+sq[0],'.','X','X','C'+sq[1],'.','X','X','C'+sq[2],'.','C'+sq[3],'.','C'+sq[4],'.'])};
     return [tk(),tk(),tk2(),dr(),dr(),drc(),aw(),aw(),cp(),cc()]};
+  // Alice in Chains (Cantrell): riff families
+  const agen=()=>{const J=a=>a.join(' '),r16=()=>Array(16).fill('.');
+    // Man in the Box: palm-muted root with muted ghosts in a lopsided rhythm, then a climb up
+    const mib=()=>{const rh=pick([['N0','X','N0','N0','X','X','N0','X','N0','N0','X','X'],['N0','X','X','N0','N0','X','N0','X','X','N0','N0','X'],['N0','N0','X','N0','X','X','N0','N0','X','N0','X','X']]),tl=pick([['N10','.','N12','.'],['N3','.','N5','.'],['N5','.','N7','.'],['N7','.','N10','N12'],['N3','N5','.','N7']]);return J(rh.concat(tl))};
+    // Them Bones: a power chord hammered in 8ths, sliding down a half step, then a slide up
+    const bones=()=>{const a=pick([8,10,5,3,7]),n=pick([5,4,6]),o=[];for(let i=0;i<8;i++)o.push(i<n?'C'+a:'C'+(a-1),'.');const end=pick([['C'+(a+1),'C'+(a+3)],['N0','C'+(a-2)],['C'+(a-1),'N0']]);o[12]=end[0];o[14]=end[1];return J(o)};
+    // Rooster: slow, heavy chords with space and a b5 or b2 rub
+    const roo=()=>{const sq=pick([[0,3,5,3],[0,5,6,5],[0,3,1,0],[0,10,8,7],[0,7,6,5]]),o=r16();[0,6,8,12].forEach((p,i)=>o[p]='C'+sq[i]);if(R()<.5)o[14]='X';return J(o)};
+    // dissonant m7 stab (Man in the Box main riff): chord, mutes, b7 note rubbing against the open root
+    const m7=()=>{const s=pick([10,10,3,5]),o=['C0','.','X','X','N'+s,'.','N0','.','C0','.','X','X','N'+pick([s,12,7]),'N'+pick([0,10]),'.','.'];return J(o)};
+    // Again / Grind: stop-time stabs with chromatic moves
+    const ag=()=>{const sq=pick([[0,1,2,3],[0,2,3,5],[0,3,2,0],[0,1,0,3]]),rh=pick([[0,3,6,10],[0,3,7,10],[0,2,6,8],[0,4,6,12]]),o=r16();rh.forEach((p,i)=>o[p]=(i%2&&R()<.4?'N':'C')+sq[i]);for(let i=0;i<16;i++)if(o[i]==='.'&&R()<.25)o[i]='X';return J(o)};
+    return [mib(),mib(),bones(),bones(),roo(),m7(),ag(),ag()]};
   // ===== RIFF FAMILIES (the user's name for this method) =====
   // Instead of fixed song riffs, each band has a few families taken from real songs' tabs. A family keeps what makes
   // the song recognizable (its rhythm shape, technique, intervals) and randomizes the details (notes, placement,
@@ -3208,7 +3260,7 @@ function genBand(st,ST,root,mode,nb,fixed){
   // the answer bar repeats the shape with a new last beat (a turnaround back to the top: a chromatic walk into the
   // root, chugs, a chord hit, or a pull-off), a bar can move the whole shape up a 4th or down a whole step and come
   // home, and an 8-bar riff's middle takes another of the band's shapes as its new section.
-  const tplCoh=()=>{const B=BAND_TPL[st],TT=st==='zombie'?B.t.concat(zgen()):st==='megadeth'?B.t.concat(mgen()):B.t,P=TT.map(s=>parse(s)),WW=st==='zombie'||st==='megadeth'?B.t.map(()=>.45).concat(Array(TT.length-B.t.length).fill(2.2)):B.w,pi=WW?(()=>{let s=WW.reduce((a,b)=>a+b,0)*R();for(let i=0;i<WW.length;i++){s-=WW[i];if(s<=0)return i}return 0})():Math.floor(R()*P.length),A0=P[pi];
+  const tplCoh=()=>{const B=BAND_TPL[st],TT=st==='zombie'?B.t.concat(zgen()):st==='megadeth'?B.t.concat(mgen()):st==='aic'?B.t.concat(agen()):B.t,P=TT.map(s=>parse(s)),WW=st==='zombie'||st==='megadeth'||st==='aic'?B.t.map(()=>.45).concat(Array(TT.length-B.t.length).fill(2.2)):B.w,pi=WW?(()=>{let s=WW.reduce((a,b)=>a+b,0)*R();for(let i=0;i<WW.length;i++){s-=WW[i];if(s<=0)return i}return 0})():Math.floor(R()*P.length),A0=P[pi];
     // RATM: single-note shapes break into heavy chords on the answer bars (notes become power chords)
     const A=A0,toC=bar=>bar.map(x=>x&&(x.k==='N'||x.k==='V')?{...x,k:'C'}:x);
     const bars=[];for(let i=0;i<A.length;i+=16)bars.push(A.slice(i,i+16));
@@ -3565,6 +3617,7 @@ const FEATS={
     wooten:[['ham',1],['ds',0],['ds4',0,'Double stops as 4ths'],['k:thumb grooves',1]]},
   bass:{mix:[['k:sparse',1,'Sparse lines'],['k:driving 8ths',1,'Driving 8ths'],['chrom',1],['slide',1],['ds',0],['ds4',0,'Double stops as 4ths']],
     jamerson:[['chrom',1],['k:walking 8ths with chromatic approaches',1,'Walking 8ths'],['k:sparse ballad line with pickups',1,'Sparse ballad lines'],['slide',1]],
+    aicbass:[['k:would',1,'Would?-style'],['k:mibb',1,'Man in the Box-style'],['k:bonesb',1,'Them Bones-style'],['k:roob',1,'Rooster-style'],['k:grind',1,'Grind / Again-style'],['ham',1],['slide',1]],
     royalblood:[['fx:octup',1,'Octave up + fuzz (his rig)'],['k:otb',1,'Out of the Black-style'],['k:fio',1,'Figure It Out-style'],['k:hb',1,'Little Monster / Honeybrains-style'],['k:lo',1,'Lights Out-style'],['k:com',1,'Come On Over-style'],['ham',1],['slide',1]],
     muse:[['fx:fuzz',1,'Fuzz'],['k:hys',1,'Hysteria-style 16ths'],['k:hysv',1,'Hysteria verse-style'],['k:tiro',1,'Time Is Running Out-style'],['k:smbh',1,'Supermassive Black Hole-style'],['k:stock',1,'Stockholm Syndrome-style'],['ham',1],['slide',1]],
     levin:[['opedal',1,'Octave pedal'],['k:sledge',1,'Sledgehammer-style'],['k:bigtime',1,'Big Time funk fingers'],['k:funk',1,'Funky octave grooves'],['ham',1],['slide',1]],
@@ -3580,6 +3633,7 @@ const FEATS={
     iommi:[['w:hook',1,'Hook riffs'],['w:stomp',1,'Doom stomps'],['w:group',1,'Gallop groups'],['w:poly',1,'Chug cycles'],['slide',1]],
     soundgarden:[['w:group',1,'Odd accent groups'],['w:hook',1,'Hook riffs'],['w:poly',1,'Across the bar line'],['w:drone',1,'Drones'],['w:stomp',1,'Stomps'],['slide',1]],
     megadeth:[['w:hook',1,'Gallop & chug riffs'],['w:poly',1,'Pedal-tone cycles'],['w:stomp',1,'Breakdowns'],['slide',1]],
+    aic:[['w:hook',1,'Sludge riffs'],['w:prog',1,'Chord progressions'],['w:stomp',1,'Stomps'],['slide',1]],
     zombie:[['w:hook',1,'Grinding riffs'],['w:prog',1,'Chord progressions'],['w:stomp',1,'Stomps'],['slide',1]],
     stp:[['w:hook',1,'Grinding riffs'],['w:prog',1,'Ringing chord progressions'],['w:stomp',1,'Stomps'],['inv',1],['slide',1]],
     nirvana:[['w:prog',1,'Chord progressions'],['w:hook',1,'Single-note riffs'],['w:vc',1,'Verse into chorus'],['strum',1],['push',1]],
@@ -3700,7 +3754,7 @@ function genStyledRiff(st,fixed,instIn){
   if(inst==='slap'&&st==='king')return genKingLG(root,mode,+SR.bars||1,fixed);
   if(inst==='bass'&&st==='chancellor')return genChancellor(root,mode,+SR.bars||1,fixed);
   if(inst==='bass'&&st==='levin')return genLevin(root,mode,+SR.bars||1,fixed);
-  if(inst==='bass'&&(st==='royalblood'||st==='muse'))return genFamBass(st,root,mode,+SR.bars||1,fixed);
+  if(inst==='bass'&&(st==='royalblood'||st==='muse'||st==='aicbass'))return genFamBass(st,root,mode,+SR.bars||1,fixed);
   if(!ST.cmp&&(fixed&&fixed.long!=null?fixed.long:SR.long)){const nbL=+SR.bars||2;
     if(inst==='slap'){const r=genLongCell(st,ST,root,mode,nbL,fixed,'bass','slap'),s=toSlap(r,SR_STYLES[st]?st:'mix');return s}
     return genLongCell(st,ST,root,mode,nbL,fixed,inst)}
