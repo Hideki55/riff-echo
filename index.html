@@ -748,7 +748,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-2303';
+const APP_VERSION='2026.11.28-2320';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2801,6 +2801,71 @@ function genSabbath(ST,root,mode,nb){
 // Song-level choices come from a seed, so one bar can be regenerated later and still fit the rest.
 const DROPD=[38,45,50,55,59,64];
 function mkRng(seed){let a=seed>>>0;return ()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}}
+
+// ---- Riff shapes taken from the bands' best-known riffs (from tabs; abstracted, so they're shapes, not the songs) ----
+// One token per 16th: C<n> power chord n semitones above the root, N<n> single note, V<n> octave shape, X palm-muted
+// chug, P open low string left ringing, CO/NO hammered from the note before, L pull-off to the open string, . rest.
+// A riff takes one shape for bar 1; the answer bar keeps its start and swaps in another shape's ending, and the
+// moving notes can trade places within the band's fret set, so riffs vary but stay in the band's language.
+const BAND_TPL={
+  iommi:{p:.75,set:[0,3,5,6,7,8,10],t:[
+    'C0 . . . C3 . . . C3 . C5 . C5 . . . C8 C7 C8 C7 C8 . C3 . C3 . C5 . C5 . . .',   // Iron Man: slow climb, chromatic shake at the top
+    'C0 . C0 . C0 . C0 . C0 . C0 . C0 . C0 . C-2 . C-2 . C-2 . C-2 . C3 . C-2 . . . C0 .', // Paranoid: 8ths on the root, the bVII, a quick tag
+    'C0 . C0 . C-2 . C0 . C3 . C2 . . . . .',                                         // N.I.B.: rock between root and bVII, jump a minor 3rd, slip down
+    'P . . . P . . . C0 C0 C0 . P . . . P . . . C0 C0 C0 . C8 . . . C7 . . .',        // Children of the Grave: open-string gallop, b6 to 5
+    'N0 . N3 . N5 N6 N5 N3 N0 . . . C0 . . .',                                        // blues lick through the flat 5
+    'C0 . . . . . . . C0 . . . C6 . C5 .',                                             // War Pigs-style hits, tritone answer
+    'C0 . . . C0 C0 C3 . C0 . C5 C3 C0 . . .',                                        // Into the Void: slow sludge, root and minor 3rd
+    'X X C3 X X C5 X C6 C5 X X C3 . C0 . .']},                                         // Into the Void's fast verse chug
+  soundgarden:{p:.75,set:[0,3,5,6,7,10],t:[
+    'C0 C0 C3 CO5 C3 CL0 C3 C3 C6 C5 C3 C5 C0 . . .',                                   // Outshined verse shape
+    'C6 C5 C0 C3 C5 C0 C5 C3 C0 C3 C0 C3 C6 C6 C6 C5',                                // Outshined chorus shape
+    'NO10 N12 N12 N12 X N10 N12 N7 N5 N7 N0 N0 NO3 N5 N5 N0',                          // Spoonman-like line
+    'P . C3 C3 P . C5 C5 P . C6 . C5 . C3 .',                                          // drop-D pedal between chords
+    'C0 . . C0 . . C10 . C8 . . C7 . . C5 .',                                          // Fell on Black Days-style falling chords in threes
+    'N0 N0 N3 N0 N5 N0 N3 N0 N6 N5 N3 N0 N3 . N0 .',                                   // Rusty Cage-style low single-note run around the open string
+    'N0 N1 N0 N1 N3 N1 N0 . N0 N1 N0 N1 N5 N3 N1 .',                                   // Jesus Christ Pose-style chromatic churn
+    'C0 . C0 . C3 C3 . C5 . C5 C6 . C5 . C3 .']},                                      // Searching with My Good Eye Closed-style push
+  stp:{p:.75,set:[0,2,3,5,6,7,10],t:[
+    'P P C3 . P P C5 . P P C6 C5 P . C3 .',                                            // Sex Type Thing: grinding pedal and chords
+    'C0 . . C0 . . C2 . C3 . . C3 . . C5 .',                                           // Core-style pushes
+    'N12 N10 N12 . N10 . N7 . N12 N10 N12 . N10 . N5 .',                               // Vasoline-like high single-note figure
+    'C0 . C0 X X . C5 . C3 . C3 X X . C2 .',
+    'P . . C3 . . C5 . P . . C6 . C5 C3 .',                                            // Dead & Bloated-style slow drop-D sludge
+    'C0 . C5 . C7 . C5 . C0 . C5 . C10 . C7 .']},                                      // Wicked Garden-style driving open chords
+  nirvana:{p:.75,set:[0,3,5,6,8,10],t:[
+    'C0 . X X C5 . X X C3 . X X C8 . X X',                                             // Teen Spirit: chord, two scratches, roots by 4ths
+    'C0 . . C0 . . C0 . C6 . . C6 . . C6 . C3 . . C3 . . C3 . C1 . . C1 . C10 . C10', // In Bloom: jumps by tritone and thirds
+    'C0 . C0 C0 . C0 C4 . C9 . C9 C9 . C9 C7 .',                                       // Lithium-style wandering roots
+    'C0 . . . . . C3 . C5 . . . . . . . C0 . . . . . C3 . C5 . . . C8 . C7 .',          // Heart-Shaped Box-style: three chords, held, quiet then loud
+    'C0 X C0 X C2 X C2 X C3 X C3 X C5 X C3 X']},                                       // Breed: chugging chords by steps
+  tool:{p:.75,set:[0,1,3,5,6,7,10],t:[
+    'P . . P . . N3 . P . . P . . N5 N6',                                              // 46 & 2-style pedal in 3+3+2
+    'C0 . . . . . C3 . C5 . . C6 C5 . C3 .',                                           // Sober-style syncopated chords
+    'N0 NO3 N0 NO5 N0 NO3 N0 NO1 N0 NO3 N0 NO5 N0 NO6 N0 NO5',                          // Vicarious-style hammered triplet feel
+    'P N7 N5 P N7 N8 P N7 P N7 N5 P N1 . P .',                                         // open-string drone with high notes
+    'X X N1 X X N3 X X N1 X X N0 . N6 . .',                                            // muted odd groups with the flat 2
+    'N0 . . N3 . N5 . . N0 . N7 . N5 N3 . .',                                          // The Pot-style syncopated single-string line
+    'P . N3 P . N5 P . N6 N5 P . N1 . P .']},                                          // Prison Sex-style drop-D pedal with the flat 2 and flat 5
+  metallica:{p:.75,set:[0,1,3,5,6,7,10],t:[
+    'X X X X C5 . X X C4 . X X C3 . X X X X X X C2 . X X C1 . C0 . C1 . C2 .',         // Master of Puppets: pedal 16ths, chromatic chords
+    'X . X X X . X X C1 . X X C3 . C5 .',                                              // One/Battery-style gallop
+    'X . X . N3 N5 N3 . X . X . N0 N3 N5 .',                                           // Seek & Destroy-style pentatonic lick
+    'C0 . C0 C0 C0 . C3 . C5 . C3 C3 C3 . C1 .',                                       // Creeping Death-style chord gallop
+    'N0 . . N12 N13 . N7 . N6 . . . N0 . . .']},                                       // Enter Sandman-style open E with high notes and the flat 5
+  slither:{p:.75,set:[0,2,3,5,6,7],t:[
+    'P . P . C3 . P . C5 . P . C6 . C5 .',
+    'P P C2 C3 P P C5 . P P C6 C5 C3 . P .',
+    'C0 . . C0 C2 C3 . C3 C5 . . C3 C2 . C0 .']},
+  ratm:{p:.75,set:[0,3,5,6,7,10],t:[                                                   // shapes from the first album
+    'P . P . C5 . C3 . P . P . C5 . C6 .',                                             // Killing in the Name-style drop-D pushes
+    'X X X X X X X X C3 . C5 . C3 . C0 .',                                             // Bombtrack-style chug then chords
+    'N0 . N0 N3 . N5 N0 . N3 . N0 N5 N6 . N5 .',                                       // Wake Up-style syncopated single notes
+    'P . . N3 . N5 . N3 P . . N7 . N5 . N3',                                           // Know Your Enemy-style drop-D line with space
+    'N0 N0 . N3 N0 . N5 N3 N0 . N3 . N5 N6 N5 .',                                      // Take the Power Back-style funk riff
+    'P . P P . V3 . . P . P P . V5 . V3',                                              // Township Rebellion-style octaves over the pedal
+    'C0 . . C0 . . C3 . C3 . C5 . . C6 C5 .']}};                                       // Bullet in the Head / Freedom-style heavy pushes                                          // Bombtrack-style chug then chords
+
 function genBand(st,ST,root,mode,nb,fixed){
   const C=featBand(ST,st),seed=fixed&&fixed.seed!=null?fixed.seed:Math.floor(Math.random()*4294967295),regen=fixed&&fixed.regen!=null?fixed.regen:-1;
   let R=mkRng(seed);
@@ -2819,7 +2884,7 @@ function genBand(st,ST,root,mode,nb,fixed){
     for(let s=0;s<=maxS;s++){const f=m-TU[s];if(f>=0&&f<=14)return {m,pos:{s,f}}}return {m,pos:{s:0,f:m-TU[0]}}};
   // 'C...N.N.' = one character per 16th, filled from the given chords / figure; 'C8 . C7 .' = explicit tokens
   const parse=(str,cx={})=>{
-    if(str.includes(' '))return str.split(' ').map(t=>t==='.'?null:'XPZL'.includes(t)?{k:t}:t[0]==='D'?{k:'N',d:+t.slice(1),str:2}:{k:t[0],d:+t.slice(1)});
+    if(str.includes(' '))return str.split(' ').map(t=>t==='.'?null:/^(CO|NO|CL|NL)/.test(t)?{k:t.slice(0,2),d:+t.slice(2)||0}:'XPZL'.includes(t)?{k:t}:t[0]==='D'?{k:'N',d:+t.slice(1),str:2}:{k:t[0],d:+t.slice(1)});
     let ni=0,ci=0;const fig=cx.fig||[0],ch=cx.ch||[0];
     return str.split('').map(c=>c==='C'?{k:'C',d:ch[Math.min(ci++,ch.length-1)]}:c==='N'||c==='V'?{k:c,d:fig[ni++%fig.length]}:'XPZL'.includes(c)?{k:c}:null)};
   const shift=(h,t)=>h.map(x=>x&&(x.k==='C'||x.k==='N'||x.k==='V')?{...x,d:x.d+t}:x);
@@ -2846,6 +2911,7 @@ function genBand(st,ST,root,mode,nb,fixed){
   const pickAns=not=>{let a=W(C.ans);for(let k=0;k<5&&a===not;k++)a=W(C.ans);return a};
   let way=C.ways?W(C.ways):C.vcP&&nb>1&&R()<C.vcP?'vc':C.prog&&R()<(C.progP??1)?'prog':C.groups&&R()<(C.grpP??1)?'group':'hook';
   if(way==='vc'&&nb===1)way=C.ways&&C.ways.prog?'prog':'hook';
+  if(BAND_TPL[st]&&!(fixed&&fixed.noTpl)&&R()<BAND_TPL[st].p)way='tpl';
   const sec=b=>nb===8&&(b===4||b===5);
   let barOf;
   const hookWay=()=>{
@@ -2895,7 +2961,15 @@ function genBand(st,ST,root,mode,nb,fixed){
   // break: a single-note riff that breaks into heavy chords (second half of the riff, or beats 3-4 of a 1-bar riff)
   const breakWay=()=>{const hb=hookWay(),cb=chordsWay(),half=Math.max(1,nb/2);
     return (b,fresh)=>nb===1?hb(b,fresh).slice(0,8).concat(cb(b,fresh).slice(0,8)):b<half?hb(b,fresh):cb(b,fresh)};
-  const WAYS={hook:hookWay,group:groupWay,prog:progWay,poly:polyWay,stomp:stompWay,drone:droneWay,chords:chordsWay,break:breakWay};
+  const tplWay=()=>{const B=BAND_TPL[st],P=B.t.map(s=>parse(s)),pkT=()=>P[Math.floor(R()*P.length)];let A=pkT();
+    // swap some moving notes for others in the band's fret set (same shape, new notes)
+    const swap=a=>{const m={};B.set.filter(d=>d).forEach(d=>{if(R()<.3){const o=B.set.filter(x=>x&&x!==d&&Math.abs(x-d)<=3);if(o.length)m[d]=o[Math.floor(R()*o.length)]}});return a.map(x=>x&&x.d&&m[x.d]!=null&&!/O/.test(x.k)?{...x,d:m[x.d]}:x)};
+    const bars=[];if(R()<.6)A=swap(A);for(let i=0;i<A.length;i+=16)bars.push(A.slice(i,i+16));
+    const answer=b=>{const E=pkT(),cut=R()<.5?8:12,e=E.slice(E.length-16).slice(cut);return b.slice(0,cut).concat(swap(e))};
+    const B2=answer(bars[bars.length-1]);
+    return (b,fresh)=>{if(fresh)return answer(bars[b%bars.length]);if(nb===1)return bars[0];const k=b%bars.length;
+      if(b===nb-1)return bars.length>1&&nb===bars.length?bars[k]:B2;if(bars.length===1&&b%2===1)return answer(bars[0]);return sec(b)?answer(bars[k]):bars[k]}};
+  const WAYS={tpl:tplWay,hook:hookWay,group:groupWay,prog:progWay,poly:polyWay,stomp:stompWay,drone:droneWay,chords:chordsWay,break:breakWay};
   if(WAYS[way])barOf=WAYS[way]();
   else if(way==='vc'){ // verse into chorus: a quieter single-note riff, then the chords come in loud
     const hb=hookWay(),pb=progWay(),half=Math.max(1,nb/2);
@@ -3147,7 +3221,7 @@ function genBand(st,ST,root,mode,nb,fixed){
   steps.forEach((x,i)=>{x.bar=Math.floor(i/BL);x.blk=i>>1;x.k=i&1;const on=i%4===0;
     x.vel=x.s==='-'?0:x.muted?(C.chugV||.8)*(on?1.08:1):x.m2!=null?(on?1.08:1):x.pedal?.84:on?.98:.9;
     x.vel*=(x.open?.7:x.s==='L'?.9:1)*(QV[i]?.78:1);x.len=x.open?.5:x.m2!=null?1:x.pedal?.55:.85;delete x.pedal;delete x.open});
-  return {id:'s'+Date.now().toString(36)+rnd(1e6).toString(36),root,mode,steps,box:[Math.max(1,rf),Math.max(1,rf)+3],style:st,inst:'guitar',seed,tune:drop?DROPD.slice():undefined,...(LONG?{long:true,spb:BL,ts:TS}:{}),kind:longKind||{hook:'hook riff',group:'accent groups',poly:'pattern across the bar line',stomp:'half-time stomp',drone:'drone',prog:'chord progression',vc:'verse into chorus',chords:'power-chord riff',break:'single notes breaking into heavy chords'}[way]+(nb===8?' (new section in bars 5–6)':'')};
+  return {id:'s'+Date.now().toString(36)+rnd(1e6).toString(36),root,mode,steps,box:[Math.max(1,rf),Math.max(1,rf)+3],style:st,inst:'guitar',seed,tune:drop?DROPD.slice():undefined,...(LONG?{long:true,spb:BL,ts:TS}:{}),kind:longKind||{tpl:'riff built on the band’s own shapes',hook:'hook riff',group:'accent groups',poly:'pattern across the bar line',stomp:'half-time stomp',drone:'drone',prog:'chord progression',vc:'verse into chorus',chords:'power-chord riff',break:'single notes breaking into heavy chords'}[way]+(nb===8?' (new section in bars 5–6)':'')};
 }
 // ---- Mode colour ----
 // The notes that change between modes: 2nd (b2/2), 3rd (b3/3), 6th (b6/6), 7th (b7/7), and the 4th in Lydian (#4).
