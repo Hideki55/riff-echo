@@ -748,7 +748,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.29-0116';
+const APP_VERSION='2026.11.29-0131';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -1279,6 +1279,9 @@ const outGain=()=>S.vol*(micOpen()?S.listenBoost:1.5);
 function master(){if(!MASTER){const g=ctx.createGain(),c=ctx.createDynamicsCompressor();c.threshold.value=-8;c.knee.value=6;c.ratio.value=16;c.attack.value=.002;c.release.value=.18;g.gain.value=outGain();g.connect(c);c.connect(ctx.destination);MASTER=g}return MASTER}
 function setVol(){if(MASTER&&ctx)MASTER.gain.setTargetAtTime(outGain(),ctx.currentTime,.05)}
 function OUT(){return OUTBUS||master()}
+// every sound source that's playing or scheduled, so Stop can cut them all (nothing left ringing)
+const LIVE=new Set();{const P=AudioBufferSourceNode.prototype,st=P.start;P.start=function(...a){LIVE.add(this);this.addEventListener('ended',()=>LIVE.delete(this));return st.apply(this,a)}}
+function killLive(){if(!ctx)return;const t=ctx.currentTime+.05;for(const s of LIVE){try{s.stop(t)}catch(e){}}LIVE.clear()}
 function newBus(){const g=ctx.createGain();g.connect(master());buses.push(g);return g}
 function stopPlayback(keepLoop){
   playGen++;crCycle++;
@@ -2189,7 +2192,7 @@ function slNoiseBuf(){if(!slNoise){const n=Math.floor(ctx.sampleRate*.12),b=ctx.
 // cut short the way a resting left hand chokes the string, plus the click of string on frets and the body thud.
 function slSamp(t,midi,len,vel,f,off,tau,rate,slide){
   const o=sampleBuf.get('slap_bass_1'+midi);
-  if(!o){if(!tau)playTone('bass',t,midi,Math.max(.05,len),vel);return}
+  if(!o){if(!tau){const k=OUTBUS;OUTBUS=slBus||k;try{playTone('bass',t,midi,Math.max(.05,len),vel)}finally{OUTBUS=k}}return}
   const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=o.b;if(rate)s.playbackRate.value=rate;
   if(slide){s.playbackRate.setValueAtTime(Math.pow(2,-slide/12),t);s.playbackRate.linearRampToValueAtTime(1,t+.07)}let node=s;
   if(f){const fl=ctx.createBiquadFilter();fl.type=f[0];fl.frequency.value=f[1];fl.Q.value=f[2]||.7;s.connect(fl);node=fl}
@@ -2327,7 +2330,7 @@ async function slapPlay(kind,from){
   slRaf=requestAnimationFrame(tick);
 }
 function slapStop(){
-  slGen++;clearTimeout(slTimer);cancelAnimationFrame(slRaf);slSteps=[];slPlayingStep=-1;stopBalance();
+  slGen++;clearTimeout(slTimer);clearTimeout(slSoftT);killLive();cancelAnimationFrame(slRaf);slSteps=[];slPlayingStep=-1;stopBalance();
   if(slBus&&ctx){const g=slMix||slBus,F=slFx,now=ctx.currentTime;setTimeout(()=>dropFx(F),200);try{g.gain.setValueAtTime(g.gain.value,now);g.gain.linearRampToValueAtTime(0,now+.04)}catch(e){}setTimeout(()=>{try{g.disconnect()}catch(e){}},150)}
   const k=slKind;slBus=null;slMix=null;slFx=null;slKind=null;if(k==='riff')renderSR();else renderSlap();renderSlPlay();
 }
@@ -3622,18 +3625,18 @@ function genStyledRiff(st,fixed,instIn){
   return out;
 }
 function genSlapRiff(){const r0=genSlapRiff0(),r=SR.ts&&SR.ts!=='4/4'?meterize(r0,SR.ts):r0;if(crMode==='bass'&&SR.tuneSel&&SR.tuneSel!=='auto')retune(r,SR.tuneSel);ds4Fix(r);playFix(r);return r}
-// "Double stops as 4ths": every two-note double stop becomes a 4th, the two notes stacked at the same fret on
-// neighbouring strings (one finger). The top note (the melody) stays; the lower note becomes the note a 4th under it.
-// If that note isn't in the mode, the lower note stays and the top becomes the 4th above it; if neither fits, it's left.
+// "Double stops as 4ths": every two-note double stop becomes the lower note plus the same fret one string up
+// (D string fret 5 + G string fret 5). The lower note keeps its string and fret; if it sits on the top string,
+// it moves to the same note one string down first so there's a string above it.
 function ds4On(){try{const [fi,fs]=featKey();return !!(featList(fi,fs).find(f=>f.id==='ds4')||{}).on}catch(e){return false}}
-function ds4Fix(r,force){if(!r||geomOf(r.inst||'slap')!=='bass'||!(force||ds4On()))return r;const TU=r.tune||TUNING.bass,sc=scaleOf(r.mode).map(d=>(r.root+d)%12),inS=m=>sc.includes(((m%12)+12)%12);
-  for(const x of r.steps){if(x.m2==null||x.m3!=null||!x.pos||!x.pos2||x.muted)continue;
-    const hi=x.m>=x.m2?{m:x.m,p:x.pos}:{m:x.m2,p:x.pos2},lo=x.m>=x.m2?{m:x.m2,p:x.pos2}:{m:x.m,p:x.pos};
-    const at=(m,s)=>{if(s<0||s>=TU.length)return null;const f=m-TU[s];return f>=0&&f<=17?{s,f}:null};
-    let a=null,b=null;
-    for(const s of [hi.p.s,hi.p.s+1,hi.p.s-1]){const top=at(hi.m,s),bot=at(hi.m-5,s-1);if(top&&bot&&top.f===bot.f&&inS(hi.m-5)){a={m:hi.m,p:top};b={m:hi.m-5,p:bot};break}}
-    if(!a)for(const s of [lo.p.s,lo.p.s-1,lo.p.s+1]){const bot=at(lo.m,s),top=at(lo.m+5,s+1);if(top&&bot&&top.f===bot.f&&inS(lo.m+5)){a={m:lo.m+5,p:top};b={m:lo.m,p:bot};break}}
-    if(!a)continue;x.m=a.m;x.pos=a.p;x.m2=b.m;x.pos2=b.p;x.slide=0}
+function ds4Fix(r,force){if(!r||geomOf(r.inst||'slap')!=='bass'||!(force||ds4On()))return r;const TU=r.tune||TUNING.bass,top=TU.length-1;
+  for(const x of r.steps){if(x.m2==null||x.m3!=null||x.muted)continue;
+    let lo=x.m<=x.m2?{m:x.m,p:x.pos}:{m:x.m2,p:x.pos2};
+    let p=lo.p&&TU[lo.p.s]+lo.p.f===lo.m?{...lo.p}:null;
+    if(!p){for(let s=0;s<top;s++){const f=lo.m-TU[s];if(f>=0&&f<=15){p={s,f};break}}}
+    if(p&&p.s===top){const f=lo.m-TU[top-1];p=f<=15?{s:top-1,f}:null}
+    if(!p)continue;
+    x.m=lo.m;x.pos=p;x.m2=TU[p.s+1]+p.f;x.pos2={s:p.s+1,f:p.f};x.slide=0}
   r.v=(r.v||0)+1;return r}
 // ---- Bass tunings: standard, drop D, D standard (the whole bass a step down, as with a tuning pedal) ----
 // Standard <-> D standard keeps the frets (so a D-standard riff reads as the same shapes in E standard, a step higher);
@@ -4300,7 +4303,7 @@ async function btStart(){
     if(s&&now>=s.t){if(s.count){$('btCount').textContent=String(s.count);$('btCount').classList.toggle('acc',!!s.acc)}else if(s.bar<0)$('btCount').textContent='';if(s.bar!==btBar&&s.bar>=0){btBar=s.bar;btHighlight()}
       if(s.bar>=0&&s.e16){const st=Math.min((s.L||16)-1,Math.floor((now-s.t)/s.e16));if(st!==btStepNow){btStepNow=st;btBoard(st);const M=METERS[BT.track.ts]||METERS['4/4'],sp=M.eighth?2:4,c=$('btCount');c.textContent=String(Math.floor(st/sp)+1);const ps=st-st%sp;c.classList.toggle('acc',ps===0||(M.eighth&&(M.acc||[]).includes(ps)))}}}
     btRaf=requestAnimationFrame(tick)};btRaf=requestAnimationFrame(tick)}
-function btStop(){btGen++;if(btFx){btFx.osc.forEach(o=>{try{o.stop()}catch(e){}});btFx=null}clearTimeout(btTimer);cancelAnimationFrame(btRaf);btSched=[];btBar=-1;
+function btStop(){btGen++;killLive();if(btFx){btFx.osc.forEach(o=>{try{o.stop()}catch(e){}});btFx=null}clearTimeout(btTimer);cancelAnimationFrame(btRaf);btSched=[];btBar=-1;
   if(btBus&&ctx){const g=btBus,now=ctx.currentTime;try{g.gain.setValueAtTime(g.gain.value,now);g.gain.linearRampToValueAtTime(0,now+.05)}catch(e){}setTimeout(()=>{try{g.disconnect()}catch(e){}},200)}
   btBus=null;$('btCount').textContent='';btRenderPlay();btHighlight()}
 function btRestart(){if(btBus){btStop();btStart()}}
