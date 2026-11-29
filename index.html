@@ -741,7 +741,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.28-2014';
+const APP_VERSION='2026.11.28-2033';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -3351,7 +3351,33 @@ function genStyledRiff(st,fixed,instIn){
     x.vel=x.s==='-'?0:x.muted?(x.s==='S'?.85:.78):i%16===0?1.08:i%4===0?.98:x.s==='P'?(deg(x.m)===0?1.05:.96):x.s==='O'||x.s==='L'?.9:i%2===0?.9:.84});
   return {id:'s'+Date.now().toString(36)+rnd(1e6).toString(36),root,mode,steps,box:[lo,hi],style:st,inst,fv:ST.__fv,kind:ST.kindName};
 }
-function genSlapRiff(){const r=genSlapRiff0();return SR.ts&&SR.ts!=='4/4'?meterize(r,SR.ts):r}
+function genSlapRiff(){const r0=genSlapRiff0(),r=SR.ts&&SR.ts!=='4/4'?meterize(r0,SR.ts):r0;playFix(r);return r}
+// ---- Playability: no big fretting-hand jumps between quick notes ----
+// The hand can move further the more time it has: up to 5 frets into a 16th, 7 into an 8th, 9 within a beat (one
+// fret less at fast tempos, one more at slow ones). Open strings give the hand time to move, so they don't count.
+// A note that's too far is played at the same pitch somewhere closer (another string); failing that, an octave
+// away; notes tied up in hammer-ons and pull-offs are left alone. The riff loops, so the end leads to the start.
+const PF_LIM=(gap,tempo)=>{const b=gap<=1?5:gap===2?7:gap<=4?9:99;return b+(tempo>=125?-1:tempo<=80?1:0)};
+function pfFrets(x){return [x.pos,x.pos2,x.pos3].filter(Boolean).filter(q=>q.f>0).map(q=>q.f)}
+function pfMove(a,b){const A=pfFrets(a),B=pfFrets(b);if(!A.length||!B.length)return 0;return Math.min(...B.map(f=>Math.min(...A.map(g=>Math.abs(f-g)))))}
+function playFix(r,opt={}){if(!r||!r.steps)return r;const st=r.steps,N=st.length,G=geomOf(r.inst||'slap'),TU=r.tune||TUNING[G],tempo=opt.tempo||SR.tempo||100,slap=(r.inst||'slap')==='slap';
+  const ev=[];st.forEach((x,i)=>{if(x.m!=null&&!x.muted&&x.pos)ev.push(i)});if(ev.length<2)return r;
+  const locked=x=>x.ham||x.pull||x.s==='O'||x.s==='L';
+  const strOK=(x,s)=>!slap||(x.s==='P'?s>=2:x.s==='T'||x.s==='H'?s<=2:true);
+  // every way to play a step at pitch shift d: single notes on any string, chords as the same shape on other strings
+  const voicings=(x,d)=>{const out=[];if(x.m2==null){TU.forEach((o,s)=>{const f=x.m+d-o;if(f>=0&&f<=(G==='guitar'?17:15)&&strOK(x,s))out.push({m:x.m+d,pos:{s,f}})});return out}
+    if(G==='bass')return out; // bass double stops stay where they are (D and G strings)
+    const parts=[['pos','m'],['pos2','m2'],['pos3','m3']].filter(([p])=>x[p]);
+    for(let sh=-2;sh<=2;sh++){const v={};let ok=true;for(const [p,k] of parts){const s=x[p].s+sh,m=x[k]+d;if(s<0||s>=TU.length){ok=false;break}const f=m-TU[s];if(f<0||f>17){ok=false;break}v[p]={s,f};v[k]=m}if(ok)out.push(v)}return out};
+  let fixed=0,left=0;
+  for(let pass=0;pass<2;pass++)for(let k=0;k<ev.length;k++){const ia=ev[(k-1+ev.length)%ev.length],ib=ev[k],ic=ev[(k+1)%ev.length];if(k===0&&pass===0)continue;
+    const a=st[ia],b=st[ib],c=st[ic],gap=((ib-ia)%N+N)%N||N,lim=PF_LIM(gap,tempo);if(pfMove(a,b)<=lim)continue;
+    if(locked(b)||opt.keep===ib){left++;continue}
+    const gapN=((ic-ib)%N+N)%N||N,limN=PF_LIM(gapN,tempo),score=v=>{const y={...b,...v};const m1=pfMove(a,y),m2=c===b?0:pfMove(y,c);return (m1>lim?100+m1:m1)+(m2>limN?100+m2:m2)*.7};
+    let best=null;for(const v of voicings(b,0)){const s=score(v);if(!best||s<best.s)best={v,s}}
+    if((!best||best.s>=100)&&!opt.noOct)for(const d of [-12,12])for(const v of voicings(b,d)){const s=score(v)+3;if(!best||s<best.s)best={v,s}}
+    if(best&&best.s<100){Object.assign(b,best.v);b.slide=0;fixed++}else left++}
+  r.pf={fixed,left};return r}
 function genSlapRiff0(){
   // a fingerstyle player's line, slapped: write it in their style, then convert (thumbs, pops, left-hand slaps)
   if(crMode==='bass'&&/^slap_of_/.test(SR.style)){const k=SR.style.slice(8);if(BASS_STYLES[k])return {...toSlap(genStyledRiff(k,null,'bass'),'mix'),style:SR.style}}
@@ -3470,7 +3496,7 @@ function srBarsChange(v){if(/^L/.test(v)||SR.long){const L=/^L/.test(v);SR.long=
   if(nb<cur){r.steps=r.steps.slice(0,nb*L)}
   else{// keep your bars, write the new ones to fit (same player, key and mode)
     const f=meterize(genStyledRiff(r.style||'mix',{root:r.root,mode:r.mode,band:!!r.bandMode,fv:r.fv,lo:r.box?r.box[0]:undefined,seed:r.seed,tune:r.seed!=null?r.tune||null:undefined},r.inst||'slap'),r.ts,r.tmap);
-    const add=f.steps.slice(cur*L,nb*L).map(x=>({...x}));r.steps=r.steps.concat(add)}
+    const add=f.steps.slice(cur*L,nb*L).map(x=>({...x}));r.steps=r.steps.concat(add);playFix(r)}
   r.steps.forEach((x,i)=>{x.bar=Math.floor(i/L)});delete r.base;r.colorMode=null;r.v=(r.v||0)+1;SR.barOn=null;saveS();renderSR();slSoftRestart()}
 $('srPlay').onclick=()=>slBus&&slKind==='riff'?slapStop():slapPlay('riff');
 
@@ -3487,7 +3513,7 @@ function srRegenBar(b){
   finally{SR.bars=keepBars}
   if(!bar){toast('Couldn’t find a different version, try again');return}
   r.steps.splice(b*L,L,...bar.map(x=>Object.assign({},x,{bar:b})));
-  r.steps.forEach((x,i)=>{x.blk=i>>1;x.k=i&1});
+  r.steps.forEach((x,i)=>{x.blk=i>>1;x.k=i&1});playFix(r);
   if((r.inst||'slap')==='slap'){const fl=featList('slap',String(r.style||'mix').replace(/^slap_/,''));slHands(r.steps,SR.tempo,(styOf('slap')[r.style]||{}).maxThumb,fl.some(f=>f.id==='lhs'&&!f.on))}
   r.v=(r.v||0)+1;saveS();renderSR();renderSRSaved();toast(`New version of bar ${b+1}`);
   if(slKind==='riff')slapPlay('riff',SR.pos||0);
@@ -3668,6 +3694,10 @@ function tabMove(dir){const r=SR.riff,i=tabSelIdx();if(i<0)return;const x=r.step
     const iv=[0,(x.m2??x.m)-x.m,(x.m3??x.m)-x.m],ps=[];for(let k=0;k<sh.length;k++){const s=ns+sh[k].ds;if(s>=TU.length){toast('That chord can’t go any higher here');return}ps.push({s,f:m+iv[k]-TU[s]})}
     if(ps.some(q=>q.f<0||q.f>20)){toast('No room to move that chord');return}x.m=m;if(x.m2!=null)x.m2=m+iv[1];if(x.m3!=null)x.m3=m+iv[2];x.pos=ps[0];if(ps[1])x.pos2=ps[1];if(ps[2])x.pos3=ps[2]}
   x.slide=0;
+  if(x.m2==null){const nbrs=[r.steps.slice(0,i).reverse().find(y=>y.m!=null&&!y.muted&&y.pos),r.steps.slice(i+1).find(y=>y.m!=null&&!y.muted&&y.pos)].filter(Boolean);
+    const c=TU.map((o,s)=>({s,f:x.m-o})).filter(q=>q.f>=0&&q.f<=20&&((r.inst||'slap')!=='slap'||(x.s==='P'?q.s>=2:x.s==='T'?q.s<=1:true)));
+    if(c.length&&!(x.s==='O'||x.s==='L'||x.ham||x.pull)){c.sort((p,q)=>nbrs.reduce((a,y)=>a+pfMove(y,{pos:p}),0)-nbrs.reduce((a,y)=>a+pfMove(y,{pos:q}),0));x.pos=c[0]}}
+  {const pv=r.steps.slice(0,i).reverse().find(y=>y.m!=null&&!y.muted&&y.pos),gi=pv?i-r.steps.lastIndexOf(pv,i-1):99;if(pv&&pfMove(pv,x)>PF_LIM(gi,SR.tempo||100))setTimeout(()=>toast('Heads up: that’s a big jump from the note before'),900)}
   // hammer-ons and pull-offs only stay if they still go the right way on one string
   const okPair=(a,b,up)=>a&&b&&a.pos&&b.pos&&a.pos.s===b.pos.s&&(up?b.pos.f>a.pos.f:b.pos.f<a.pos.f);
   const prv=r.steps[i-1],nxt=r.steps[i+1];
@@ -3815,7 +3845,7 @@ function btBassPos(steps,root){const {lo}=srBox(root);return steps.map(x=>{if(x.
 function btMakeBars(T){const STY=BT_STYLES[T.style],ch=T.chords,pat=T.pat,bars=[];
   ch.forEach((c,i)=>{for(let k=0;k<BT.bpc;k++){const last=k===BT.bpc-1,nx=ch[(i+1)%ch.length];
     bars.push({ci:i,ch:c,k:bars.length,last,next:nx,bass:btBassPos(btBassBar(T.bassType,c,last?nx:c,T.root,T.mode,STY.swing,T.gen&&T.gen[bars.length]?T.gen[bars.length]:pat.length>16?pat.slice((bars.length%2)*16,(bars.length%2)*16+16):pat),T.root)})}});
-  T.bars=bars}
+  T.bars=bars;playFix({steps:bars.flatMap(b=>b.bass),inst:'bass'},{tempo:BT.tempo})}
 // change one setting of the playing track, keeping everything else (playback carries on from the next bar)
 function btLoadSounds(){const T=BT.track;if(!T)return;const STY=BT_STYLES[T.style],gs=BT.gtrSnd==='auto'?STY.gtr:BT.gtrSnd,[bs]=(BT.beat==='auto'?T.beat||STY.beat:BT.beat).split(':');
   soundReady('guitar',gs);soundReady('guitar','muted');soundReady('bass',STY.bassSnd);if(BT.on.pad)soundReady('voice','oohs');kitReady(bs)}
