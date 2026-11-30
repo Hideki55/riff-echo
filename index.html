@@ -759,7 +759,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.29-2218';
+const APP_VERSION='2026.11.29-2230';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2044,9 +2044,12 @@ if(!S.kingReset1){try{if(S.cbass&&S.cbass.feat)delete S.cbass.feat['slap:king']}
 // tuning is remembered per style (Nirvana in half-step down doesn't change Tool). The old single setting: bass keeps
 // it for the style it was on, guitar starts fresh ("Band's own" everywhere)
 try{if(S.cguit&&S.cguit.tuneSel!=null)delete S.cguit.tuneSel;if(S.cbass&&S.cbass.tuneSel!=null){if(S.cbass.tuneSel!=='auto'&&S.cbass.style)S.cbass.tuneBy={...(S.cbass.tuneBy||{}),[S.cbass.style]:S.cbass.tuneSel};delete S.cbass.tuneSel}}catch(e){}
+// the effect is remembered per style too (Off on Muse doesn't switch off Levin's octave pedal); every style starts on "Player's own"
+function fxSel(){return (SR.fxBy||{})[SR.style]||'auto'}
 function tSel(){return (SR.tuneBy||{})[SR.style]||'auto'}
 function setTSel(v){SR.tuneBy=SR.tuneBy||{};SR.tuneBy[SR.style]=v}
 // once: the old "Off" meant "the player's own rig"; it's now its own choice
+try{for(const k of ['cbass','cguit'])if(S[k]&&S[k].fx!=null){delete S[k].fx}}catch(e){}
 if(!S.fxAuto1){try{for(const k of ['cbass','cguit'])if(S[k]&&(!S[k].fx||S[k].fx==='none'))S[k].fx='auto'}catch(e){}S.fxAuto1=1}
 let SR=crMode==='bass'?S.cbass:S.cguit;
 if(S.cguit&&S.cguit.sound==='drive'&&['iommi','page','angus'].includes(S.cguit.style))S.cguit.sound=S.cguit.style==='iommi'?'heavy':'crunch';
@@ -2293,7 +2296,7 @@ const SL_MUTED={};for(const k of ['T','P','S','H','O'])SL_MUTED[k]=(t,v)=>{if((S
 // Bass and guitar Creator modes: the chosen instrument sound, routed into the creator bus so Stop silences it
 // Octave pedal (like the Boss OC-2 on Sledgehammer): every bass note also sounds an octave below
 let SUBOCT=false,UPOCT=false;
-function subOn(){if(crMode!=='bass')return false;if(SR.fx==='octave')return true;if(SR.fx&&SR.fx!=='auto')return false;const r=SR.riff;return !!(r&&r.style==='levin'&&(featList('bass','levin').find(f=>f.id==='opedal')||{}).on)}
+function subOn(){if(crMode!=='bass')return false;const fx=fxSel();if(fx==='octave')return true;if(fx!=='auto')return false;const r=SR.riff;return !!(r&&r.style==='levin'&&(featList('bass','levin').find(f=>f.id==='opedal')||{}).on)}
 function crHit(x,t,v,ring,inst){
   const G=geomOf(inst),keepO=OUTBUS,keepU=S.octUp,keepS=S.sounds[G],keepSub=SUBOCT,keepUp=UPOCT;
   OUTBUS=slBus;S.octUp=false;S.sounds[G]=SR.sound||keepS;SUBOCT=G==='bass'&&subOn();UPOCT=G==='bass'&&effFx()==='octup';
@@ -4196,7 +4199,7 @@ function renderSR(){try{const alt=SR.riff&&SR.riff.fing==='alt';$('srFingA').set
 function syncYard(inst){const sl=inst==='slap',y=$('yardBox');if(y.hidden===sl){y.hidden=!sl;if(sl)y.open=true}$('legSlap').hidden=!sl;$('legInst').hidden=sl}
 function srSummaries(){const txt=id=>{const s=$(id);return s&&s.selectedIndex>=0&&!s.closest('[hidden]')?s.options[s.selectedIndex].text:''};
   const fl=(()=>{try{const [fi,fs]=featKey();return featList(fi,fs)}catch(e){return []}})();if($('sumTech'))$('sumTech').textContent=fl.length?fl.filter(f=>f.on).length+' of '+fl.length+' on':'';
-  if($('sumSound'))$('sumSound').textContent=[txt('srSound'),tSel()!=='auto'?txt('srTune').replace(/ \(.*/,''):'',SR.fx&&SR.fx!=='none'&&SR.fx!=='auto'?txt('srFx'):''].filter(Boolean).join(' · ')||'Default';
+  if($('sumSound'))$('sumSound').textContent=[txt('srSound'),tSel()!=='auto'?txt('srTune').replace(/ \(.*/,''):'',fxSel()!=='auto'?txt('srFx'):''].filter(Boolean).join(' · ')||'Default';
   if($('sumFeel'))$('sumFeel').textContent=[txt('srSpace').replace(/:.*/,''),txt('srGhosts')+' dead notes'].filter(Boolean).join(' · ')}
 function renderSRControls(){
   $('srKeySel').innerHTML=$('keySel').innerHTML;$('srKeySel').value=SR.key;
@@ -4215,7 +4218,7 @@ function renderSRControls(){
   // the rhythm yardstick is a slap tool: shown (open) only for slap players
   $('yardBox').hidden=ci!=='slap';if(ci==='slap')$('yardBox').open=true;
   {const [fi,fs]=featKey(),fl=featList(fi,fs);$('srFeatF').hidden=!fl.length;$('srFeat').innerHTML=fl.map(f=>`<button type="button" class="slchip" data-feat="${f.id}" aria-pressed="${f.on}">${f.name}</button>`).join('')}
-  $('srTs').value=SR.ts||'4/4';{const canLong=true;$('srBars').querySelectorAll('.longopt').forEach(o=>{o.hidden=!canLong;o.disabled=!canLong});$('srBars').value=SR.long&&canLong?'L'+SR.bars:String(SR.bars)}$('srSpace').value=SR.space;$('srGhosts').value=SR.ghosts;$('srBack').value=SR.back;$('srFx').value=SR.fx||'auto';$('srTuneF').hidden=false;{const g=crMode!=='bass',o=g?[['auto','Band’s own'],['std','Standard (E A D G B E)'],['eb','Half-step down (E♭ A♭ D♭ G♭ B♭ E♭)'],['dropd','Drop D (D A D G B E)'],['dstd','D standard (D G C F A D)']]:[['auto','Player’s own'],['std','Standard (E A D G)'],['dropd','Drop D (D A D G)'],['dstd','D standard (D G C F)']];
+  $('srTs').value=SR.ts||'4/4';{const canLong=true;$('srBars').querySelectorAll('.longopt').forEach(o=>{o.hidden=!canLong;o.disabled=!canLong});$('srBars').value=SR.long&&canLong?'L'+SR.bars:String(SR.bars)}$('srSpace').value=SR.space;$('srGhosts').value=SR.ghosts;$('srBack').value=SR.back;$('srFx').value=fxSel();$('srTuneF').hidden=false;{const g=crMode!=='bass',o=g?[['auto','Band’s own'],['std','Standard (E A D G B E)'],['eb','Half-step down (E♭ A♭ D♭ G♭ B♭ E♭)'],['dropd','Drop D (D A D G B E)'],['dstd','D standard (D G C F A D)']]:[['auto','Player’s own'],['std','Standard (E A D G)'],['dropd','Drop D (D A D G)'],['dstd','D standard (D G C F)']];
     $('srTuneL').textContent=g?'Guitar tuning':'Bass tuning';$('srTune').innerHTML=o.map(([v,n])=>`<option value="${v}">${n}</option>`).join('');$('srTune').value=o.some(x=>x[0]===tSel())?tSel():'auto'}
   $('srBeat').innerHTML=beatOpts();$('srBeat').value=slBeatKey(SR);$('srBeat').disabled=SR.back!=='drums';
   $('srTone').value=SL.tone||'real';$('srNames').checked=SR.showNames;
@@ -4361,7 +4364,7 @@ chg('srTune',v=>{setTSel(v);saveS();const r=SR.riff;if(!r)return renderSR();cons
   const was=tuningOf(r),to=v==='auto'?(r.nat!=null?r.nat:g==='bass'&&r.style==='chancellor'?'dropd':'std'):v;
   if(was!==to){retune(r,to);playFix(r,{noOct:true});saveS();renderSR();slSoftRestart();
     const NM={std:'Standard',eb:'Half-step down',dropd:'Drop D',dstd:'D standard'};toast(NM[to]+(r.root!=null?' – in '+SHARP[r.root]:''))}else renderSR()});
-chg('srFx',v=>{SR.fx=v;saveS();slBuildFx()});
+chg('srFx',v=>{SR.fxBy=SR.fxBy||{};SR.fxBy[SR.style]=v;saveS();slBuildFx()});
 chg('srBack',v=>{SR.back=v;saveS();renderSRControls();slSoftRestart()});
 chg('srBeat',v=>{SR.beat=v;saveS();slSoftRestart()});
 chg('srTone',v=>{SL.tone=v;saveS()});
@@ -4699,7 +4702,7 @@ let btFx=null;
 // effect units: wah (rocked in time with the beat), phaser, flanger. Returns {out,osc,rate} or null for none
 let FUZZC=null;const fuzzCurve=()=>{if(FUZZC)return FUZZC;const n=2048,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(x*7)*.9+Math.tanh(x*2)*.1}return FUZZC=c};
 // effect actually used: the one picked in Effects, else the player's own rig (Royal Blood octave-up + fuzz, Muse fuzz)
-function effFx(){const f=SR.fx||'auto';if(f!=='auto')return f;if(crMode!=='bass')return 'none';const r=SR.riff;if(!r)return 'none';const on=id=>(featList('bass',r.style).find(x=>x.id===id)||{}).on;
+function effFx(){const f=fxSel();if(f!=='auto')return f;if(crMode!=='bass')return 'none';const r=SR.riff;if(!r)return 'none';const on=id=>(featList('bass',r.style).find(x=>x.id===id)||{}).on;
   // "Player's own": the rig of the player (Royal Blood octave-up + fuzz, Muse and Commerford fuzz); "Off" is really off
   if(r.style==='royalblood'&&on('fx:octup'))return 'octup';if((r.style==='muse'||r.style==='commerford')&&on('fx:fuzz'))return 'fuzz';return 'none'}
 function makeFx(kind,inp,dest,bpm,low){if(!kind||kind==='none'||kind==='octave'){inp.connect(dest);return null}  // octave pedal works note by note (SUBOCT)
