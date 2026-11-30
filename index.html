@@ -759,7 +759,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.30-0352';
+const APP_VERSION='2026.11.30-0412';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2422,6 +2422,27 @@ const BASS_STYLES={
     keys:{4:5,2:3,9:1},A:['T-TP'],B:['T-TP'],pedal:.7,droneD:.6,
     oct:.35,ghost:.05,thumbDeg:{0:5,7:2,1:2,10:1.5},popDeg:{0:3,7:3,3:2,1:2,10:1.5},chrom:.1,maxRing:16,
     choke:.25,slide:.08,lag:{P:.001,dead:0,LH:.002},jit:.003,vary:.04},
+  // Nine Inch Nails (fast ones only): Head Like a Hole's pedal-tone chorus, The Hand That Feeds, Wish; distorted, picked
+  nin:{kinds:[{w:2.5,name:'odd groupings'},{w:1,name:'melodic high line over a drone',linear:false,shape:'AABC',A:['TPTP','T-PP','TP-P'],B:['PTPT','P-PT','TPPT','-PTP'],pedal:.6,popStr:[2,3]},{w:1,name:'slow and heavy',linear:false,shape:'ABAC',A:['T---','T--T'],B:['----','T-T-','--T-','T---'],slide:.35}],name:'Nine Inch Nails: Head Like a Hole and other fast NIN bass lines',sound:'pick',tempo:116,beat:'rock:1',modes:{5:2,4:2,2:1},linear:'odd',
+    keys:{4:5,2:3,9:1},A:['T-TP'],B:['T-TP'],pedal:.7,droneD:.6,
+    oct:.35,ghost:.05,thumbDeg:{0:5,7:2,1:2,10:1.5},popDeg:{0:3,7:3,3:2,1:2,10:1.5},chrom:.1,maxRing:16,
+    choke:.25,slide:.08,lag:{P:.001,dead:0,LH:.002},jit:.003,vary:.04},
+  // Tim Commerford (RATM): fingerstyle, distortion, drop D - Killing in the Name, Bombtrack, Bulls on Parade, Testify
+  commerford:{kinds:[{w:2.5,name:'odd groupings'},{w:1,name:'melodic high line over a drone',linear:false,shape:'AABC',A:['TPTP','T-PP','TP-P'],B:['PTPT','P-PT','TPPT','-PTP'],pedal:.6,popStr:[2,3]},{w:1,name:'slow and heavy',linear:false,shape:'ABAC',A:['T---','T--T'],B:['----','T-T-','--T-','T---'],slide:.35}],name:'Rage Against the Machine (Tim Commerford): distorted drop-D grooves',sound:'finger',tempo:104,beat:'rock:1',modes:{5:2,1:2,2:2},linear:'odd',
+    keys:{2:6,4:2,9:1},A:['T-TP'],B:['T-TP'],pedal:.7,droneD:.6,
+    oct:.35,ghost:.05,thumbDeg:{0:5,7:2,1:2,10:1.5},popDeg:{0:3,7:3,3:2,1:2,10:1.5},chrom:.1,maxRing:16,
+    choke:.25,slide:.08,lag:{P:.001,dead:0,LH:.002},jit:.003,vary:.04},
+  // Joe Dart (Vulfpeck): fingerstyle, clipped staccato 16ths, ghost notes (raked between octaves), blues-scale licks,
+  // Dean Town's melodic 16th runs, 1612 / Back Pocket syncopation
+  dart:{kinds:[{w:2.5,name:'odd groupings'},{w:1,name:'melodic high line over a drone',linear:false,shape:'AABC',A:['TPTP','T-PP','TP-P'],B:['PTPT','P-PT','TPPT','-PTP'],pedal:.6,popStr:[2,3]},{w:1,name:'slow and heavy',linear:false,shape:'ABAC',A:['T---','T--T'],B:['----','T-T-','--T-','T---'],slide:.35}],name:'Joe Dart (Vulfpeck): staccato funk 16ths',sound:'finger',tempo:105,beat:'funk:0',modes:{4:3,1:2,0:1},linear:'odd',
+    keys:{4:2,9:2,2:2,7:1,0:1},A:['T-TP'],B:['T-TP'],pedal:.7,droneD:.6,
+    oct:.35,ghost:.05,thumbDeg:{0:5,7:2,1:2,10:1.5},popDeg:{0:3,7:3,3:2,1:2,10:1.5},chrom:.1,maxRing:16,
+    choke:.25,slide:.08,lag:{P:.001,dead:0,LH:.002},jit:.003,vary:.04},
+  // Alice in Chains bass (Mike Starr, Mike Inez): picked, half-step down - Would?, Man in the Box, Them Bones, Rooster
+  aicbass:{kinds:[{w:2.5,name:'odd groupings'},{w:1,name:'melodic high line over a drone',linear:false,shape:'AABC',A:['TPTP','T-PP','TP-P'],B:['PTPT','P-PT','TPPT','-PTP'],pedal:.6,popStr:[2,3]},{w:1,name:'slow and heavy',linear:false,shape:'ABAC',A:['T---','T--T'],B:['----','T-T-','--T-','T---'],slide:.35}],name:'Alice in Chains (Mike Starr / Mike Inez): picked grunge bass',sound:'pick',tempo:100,beat:'rock:1',modes:{5:2,2:2,1:1},linear:'odd',
+    keys:{4:5,2:3,9:1},A:['T-TP'],B:['T-TP'],pedal:.7,droneD:.6,
+    oct:.35,ghost:.05,thumbDeg:{0:5,7:2,1:2,10:1.5},popDeg:{0:3,7:3,3:2,1:2,10:1.5},chrom:.1,maxRing:16,
+    choke:.25,slide:.08,lag:{P:.001,dead:0,LH:.002},jit:.003,vary:.04},
   // Locrian preset in the vein of Björk's Army of Me (C Locrian): a two-beat cell of six 16ths and an 8th, root and b5
   locrian:{kinds:[{w:2.5,name:'odd groupings'},{w:1,name:'melodic high line over a drone',linear:false,shape:'AABC',A:['TPTP','T-PP','TP-P'],B:['PTPT','P-PT','TPPT','-PTP'],pedal:.6,popStr:[2,3]},{w:1,name:'slow and heavy',linear:false,shape:'ABAC',A:['T---','T--T'],B:['----','T-T-','--T-','T---'],slide:.35}],name:'Locrian bass in the vein of Björk’s Army of Me',sound:'pick',tempo:88,beat:'rock:1',modes:{6:1},linear:'odd',
     keys:{0:6,2:1,4:1,9:1},A:['T-TP'],B:['T-TP'],pedal:.7,droneD:.6,
@@ -2853,7 +2874,7 @@ function genChancellor(root,mode,nb,fixed){
 // ===== RIFF FAMILIES for bass: Royal Blood (Mike Kerr) and Muse (Chris Wolstenholme) =====
 // Each family keeps a song's shape (rhythm, technique, intervals) and draws new notes/placements every riff.
 function genFamBass(st,root,mode,nb,fixed){
-  const dropD=st==='commerford'&&((root%12)+12)%12===2,TU=dropD?[26,33,38,43]:[28,33,38,43],TS=fixed&&fixed.ts||SR.ts||'4/4',L=(METERS[TS]||METERS['4/4']).L,rn=n=>Math.floor(Math.random()*n),pk=a=>a[rn(a.length)];
+  const dropD=(st==='commerford'||st==='nin')&&((root%12)+12)%12===2,TU=dropD?[26,33,38,43]:[28,33,38,43],TS=fixed&&fixed.ts||SR.ts||'4/4',L=(METERS[TS]||METERS['4/4']).L,rn=n=>Math.floor(Math.random()*n),pk=a=>a[rn(a.length)];
   const W=o=>{let s=Object.values(o).reduce((a,b)=>a+b,0)*Math.random();for(const k in o){s-=o[k];if(s<=0)return k}return Object.keys(o)[0]};
   const sc=scaleOf(mode),inS=d=>sc.includes(((d%12)+12)%12);
   const FO=Object.fromEntries(featList('bass',st).map(f=>[f.id,f.on]));
@@ -2948,12 +2969,26 @@ function genFamBass(st,root,mode,nb,fixed){
     gal:()=>{const acc=[0,3,6,9,12],o=[];for(let i=0;i<16;i++){if(acc.includes(i))o.push(N(i===12?pk([6,1,0]):0,{vel:.95}));else o.push(Math.random()<.55?N(pk([0,0,1,6,-2]),{vel:.75}):X())}return o},
     // octave riff: root and octave jumping, the b5 an octave up answering
     octv:()=>{const sq=pk([[0,12,0,18,0,12,13,12],[0,12,6,12,0,18,12,6],[0,0,12,0,18,0,12,1],[12,0,12,6,13,12,0,-6]]);const o=[];sq.forEach((d,i)=>o.push(N(d,{vel:i%2?.8:.95}),Math.random()<.3?X():_()));return o}};
-  const F=st==='royalblood'?RB:st==='muse'?MU:st==='dart'?DJ:st==='commerford'?RA:st==='locrian'?LO:AB,kinds={};for(const k in F)if(FO['k:'+k]!==false)kinds[k]=st==='locrian'&&k==='cell'?2.5:1;if(!Object.keys(kinds).length)kinds[Object.keys(F)[0]]=1;
-  const NM={otb:'Out of the Black-style',fio:'Figure It Out-style',hb:'Little Monster-style',lo:'Lights Out-style',com:'Come On Over-style',hys:'Hysteria-style 16ths',hysv:'Hysteria verse-style',tiro:'Time Is Running Out-style',smbh:'Supermassive-style',stock:'Stockholm Syndrome-style',would:'Would?-style',mibb:'Man in the Box-style',bonesb:'Them Bones-style',roob:'Rooster-style',grind:'Grind-style',dean:'Dean Town-style 16ths',beast:'Beastly-style',pocket:'Back Pocket-style groove',lick:'his blues lick',disco:'disco octaves',cell:'two-beat Locrian cell',tri:'tritone pedal',b2:'b2 grind',fall:'falling Locrian line',gal:'dotted gallop',octv:'octave riff',kitn:'Killing in the Name intro-style',kitnv:'Killing in the Name verse-style',bomb:'Bombtrack-style',bulls:'Bulls on Parade-style',drive:'Testify-style 8ths'};
+  // Nine Inch Nails
+  const NI={
+    // Head Like a Hole chorus: 8ths, a high note then the open root twice, a falling pair, the root, a third note, the root
+    hlah:()=>{const hi=pk([12,12,10,7,15]),pr=pk([[5,4],[5,3],[7,5],[3,2],[10,8],[7,6]]),c=pk([10,5,7,3,8]);const v=[hi,0,0,sn(pr[0]),sn(pr[1]),0,sn(c),0];if(Math.random()<.3)v[2]=pk([12,X()]);
+      const o=[];v.forEach((d,i)=>{o.push(typeof d==='number'?N(d,{vel:i===0?1:.85}):d);o.push(Math.random()<.12?X():_())});return o},
+    // Head Like a Hole verse-style: driving synth 16ths on the root, octave and b7/5th popping out
+    hlahv:()=>{const acc=pk([[3,7,11,14],[2,6,10,14],[3,6,11,15],[4,7,12,14]]),nn=pk([[12,10,12,7],[7,10,12,10],[12,12,10,5],[3,5,7,12]]);let k=0;const o=[];for(let i=0;i<16;i++)o.push(acc.includes(i)?N(sn(nn[k++]),{vel:.95}):N(0,{vel:i%4===0?.9:.7}));return o},
+    // The Hand That Feeds verse: root, a note twice, a step down, back, then a longer note up high (8ths)
+    thtf:()=>{const x=pk([5,2,7,3]),y=sn(x-2),z=sn(pk([8,7,10,5,12])),rh=pk([[0,2,4,6,8,10],[0,2,3,6,8,10],[0,2,4,5,8,10]]),o=Array.from({length:16},_);
+      [0,x,x,y,x,z].forEach((d,i)=>o[rh[i]]=i===5&&FO.slide?SL(d,{vel:.95}):N(d,{vel:i===0?1:.85}));if(Math.random()<.5)o[14]=N(0,{vel:.8});return o},
+    // The Hand That Feeds intro: one note pulsing in 8ths (or 16ths) a beat at a time, walking a short line
+    pulse:()=>{const ln=pk([[1,0,2,3],[0,1,3,5],[3,2,0,1],[0,3,5,7],[5,3,1,0],[0,0,1,3]]).map(d=>d===1||d===2?d:sn(d)),sx=Math.random()<.4;const o=[];ln.forEach(d=>{for(let k=0;k<4;k++)o.push(sx||k%2===0?N(d,{vel:k===0?.95:.75}):_())});return o},
+    // Wish: palm-muted root chugs, then stabs falling in whole steps from the octave
+    wish:()=>{const ds=pk([[12,10,8,6],[12,10,8,7],[10,8,7,5],[12,10,7,5],[7,5,3,1]]),o=[];for(let i=0;i<8;i++)o.push(i%4===3?X():N(0,{vel:i%2?.75:.9}));ds.forEach(d=>o.push(N(d,{vel:.95}),_()));return o}};
+  const F=st==='nin'?NI:st==='royalblood'?RB:st==='muse'?MU:st==='dart'?DJ:st==='commerford'?RA:st==='locrian'?LO:AB,kinds={};for(const k in F)if(FO['k:'+k]!==false)kinds[k]=st==='locrian'&&k==='cell'?2.5:1;if(!Object.keys(kinds).length)kinds[Object.keys(F)[0]]=1;
+  const NM={otb:'Out of the Black-style',fio:'Figure It Out-style',hb:'Little Monster-style',lo:'Lights Out-style',com:'Come On Over-style',hys:'Hysteria-style 16ths',hysv:'Hysteria verse-style',tiro:'Time Is Running Out-style',smbh:'Supermassive-style',stock:'Stockholm Syndrome-style',would:'Would?-style',mibb:'Man in the Box-style',bonesb:'Them Bones-style',roob:'Rooster-style',grind:'Grind-style',dean:'Dean Town-style 16ths',beast:'Beastly-style',pocket:'Back Pocket-style groove',lick:'his blues lick',disco:'disco octaves',hlah:'Head Like a Hole chorus-style',hlahv:'Head Like a Hole verse-style 16ths',thtf:'The Hand That Feeds-style',pulse:'Hand That Feeds intro-style pulses',wish:'Wish-style',cell:'two-beat Locrian cell',tri:'tritone pedal',b2:'b2 grind',fall:'falling Locrian line',gal:'dotted gallop',octv:'octave riff',kitn:'Killing in the Name intro-style',kitnv:'Killing in the Name verse-style',bomb:'Bombtrack-style',bulls:'Bulls on Parade-style',drive:'Testify-style 8ths'};
   const k1=W(kinds),k2=Math.random()<.4?W(kinds):k1,steps=[],used=new Set();
   for(let b=0;b<nb;b++){const k=b%4===3||(nb===2&&b===1&&Math.random()<.35)?k2:k1;used.add(NM[k]);fit(F[k]()).forEach(x=>{x.bar=b;steps.push(x)})}
   steps.forEach((x,i)=>{x.blk=i>>1;x.k=i&1});
-  return {id:newId(),root,mode,steps,box:[Math.max(0,rf-1),rf+4],style:st,inst:'bass',spb:L,ts:TS,native:true,...(SR.long?{long:true}:{}),...(dropD?{tune:TUNINGS.dropd.slice()}:{}),kind:(st==='royalblood'?'Royal Blood: ':st==='muse'?'Muse: ':st==='dart'?'Joe Dart: ':st==='commerford'?'Tim Commerford: ':st==='locrian'?'Locrian (Army of Me vein): ':'Alice in Chains: ')+[...used].join(' + ')}}
+  return {id:newId(),root,mode,steps,box:[Math.max(0,rf-1),rf+4],style:st,inst:'bass',spb:L,ts:TS,native:true,...(SR.long?{long:true}:{}),...(dropD?{tune:TUNINGS.dropd.slice()}:{}),kind:(st==='royalblood'?'Royal Blood: ':st==='muse'?'Muse: ':st==='dart'?'Joe Dart: ':st==='commerford'?'Tim Commerford: ':st==='locrian'?'Locrian (Army of Me vein): ':st==='nin'?'Nine Inch Nails: ':'Alice in Chains: ')+[...used].join(' + ')}}
 function genLevin(root,mode,nb,fixed){
   const TU=[28,33,38,43],TS=fixed&&fixed.ts||SR.ts||'4/4',L=(METERS[TS]||METERS['4/4']).L,rn=n=>Math.floor(Math.random()*n),pk=a=>a[rn(a.length)];
   const W=o=>{let s=Object.values(o).reduce((a,b)=>a+b,0)*Math.random();for(const k in o){s-=o[k];if(s<=0)return k}return Object.keys(o)[0]};
@@ -3728,6 +3763,7 @@ const FEATS={
     commerford:[['fx:fuzz',1,'Distortion (his rig)'],['k:kitn',1,'Killing in the Name intro-style'],['k:kitnv',1,'Killing in the Name verse-style'],['k:bomb',1,'Bombtrack-style'],['k:bulls',1,'Bulls on Parade-style'],['k:drive',1,'Testify / Sleep Now-style 8ths'],['ham',1],['slide',1]],
     dart:[['k:dean',1,'Dean Town-style 16th runs'],['k:beast',1,'Beastly-style octaves & blues licks'],['k:pocket',1,'Back Pocket / 1612-style grooves'],['k:lick',1,'His blues hammer-on lick'],['k:disco',1,'Disco octaves'],['ham',1],['slide',1]],
     locrian:[['fx:fuzz',1,'Fuzz'],['k:cell',1,'Two-beat cell (Army of Me shape)'],['k:tri',1,'Tritone pedal'],['k:b2',1,'b2 grind'],['k:fall',1,'Falling Locrian line'],['k:gal',1,'Dotted gallop'],['k:octv',1,'Octave riff'],['ham',1],['slide',1]],
+    nin:[['fx:fuzz',1,'Distortion'],['k:hlah',1,'Head Like a Hole chorus-style'],['k:hlahv',1,'Head Like a Hole verse-style 16ths'],['k:thtf',1,'The Hand That Feeds-style'],['k:pulse',1,'Hand That Feeds intro-style pulses'],['k:wish',1,'Wish-style'],['ham',1],['slide',1]],
     royalblood:[['fx:octup',1,'Octave up + fuzz (his rig)'],['k:otb',1,'Out of the Black-style'],['k:fio',1,'Figure It Out-style'],['k:hb',1,'Little Monster / Honeybrains-style'],['k:lo',1,'Lights Out-style'],['k:com',1,'Come On Over-style'],['ham',1],['slide',1]],
     muse:[['fx:fuzz',1,'Fuzz'],['k:hys',1,'Hysteria-style 16ths'],['k:hysv',1,'Hysteria verse-style'],['k:tiro',1,'Time Is Running Out-style'],['k:smbh',1,'Supermassive Black Hole-style'],['k:stock',1,'Stockholm Syndrome-style'],['ham',1],['slide',1]],
     levin:[['opedal',1,'Octave pedal'],['k:sledge',1,'Sledgehammer-style'],['k:bigtime',1,'Big Time funk fingers'],['k:funk',1,'Funky octave grooves'],['ham',1],['slide',1]],
@@ -3864,7 +3900,7 @@ function genStyledRiff(st,fixed,instIn){
   if(inst==='slap'&&st==='king')return genKingLG(root,mode,+SR.bars||1,fixed);
   if(inst==='bass'&&st==='chancellor')return genChancellor(root,mode,+SR.bars||1,fixed);
   if(inst==='bass'&&st==='levin')return genLevin(root,mode,+SR.bars||1,fixed);
-  if(inst==='bass'&&(st==='royalblood'||st==='muse'||st==='aicbass'||st==='dart'||st==='commerford'||st==='locrian'))return genFamBass(st,root,mode,+SR.bars||1,fixed);
+  if(inst==='bass'&&(st==='royalblood'||st==='muse'||st==='aicbass'||st==='dart'||st==='commerford'||st==='locrian'||st==='nin'))return genFamBass(st,root,mode,+SR.bars||1,fixed);
   if(!ST.cmp&&(fixed&&fixed.long!=null?fixed.long:SR.long)){const nbL=+SR.bars||2;
     if(inst==='slap'){const r=genLongCell(st,ST,root,mode,nbL,fixed,'bass','slap'),s=toSlap(r,SR_STYLES[st]?st:'mix');return s}
     return genLongCell(st,ST,root,mode,nbL,fixed,inst)}
@@ -4747,7 +4783,7 @@ let FUZZC=null;const fuzzCurve=()=>{if(FUZZC)return FUZZC;const n=2048,c=new Flo
 // effect actually used: the one picked in Effects, else the player's own rig (Royal Blood octave-up + fuzz, Muse fuzz)
 function effFx(){const f=fxSel();if(f!=='auto')return f;if(crMode!=='bass')return 'none';const r=SR.riff;if(!r)return 'none';const on=id=>(featList('bass',r.style).find(x=>x.id===id)||{}).on;
   // "Player's own": the rig of the player (Royal Blood octave-up + fuzz, Muse and Commerford fuzz); "Off" is really off
-  if(r.style==='royalblood'&&on('fx:octup'))return 'octup';if((r.style==='muse'||r.style==='commerford'||r.style==='locrian')&&on('fx:fuzz'))return 'fuzz';return 'none'}
+  if(r.style==='royalblood'&&on('fx:octup'))return 'octup';if((r.style==='muse'||r.style==='commerford'||r.style==='locrian'||r.style==='nin')&&on('fx:fuzz'))return 'fuzz';return 'none'}
 function makeFx(kind,inp,dest,bpm,low){if(!kind||kind==='none'||kind==='octave'){inp.connect(dest);return null}  // octave pedal works note by note (SUBOCT)
   if(kind==='fuzz'||kind==='octup'){const out=ctx.createGain(),dry=ctx.createGain(),wet=ctx.createGain(),pre=ctx.createGain(),ws=ctx.createWaveShaper(),lp=ctx.createBiquadFilter(),hp=ctx.createBiquadFilter();
     out.connect(dest);inp.connect(dry);dry.connect(out);dry.gain.value=kind==='octup'?.35:.25;pre.gain.value=kind==='octup'?3.2:4.5;ws.curve=fuzzCurve();ws.oversample='4x';hp.type='highpass';hp.frequency.value=45;lp.type='lowpass';lp.frequency.value=kind==='octup'?4500:3200;
