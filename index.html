@@ -209,6 +209,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--coral);margin:8px 0 
 .srtab svg{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
 .srboard svg{display:block;width:100%;height:auto}
 .slchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.mutes{display:flex;gap:8px;margin-top:10px}.mutes .slchip{flex:1;min-height:40px;font-size:14px}
 .slchip{font:inherit;font-weight:800;font-size:15px;min-height:44px;min-width:56px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--muted);cursor:pointer}
 .slchip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--onc)}
 .slchip:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
@@ -648,6 +649,7 @@ input[type=range]{accent-color:var(--acc)}
         <button class="big play" id="srPlay"><svg><use href="#i-play"/></svg><span>Play</span></button>
         <button class="big" id="srNew"><svg><use href="#i-dice"/></svg><span>New riff</span></button>
       </div>
+      <div class="mutes" role="group" aria-label="Mute tracks"><button class="slchip" id="muteI" aria-pressed="true"></button><button class="slchip" id="muteD" aria-pressed="true"></button></div>
     </section>
     <div class="acts"><div class="actbtns"><button class="btn" id="srSave"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span>Save</span></button><button class="btn" id="srMy">My slap riffs</button></div></div>
     <section class="card qs" aria-label="Creator settings">
@@ -759,7 +761,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.30-0412';
+const APP_VERSION='2026.11.30-1608';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2066,6 +2068,11 @@ const STY=()=>{if(crMode==='guitar')return GTR_STYLES;const o={...BASS_STYLES};f
 // down (up to +14 dB / -3 dB) so they sit just above the instrument whatever the sound and beat. The drum volume
 // slider still works on top of that (55% = level).
 let slDrum=null,slBal=null;const balMem={};
+// Track mutes (Creator): instrument and drums/click each go through their own gain, so either can be silenced while playing
+let muteI=false,muteD=false,slIM=null,slDM=null;
+function applyMutes(){const n=ctx&&ctx.currentTime;if(slIM&&slKind==='riff')try{slIM.gain.setTargetAtTime(muteI?0:1,n,.02)}catch(e){}if(slDM)try{slDM.gain.setTargetAtTime(muteD?0:1,n,.02)}catch(e){}
+  const a=$('muteI'),b=$('muteD');if(a){const nm=crMode==='guitar'?'Guitar':'Bass';a.setAttribute('aria-pressed',!muteI);a.textContent=(muteI?'🔇 ':'🔊 ')+nm;a.setAttribute('aria-label',(muteI?'Unmute ':'Mute ')+nm.toLowerCase())}
+  if(b){b.setAttribute('aria-pressed',!muteD);b.textContent=(muteD?'🔇 ':'🔊 ')+'Drums';b.setAttribute('aria-label',(muteD?'Unmute':'Mute')+' drums')}}
 function startBalance(key){
   const aT=ctx.createAnalyser(),aD=ctx.createAnalyser();aT.fftSize=aD.fftSize=2048;(slMix||slBus).connect(aT);
   slDrum=ctx.createGain();slDrum.gain.value=balMem[key]||2;slDrum.connect(slMix||slBus);slDrum.connect(aD);
@@ -2205,7 +2212,7 @@ function slBeatKey(P){const k=String(P.beat);return /:/.test(k)?k:'funk:'+(+k||0
 function slBeatSel(P){const [st,i]=slBeatKey(P).split(':');return {st,B:(BEATS[st]||BEATS.funk)[+i]||BEATS.funk[0]}}
 // Creator effect: switched live without stopping the riff
 function slBuildFx(){if(!slBus||!slMix)return;try{slBus.disconnect()}catch(e){}dropFx(slFx);
-  const kind=slKind==='riff'?effFx():'none',inst=SR.riff&&SR.riff.inst||'';slFx=makeFx(kind,slBus,slMix,SR.tempo||100,inst!=='guitar')}
+  const kind=slKind==='riff'?effFx():'none',inst=SR.riff&&SR.riff.inst||'';if(!slIM){slIM=ctx.createGain();slIM.gain.value=muteI&&slKind==='riff'?0:1;slIM.connect(slMix)}slFx=makeFx(kind,slBus,slIM,SR.tempo||100,inst!=='guitar')}
 function slRestart(){if(slBus){const k=slKind;slapStop();slapPlay(k)}}
 // Creator: after a change, carry on from the next bar line instead of starting over (same place in the riff)
 let slSoftT=0;
@@ -2237,8 +2244,8 @@ function slSamp(t,midi,len,vel,f,off,tau,rate,slide){
   const end=Math.min(o.b.duration-.02,len);g.gain.setValueAtTime(pk,t+Math.max(.006,end-.03));g.gain.linearRampToValueAtTime(0,t+end+.015);
   node.connect(g);g.connect(slBus);s.start(t,off||0);s.stop(t+end+.05);
 }
-function slNoiseHit(t,dur,freq,q,vel,type){const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=slNoiseBuf();f.type=type||'bandpass';f.frequency.value=freq;f.Q.value=q;
-  g.gain.setValueAtTime(vel,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);g.connect(slBus||OUT());s.start(t);s.stop(t+dur+.02)}
+function slNoiseHit(t,dur,freq,q,vel,type,to){const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=slNoiseBuf();f.type=type||'bandpass';f.frequency.value=freq;f.Q.value=q;
+  g.gain.setValueAtTime(vel,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);g.connect(to||slBus||OUT());s.start(t);s.stop(t+dur+.02)}
 function slThud(t,f0,f1,dur,vel){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vel,t+.003);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(slBus);o.start(t);o.stop(t+dur+.02)}
 // Dead notes: a string struck while the left hand rests on it. Built from a heavily damped plucked string
@@ -2334,7 +2341,7 @@ async function slapPlay(kind,from){
   kind=kind||'drill';const P=kind==='drill'?SL:SR;from=from|0;
   if(slBus)slapStop();
   ensureCtx();if(ctx.state!=='running'){try{await ctx.resume()}catch(e){}}
-  const g=++slGen;slKind=kind;slMix=newBus();slBus=ctx.createGain();slFx=null;slBuildFx();startBalance(kind==='riff'?(SR.riff&&SR.riff.style)+'|'+SR.sound+'|'+P.beat:'drill|'+P.beat);renderSlPlay();
+  const g=++slGen;slKind=kind;slMix=newBus();slBus=ctx.createGain();slFx=null;slIM=slDM=null;if(kind==='riff'){slDM=ctx.createGain();slDM.gain.value=muteD?0:1}slBuildFx();startBalance(kind==='riff'?(SR.riff&&SR.riff.style)+'|'+SR.sound+'|'+P.beat:'drill|'+P.beat);if(slDM)slDM.connect(slDrum);renderSlPlay();
   const inst=kind==='riff'?(SR.riff&&SR.riff.inst||curInst()):'slap';
   await Promise.all([...(inst==='slap'?[soundReady('bass','slap'),deadReady()]:[soundReady(geomOf(inst),SR.sound),...(inst==='guitar'?[soundReady('guitar','muted')]:[])]),P.back==='drums'?kitReady(slBeatSel(P).st):Promise.resolve()]);
   if(g!==slGen)return;
@@ -2356,8 +2363,8 @@ async function slapPlay(kind,from){
       if(feel&&x.muted&&x.s!=='S'&&i%BL!==0&&Math.random()<(feel.vary||0))continue;
       slapHit(x,t0+i*e16+(feel&&feel.swing&&i%2?feel.swing*e16:0),e16,i%4===0,rings[i],feel,inst)}
     if(P.back==='drums'){const keep=DRUMBUS,sb=slBeatSel(P);playDrums(t0,N,sb.st,e16,slBars===0&&from0===0,BL===16?sb.B:meterBeat(SR.riff.ts,sb.st,sb.B),from0,BL);
-      const db=drumBuses[drumBuses.length-1];try{db.disconnect();db.connect(slDrum||slBus)}catch(e){}DRUMBUS=keep}
-    else if(P.back==='click'){const PU=meterPulse(BL===16?'4/4':SR.riff.ts);for(let b0=0;b0<N;b0+=BL)PU.forEach(p=>{const s=b0+p.i;if(s<from0||s>=N)return;slNoiseHit(t0+s*e16,.03,p.down?3200:p.acc?2700:2200,4,p.down?.6:p.acc?.48:.35)})}
+      const db=drumBuses[drumBuses.length-1];try{db.disconnect();db.connect(slDM||slDrum||slBus)}catch(e){}DRUMBUS=keep}
+    else if(P.back==='click'){const PU=meterPulse(BL===16?'4/4':SR.riff.ts);for(let b0=0;b0<N;b0+=BL)PU.forEach(p=>{const s=b0+p.i;if(s<from0||s>=N)return;slNoiseHit(t0+s*e16,.03,p.down?3200:p.acc?2700:2200,4,p.down?.6:p.acc?.48:.35,'bandpass',slDM)})}
     slBars+=N/BL;t0+=N*e16;
     slTimer=setTimeout(cycle,Math.max(10,(t0-ctx.currentTime-.35)*1000));
   };
@@ -2373,7 +2380,7 @@ async function slapPlay(kind,from){
 function slapStop(){
   slGen++;clearTimeout(slTimer);clearTimeout(slSoftT);killLive();cancelAnimationFrame(slRaf);slSteps=[];slPlayingStep=-1;stopBalance();
   if(slBus&&ctx){const g=slMix||slBus,F=slFx,now=ctx.currentTime;setTimeout(()=>dropFx(F),200);try{g.gain.setValueAtTime(g.gain.value,now);g.gain.linearRampToValueAtTime(0,now+.04)}catch(e){}setTimeout(()=>{try{g.disconnect()}catch(e){}},150)}
-  const k=slKind;slBus=null;slMix=null;slFx=null;slKind=null;if(k==='riff')renderSR();else renderSlap();renderSlPlay();
+  const k=slKind;slBus=null;slMix=null;slFx=null;slKind=null;slIM=slDM=null;if(k==='riff')renderSR();else renderSlap();renderSlPlay();
 }
 // ---- Slap riffs: real notes from a key and mode, laid out for thumb (low strings) and pops (high strings) ----
 const SR_MODE_W=[2,3,1,1,3,2,.5]; // Ionian..Locrian: funk favours Dorian and Mixolydian
@@ -4280,7 +4287,7 @@ function srSummaries(){const txt=id=>{const s=$(id);return s&&s.selectedIndex>=0
   const fl=(()=>{try{const [fi,fs]=featKey();return featList(fi,fs)}catch(e){return []}})();if($('sumTech'))$('sumTech').textContent=fl.length?fl.filter(f=>f.on).length+' of '+fl.length+' on':'';
   if($('sumSound'))$('sumSound').textContent=[txt('srSound'),tSel()!=='auto'?txt('srTune').replace(/ \(.*/,''):'',fxSel()!=='auto'?txt('srFx'):''].filter(Boolean).join(' · ')||'Default';
   if($('sumFeel'))$('sumFeel').textContent=[txt('srSpace').replace(/:.*/,''),txt('srGhosts')+' dead notes'].filter(Boolean).join(' · ')}
-function renderSRControls(){
+function renderSRControls(){applyMutes();
   $('srKeySel').innerHTML=$('keySel').innerHTML;$('srKeySel').value=SR.key;
   {const S0=STY()[SR.style]||{};$('srModeSel').innerHTML=opt('random','Recommended')+MODES.map((m,i)=>opt(i,m.name+(m.label?` (${m.label})`:''))).join('');$('srModeSel').value=SR.mode}
   const ST=STY();
@@ -4444,6 +4451,7 @@ chg('srTune',v=>{setTSel(v);saveS();const r=SR.riff;if(!r)return renderSR();cons
   if(was!==to){retune(r,to);playFix(r,{noOct:true});saveS();renderSR();slSoftRestart();
     const NM={std:'Standard',eb:'Half-step down',dropd:'Drop D',dstd:'D standard'};toast(NM[to]+(r.root!=null?' – in '+SHARP[r.root]:''))}else renderSR()});
 chg('srFx',v=>{SR.fxBy=SR.fxBy||{};SR.fxBy[SR.style]=v;saveS();slBuildFx()});
+$('muteI').onclick=()=>{muteI=!muteI;applyMutes()};$('muteD').onclick=()=>{muteD=!muteD;applyMutes()};
 chg('srBack',v=>{SR.back=v;saveS();renderSRControls();slSoftRestart()});
 chg('srBeat',v=>{SR.beat=v;saveS();slSoftRestart()});
 chg('srTone',v=>{SL.tone=v;saveS()});
