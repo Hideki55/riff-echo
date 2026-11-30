@@ -209,7 +209,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--coral);margin:8px 0 
 .srtab svg{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
 .srboard svg{display:block;width:100%;height:auto}
 .slchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
-.mutes{display:flex;gap:8px;margin-top:10px}.mutes .slchip{flex:1;min-height:40px;font-size:14px}
+.crmix{margin-top:12px;gap:6px}.mixrow{padding:6px 12px}.mixrow .bth b{min-width:52px}
 .slchip{font:inherit;font-weight:800;font-size:15px;min-height:44px;min-width:56px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--muted);cursor:pointer}
 .slchip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--onc)}
 .slchip:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
@@ -649,7 +649,7 @@ input[type=range]{accent-color:var(--acc)}
         <button class="big play" id="srPlay"><svg><use href="#i-play"/></svg><span>Play</span></button>
         <button class="big" id="srNew"><svg><use href="#i-dice"/></svg><span>New riff</span></button>
       </div>
-      <div class="mutes" role="group" aria-label="Mute tracks"><button class="slchip" id="muteI" aria-pressed="true"></button><button class="slchip" id="muteD" aria-pressed="true"></button></div>
+      <div class="btinst crmix" id="crMix" role="group" aria-label="Mix: turn the instrument or drums on or off and set their volume"></div>
     </section>
     <div class="acts"><div class="actbtns"><button class="btn" id="srSave"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span>Save</span></button><button class="btn" id="srMy">My slap riffs</button></div></div>
     <section class="card qs" aria-label="Creator settings">
@@ -699,7 +699,7 @@ input[type=range]{accent-color:var(--acc)}
       <div class="btnow"><div><span class="btlbl">Now</span><b id="btNowChord">–</b><small id="btNowTones"></small></div><div class="btcount" id="btCount"></div></div>
       <div class="btchart" id="btChart" aria-label="Chord chart"></div>
       <p class="btscale" id="btScale"></p>
-      <details class="tabwrap" id="btBassBox"><summary>Suggested bass line</summary><div id="btBassCtl" class="btinst" style="margin-top:8px"></div><p class="hint" id="btBassHint" style="margin:6px 2px 0"></p><p class="hint" id="btBoardLbl" style="margin:8px 2px 4px"></p><div class="tabbox srboard" id="btBoard" aria-label="Bass line on the fretboard"></div><div class="srtab" id="btTab" style="margin-top:8px"></div></details>
+      <details class="tabwrap" id="btBassBox"><summary>Suggested bass line</summary><p class="hint" id="btBassHint" style="margin:6px 2px 0"></p><p class="hint" id="btBoardLbl" style="margin:8px 2px 4px"></p><div class="tabbox srboard" id="btBoard" aria-label="Bass line on the fretboard"></div><div class="srtab" id="btTab" style="margin-top:8px"></div></details>
       <div class="btns sl">
         <button class="big play" id="btPlay"><svg><use href="#i-play"/></svg><span>Play</span></button>
         <button class="big" id="btNew"><svg><use href="#i-dice"/></svg><span>New track</span></button>
@@ -761,7 +761,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.30-1608';
+const APP_VERSION='2026.11.30-1808';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2068,18 +2068,24 @@ const STY=()=>{if(crMode==='guitar')return GTR_STYLES;const o={...BASS_STYLES};f
 // down (up to +14 dB / -3 dB) so they sit just above the instrument whatever the sound and beat. The drum volume
 // slider still works on top of that (55% = level).
 let slDrum=null,slBal=null;const balMem={};
-// Track mutes (Creator): instrument and drums/click each go through their own gain, so either can be silenced while playing
-let muteI=false,muteD=false,slIM=null,slDM=null;
-function applyMutes(){const n=ctx&&ctx.currentTime;if(slIM&&slKind==='riff')try{slIM.gain.setTargetAtTime(muteI?0:1,n,.02)}catch(e){}if(slDM)try{slDM.gain.setTargetAtTime(muteD?0:1,n,.02)}catch(e){}
-  const a=$('muteI'),b=$('muteD');if(a){const nm=crMode==='guitar'?'Guitar':'Bass';a.setAttribute('aria-pressed',!muteI);a.textContent=(muteI?'🔇 ':'🔊 ')+nm;a.setAttribute('aria-label',(muteI?'Unmute ':'Mute ')+nm.toLowerCase())}
-  if(b){b.setAttribute('aria-pressed',!muteD);b.textContent=(muteD?'🔇 ':'🔊 ')+'Drums';b.setAttribute('aria-label',(muteD?'Unmute':'Mute')+' drums')}}
+// Creator mix: instrument and drums/click each have an on/off switch and a volume, applied after the drum auto-balance
+// (the balance measures both before these, so turning one down isn't undone). Volumes are kept; on/off resets on reload.
+let muteI=false,muteD=false,slIM=null,slIV=null,slDV=null;
+const crMix=()=>S.crMix||(S.crMix={i:70,d:70});
+const mixG=(on,v)=>on?Math.pow(v/70,1.6):0;
+function applyMix(){const n=ctx&&ctx.currentTime,M=crMix(),rf=slKind==='riff';
+  if(slIV)try{slIV.gain.setTargetAtTime(rf?mixG(!muteI,M.i):1,n,.02)}catch(e){}if(slDV)try{slDV.gain.setTargetAtTime(rf?mixG(!muteD,M.d):1,n,.02)}catch(e){}
+  const box=$('crMix');if(!box)return;const nm=crMode==='guitar'?'Guitar':'Bass';
+  const row=(k,name,off,v)=>`<div class="btrow mixrow${off?' off':''}"><div class="bth"><button class="btsw" data-mon="${k}" aria-pressed="${!off}" aria-label="${name} on or off"></button><b>${name}</b></div><input type="range" min="0" max="100" value="${v}" data-mvol="${k}" aria-label="${name} volume"></div>`;
+  if(document.activeElement&&box.contains(document.activeElement)&&document.activeElement.type==='range')return;
+  box.innerHTML=row('i',nm,muteI,M.i)+row('d','Drums',muteD,M.d)}
 function startBalance(key){
-  const aT=ctx.createAnalyser(),aD=ctx.createAnalyser();aT.fftSize=aD.fftSize=2048;(slMix||slBus).connect(aT);
-  slDrum=ctx.createGain();slDrum.gain.value=balMem[key]||2;slDrum.connect(slMix||slBus);slDrum.connect(aD);
+  const aT=ctx.createAnalyser(),aD=ctx.createAnalyser();aT.fftSize=aD.fftSize=2048;(slIM||slMix||slBus).connect(aT);
+  slDrum=ctx.createGain();slDrum.gain.value=balMem[key]||2;slDrum.connect(slDV||slMix||slBus);slDrum.connect(aD);const solo=!!slIM;
   const buf=new Float32Array(2048),pw=a=>{a.getFloatTimeDomainData(buf);let s=0;for(const v of buf)s+=v*v;return s/buf.length};
   let PT=0,PD=0,n=0,first=true;const d=slDrum;
   slBal=setInterval(()=>{if(!ctx||d!==slDrum)return;const g=d.gain.value;const a=first?.25:.05;PT=PT*(1-a)+pw(aT)*a;PD=PD*(1-a)+pw(aD)*a;if(++n<10)return;
-    const PI=Math.max(PT-PD,0);if(PI<1e-6||PD<1e-7)return;
+    const PI=solo?PT:Math.max(PT-PD,0);if(PI<1e-6||PD<1e-7)return;
     const want=Math.pow(10,1.5/10)*Math.pow(S.drumVol/.55,2),ratio=PD/PI,next=Math.min(5,Math.max(.7,g*Math.pow(want/ratio,first?.5:.15))),tc=first?.3:1;first=false;balMem[key]=next;
     d.gain.setTargetAtTime(next,ctx.currentTime,tc)},150)}
 function stopBalance(){clearInterval(slBal);slBal=null;slDrum=null}
@@ -2212,7 +2218,7 @@ function slBeatKey(P){const k=String(P.beat);return /:/.test(k)?k:'funk:'+(+k||0
 function slBeatSel(P){const [st,i]=slBeatKey(P).split(':');return {st,B:(BEATS[st]||BEATS.funk)[+i]||BEATS.funk[0]}}
 // Creator effect: switched live without stopping the riff
 function slBuildFx(){if(!slBus||!slMix)return;try{slBus.disconnect()}catch(e){}dropFx(slFx);
-  const kind=slKind==='riff'?effFx():'none',inst=SR.riff&&SR.riff.inst||'';if(!slIM){slIM=ctx.createGain();slIM.gain.value=muteI&&slKind==='riff'?0:1;slIM.connect(slMix)}slFx=makeFx(kind,slBus,slIM,SR.tempo||100,inst!=='guitar')}
+  const kind=slKind==='riff'?effFx():'none',inst=SR.riff&&SR.riff.inst||'';slFx=makeFx(kind,slBus,slIM||slMix,SR.tempo||100,inst!=='guitar')}
 function slRestart(){if(slBus){const k=slKind;slapStop();slapPlay(k)}}
 // Creator: after a change, carry on from the next bar line instead of starting over (same place in the riff)
 let slSoftT=0;
@@ -2341,7 +2347,7 @@ async function slapPlay(kind,from){
   kind=kind||'drill';const P=kind==='drill'?SL:SR;from=from|0;
   if(slBus)slapStop();
   ensureCtx();if(ctx.state!=='running'){try{await ctx.resume()}catch(e){}}
-  const g=++slGen;slKind=kind;slMix=newBus();slBus=ctx.createGain();slFx=null;slIM=slDM=null;if(kind==='riff'){slDM=ctx.createGain();slDM.gain.value=muteD?0:1}slBuildFx();startBalance(kind==='riff'?(SR.riff&&SR.riff.style)+'|'+SR.sound+'|'+P.beat:'drill|'+P.beat);if(slDM)slDM.connect(slDrum);renderSlPlay();
+  const g=++slGen;slKind=kind;slMix=newBus();slBus=ctx.createGain();slFx=null;slIM=ctx.createGain();slIV=ctx.createGain();slDV=ctx.createGain();slIM.connect(slIV);slIV.connect(slMix);slDV.connect(slMix);applyMix();slBuildFx();startBalance(kind==='riff'?(SR.riff&&SR.riff.style)+'|'+SR.sound+'|'+P.beat:'drill|'+P.beat);renderSlPlay();
   const inst=kind==='riff'?(SR.riff&&SR.riff.inst||curInst()):'slap';
   await Promise.all([...(inst==='slap'?[soundReady('bass','slap'),deadReady()]:[soundReady(geomOf(inst),SR.sound),...(inst==='guitar'?[soundReady('guitar','muted')]:[])]),P.back==='drums'?kitReady(slBeatSel(P).st):Promise.resolve()]);
   if(g!==slGen)return;
@@ -2363,8 +2369,8 @@ async function slapPlay(kind,from){
       if(feel&&x.muted&&x.s!=='S'&&i%BL!==0&&Math.random()<(feel.vary||0))continue;
       slapHit(x,t0+i*e16+(feel&&feel.swing&&i%2?feel.swing*e16:0),e16,i%4===0,rings[i],feel,inst)}
     if(P.back==='drums'){const keep=DRUMBUS,sb=slBeatSel(P);playDrums(t0,N,sb.st,e16,slBars===0&&from0===0,BL===16?sb.B:meterBeat(SR.riff.ts,sb.st,sb.B),from0,BL);
-      const db=drumBuses[drumBuses.length-1];try{db.disconnect();db.connect(slDM||slDrum||slBus)}catch(e){}DRUMBUS=keep}
-    else if(P.back==='click'){const PU=meterPulse(BL===16?'4/4':SR.riff.ts);for(let b0=0;b0<N;b0+=BL)PU.forEach(p=>{const s=b0+p.i;if(s<from0||s>=N)return;slNoiseHit(t0+s*e16,.03,p.down?3200:p.acc?2700:2200,4,p.down?.6:p.acc?.48:.35,'bandpass',slDM)})}
+      const db=drumBuses[drumBuses.length-1];try{db.disconnect();db.connect(slDrum||slBus)}catch(e){}DRUMBUS=keep}
+    else if(P.back==='click'){const PU=meterPulse(BL===16?'4/4':SR.riff.ts);for(let b0=0;b0<N;b0+=BL)PU.forEach(p=>{const s=b0+p.i;if(s<from0||s>=N)return;slNoiseHit(t0+s*e16,.03,p.down?3200:p.acc?2700:2200,4,p.down?.6:p.acc?.48:.35,'bandpass',slDV)})}
     slBars+=N/BL;t0+=N*e16;
     slTimer=setTimeout(cycle,Math.max(10,(t0-ctx.currentTime-.35)*1000));
   };
@@ -2380,7 +2386,7 @@ async function slapPlay(kind,from){
 function slapStop(){
   slGen++;clearTimeout(slTimer);clearTimeout(slSoftT);killLive();cancelAnimationFrame(slRaf);slSteps=[];slPlayingStep=-1;stopBalance();
   if(slBus&&ctx){const g=slMix||slBus,F=slFx,now=ctx.currentTime;setTimeout(()=>dropFx(F),200);try{g.gain.setValueAtTime(g.gain.value,now);g.gain.linearRampToValueAtTime(0,now+.04)}catch(e){}setTimeout(()=>{try{g.disconnect()}catch(e){}},150)}
-  const k=slKind;slBus=null;slMix=null;slFx=null;slKind=null;slIM=slDM=null;if(k==='riff')renderSR();else renderSlap();renderSlPlay();
+  const k=slKind;slBus=null;slMix=null;slFx=null;slKind=null;slIM=slIV=slDV=null;if(k==='riff')renderSR();else renderSlap();renderSlPlay();
 }
 // ---- Slap riffs: real notes from a key and mode, laid out for thumb (low strings) and pops (high strings) ----
 const SR_MODE_W=[2,3,1,1,3,2,.5]; // Ionian..Locrian: funk favours Dorian and Mixolydian
@@ -4287,7 +4293,7 @@ function srSummaries(){const txt=id=>{const s=$(id);return s&&s.selectedIndex>=0
   const fl=(()=>{try{const [fi,fs]=featKey();return featList(fi,fs)}catch(e){return []}})();if($('sumTech'))$('sumTech').textContent=fl.length?fl.filter(f=>f.on).length+' of '+fl.length+' on':'';
   if($('sumSound'))$('sumSound').textContent=[txt('srSound'),tSel()!=='auto'?txt('srTune').replace(/ \(.*/,''):'',fxSel()!=='auto'?txt('srFx'):''].filter(Boolean).join(' · ')||'Default';
   if($('sumFeel'))$('sumFeel').textContent=[txt('srSpace').replace(/:.*/,''),txt('srGhosts')+' dead notes'].filter(Boolean).join(' · ')}
-function renderSRControls(){applyMutes();
+function renderSRControls(){applyMix();
   $('srKeySel').innerHTML=$('keySel').innerHTML;$('srKeySel').value=SR.key;
   {const S0=STY()[SR.style]||{};$('srModeSel').innerHTML=opt('random','Recommended')+MODES.map((m,i)=>opt(i,m.name+(m.label?` (${m.label})`:''))).join('');$('srModeSel').value=SR.mode}
   const ST=STY();
@@ -4451,7 +4457,8 @@ chg('srTune',v=>{setTSel(v);saveS();const r=SR.riff;if(!r)return renderSR();cons
   if(was!==to){retune(r,to);playFix(r,{noOct:true});saveS();renderSR();slSoftRestart();
     const NM={std:'Standard',eb:'Half-step down',dropd:'Drop D',dstd:'D standard'};toast(NM[to]+(r.root!=null?' – in '+SHARP[r.root]:''))}else renderSR()});
 chg('srFx',v=>{SR.fxBy=SR.fxBy||{};SR.fxBy[SR.style]=v;saveS();slBuildFx()});
-$('muteI').onclick=()=>{muteI=!muteI;applyMutes()};$('muteD').onclick=()=>{muteD=!muteD;applyMutes()};
+$('crMix').onclick=e=>{const b=e.target.closest('[data-mon]');if(!b)return;if(b.dataset.mon==='i')muteI=!muteI;else muteD=!muteD;applyMix()};
+$('crMix').oninput=e=>{const k=e.target.dataset.mvol;if(!k)return;crMix()[k]=+e.target.value;saveS();applyMix()};
 chg('srBack',v=>{SR.back=v;saveS();renderSRControls();slSoftRestart()});
 chg('srBeat',v=>{SR.beat=v;saveS();slSoftRestart()});
 chg('srTone',v=>{SL.tone=v;saveS()});
@@ -4996,10 +5003,9 @@ function btRenderControls(){
   const BTYPES={auto:'Bass line: style default',riff:'Locked to the guitar rhythm',roots:'Roots',root8:'Root 8ths',eighths:'Rock 8ths',root5:'Root and 5th',octaves:'Octaves',pedal16:'Palm-muted 16ths',walking:'Walking',boogie:'Boogie',funk:'Funk with dead notes',reggae:'Reggae',bossa:'Bossa nova'};
   const GS={auto:'Sound: style default',metallica:'Amp: Metallica',strat:'Amp: funk Strat',clean:'Clean',crunch:'Amp: crunch',heavy:'Amp: heavy',metal:'Amp: metal',hgain:'Amp: high gain',steel:'Acoustic',nylon:'Nylon'};
   const row=(k,name,extra)=>`<div class="btrow${BT.on[k]?'':' off'}"><div class="bth"><button class="btsw" data-on="${k}" aria-pressed="${!!BT.on[k]}" aria-label="${name} on or off"></button><b>${name}</b></div><input type="range" min="0" max="100" value="${Math.round(BT.vol[k]*100)}" data-vol="${k}" aria-label="${name} volume">${extra||''}</div>`;
-  $('btInst').innerHTML=row('drums','Drums')+row('gtr','Guitar',`<select data-sel="gtrSnd" aria-label="Guitar sound">${Object.entries(GS).map(([k,v])=>opt(k,v)).join('')}</select><select data-sel="gpat" aria-label="Guitar pattern">${(STY.cells?opt('gen','Pattern: generated (new each track)')+opt('genvary','Pattern: generated, changes every time round'):'')+opt('auto','Pattern: random each track')+opt('vary','Pattern: change every time round')+(STY.phrN||[]).map((n,i)=>opt(i,'Pattern: '+n)).join('')}</select><select data-sel="fxSel" aria-label="Guitar effect">${opt('auto','Effect: style picks (now '+((T&&T.fx)||'none')+')')+opt('none','Effect: none')+opt('wah','Effect: wah')+opt('phaser','Effect: phaser')+opt('flanger','Effect: flanger')}</select><small class="hint" id="btPatNow" style="grid-column:1/-1;margin:0">${T&&T.gen?'Generated part with fills into chord changes':T&&STY.phrN?'Now: '+STY.phrN[T.pi]:''}</small>`)+row('pad','Pad (choir)');
-  $('btBassCtl').innerHTML=row('bass','Bass',`<select data-sel="bassType" aria-label="Bass line type">${Object.entries(BTYPES).map(([k,v])=>opt(k,v)).join('')}</select>`);
-  {const on=['drums','gtr','pad'].filter(k=>BT.on[k]).map(k=>({drums:'Drums',gtr:'Guitar',pad:'Pad'})[k]);if($('btInstSum'))$('btInstSum').textContent=on.join(' · ')||'All off'}
-  $('btInst').querySelector('[data-sel=gtrSnd]').value=BT.gtrSnd;$('btInst').querySelector('[data-sel=fxSel]').value=BT.fxSel;$('btInst').querySelector('[data-sel=gpat]').value=String(BT.gpat);$('btBassCtl').querySelector('[data-sel=bassType]').value=BT.bassType}
+  $('btInst').innerHTML=row('bass','Bass',`<select data-sel="bassType" aria-label="Bass line type">${Object.entries(BTYPES).map(([k,v])=>opt(k,v)).join('')}</select>`)+row('drums','Drums')+row('gtr','Guitar',`<select data-sel="gtrSnd" aria-label="Guitar sound">${Object.entries(GS).map(([k,v])=>opt(k,v)).join('')}</select><select data-sel="gpat" aria-label="Guitar pattern">${(STY.cells?opt('gen','Pattern: generated (new each track)')+opt('genvary','Pattern: generated, changes every time round'):'')+opt('auto','Pattern: random each track')+opt('vary','Pattern: change every time round')+(STY.phrN||[]).map((n,i)=>opt(i,'Pattern: '+n)).join('')}</select><select data-sel="fxSel" aria-label="Guitar effect">${opt('auto','Effect: style picks (now '+((T&&T.fx)||'none')+')')+opt('none','Effect: none')+opt('wah','Effect: wah')+opt('phaser','Effect: phaser')+opt('flanger','Effect: flanger')}</select><small class="hint" id="btPatNow" style="grid-column:1/-1;margin:0">${T&&T.gen?'Generated part with fills into chord changes':T&&STY.phrN?'Now: '+STY.phrN[T.pi]:''}</small>`)+row('pad','Pad (choir)');
+  {const on=['bass','drums','gtr','pad'].filter(k=>BT.on[k]).map(k=>({bass:'Bass',drums:'Drums',gtr:'Guitar',pad:'Pad'})[k]);if($('btInstSum'))$('btInstSum').textContent=on.join(' · ')||'All off'}
+  $('btInst').querySelector('[data-sel=gtrSnd]').value=BT.gtrSnd;$('btInst').querySelector('[data-sel=fxSel]').value=BT.fxSel;$('btInst').querySelector('[data-sel=gpat]').value=String(BT.gpat);$('btInst').querySelector('[data-sel=bassType]').value=BT.bassType}
 // ---- saved backing tracks: every setting plus the exact track (chords, bass line, guitar part)
 S.btSaved=S.btSaved||[];let btConfirm=-1;
 const BT_KEYS=['ts','fxSel','style','key','mode','prog','bpc','tempo','beat','on','vol','bassType','gtrSnd','gpat'];
@@ -5040,7 +5046,7 @@ $('btInst').onchange=e=>{const k=e.target.dataset.sel;if(!k)return;BT[k]=e.targe
   if(k==='gpat'){const T=BT.track;if(T){if(String(BT.gpat).startsWith('gen')){const G=btGtrGen(T);if(G){T.gen=G.gen;T.fills=G.fills}}else{delete T.gen;delete T.fills;if(/^\d+$/.test(BT.gpat))btSetPat(+BT.gpat)}}saveS();btRenderControls();return}
   if(k==='fxSel'){saveS();btBuildFx();btRenderControls();return}
   if(k==='bassType')btChange('bass');else{saveS();btLoadSounds()}};
-$('btBassCtl').onclick=$('btInst').onclick;$('btBassCtl').oninput=$('btInst').oninput;$('btBassCtl').onchange=$('btInst').onchange;
+
 $('btChart').onclick=e=>{const b=e.target.closest('[data-ci]');if(!b||!BT.track)return;const T=BT.track,c=T.chords[+b.dataset.ci],nm=namesFor(T.root,T.mode);ensureCtx();const t=ctx.currentTime+.02;S.sounds.guitar=S.sounds.guitar;btVoicing(c,'open',0).forEach((m,k)=>playTone('guitar',t+k*.012,m,1.2,.7))};
 
 // ---- simple page routing (#home, #ear, #create, #slap, #backing) ----
