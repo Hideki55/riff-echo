@@ -183,6 +183,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--coral);margin:8px 0 
 .mstep .round{width:40px;height:40px;font-size:24px}
 .btns.sl{grid-template-columns:1.2fr 1fr}
 .srboard{margin-top:10px}
+.drumsrow{margin-top:10px}
 .fingrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-size:13px;color:var(--muted)}
 .fingrow .seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
 .fingrow .seg button{border:0;background:transparent;padding:7px 14px;font:inherit;font-weight:700;color:inherit}
@@ -660,6 +661,10 @@ input[type=range]{accent-color:var(--acc)}
       </div>
       <div class="trow"><span class="tl2">Tempo</span><div class="tempo"><button class="round" id="srTDown" aria-label="Slower">–</button><div class="bpm"><span class="n" id="srTempoVal">84</span><small>bpm</small></div><button class="round" id="srTUp" aria-label="Faster">+</button></div></div>
       <input type="range" id="srTempo" min="40" max="140" step="2" aria-label="Tempo">
+      <div class="fields drumsrow">
+        <label class="fld"><span>Drums</span><select id="srBack"><option value="drums">Drums</option><option value="click">Click only</option><option value="none">Nothing</option></select></label>
+        <label class="fld"><span>Drum beat</span><select id="srBeat"></select></label>
+      </div>
       <details class="subsec" id="srFeatF"><summary><b>Techniques</b><span class="sv" id="sumTech"></span></summary><p class="hint" style="margin:2px 0 8px">Tap to turn on or off</p><div class="slchips" id="srFeat"></div></details>
       <details class="subsec"><summary><b>Sound</b><span class="sv" id="sumSound"></span></summary><div class="fields">
         <label class="fld full" id="srSoundF"><span>Sound</span><select id="srSound"></select></label>
@@ -667,11 +672,9 @@ input[type=range]{accent-color:var(--acc)}
         <label class="fld"><span>Effect</span><select id="srFx"><option value="auto">Player’s own</option><option value="none">Off</option><option value="wah">Wah</option><option value="phaser">Phaser</option><option value="flanger">Flanger</option><option value="octave">Octave pedal (bass)</option><option value="fuzz">Fuzz</option><option value="octup">Octave up + fuzz</option></select></label>
         <label class="fld" id="srToneF"><span>Dead-note tone</span><select id="srTone"><option value="real">Recorded (real bass)</option><option value="thunk">Synth: thunky</option><option value="click">Synth: clicky</option></select></label>
       </div><div class="togs" id="srNamesF"><label class="tog"><input type="checkbox" id="srNames"><span class="sw"></span><span class="ic"><svg><use href="#i-tag"/></svg></span><b>Note names</b><small>Under each slap letter</small></label></div></details>
-      <details class="subsec"><summary><b>Feel &amp; backing</b><span class="sv" id="sumFeel"></span></summary><div class="fields">
+      <details class="subsec"><summary><b>Feel</b><span class="sv" id="sumFeel"></span></summary><div class="fields">
         <label class="fld"><span>Space</span><select id="srSpace"><option value="0">Busy: fill the gaps</option><option value="1">Natural for the player</option><option value="2">More space</option><option value="3">Lots of space</option></select></label>
         <label class="fld"><span>Dead notes</span><select id="srGhosts"><option value="0">Few</option><option value="1">Some</option><option value="2">Lots</option></select></label>
-        <label class="fld"><span>Backing</span><select id="srBack"><option value="drums">Drums</option><option value="click">Click only</option><option value="none">Nothing</option></select></label>
-        <label class="fld"><span>Drum beat</span><select id="srBeat"></select></label>
       </div></details>
     </section>
     <details class="card savedbox" id="srSavedBox"><summary><h2 id="srSavedH">Saved slap riffs</h2><svg class="chev" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="savedtools" id="srSavedTools"></div><ul class="saved-list compact" id="srSavedList"></ul><button class="btn ghost" id="srSavedMore" hidden></button></details>
@@ -756,7 +759,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.29-2059';
+const APP_VERSION='2026.11.29-2128';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -4176,7 +4179,7 @@ function syncYard(inst){const sl=inst==='slap',y=$('yardBox');if(y.hidden===sl){
 function srSummaries(){const txt=id=>{const s=$(id);return s&&s.selectedIndex>=0&&!s.closest('[hidden]')?s.options[s.selectedIndex].text:''};
   const fl=(()=>{try{const [fi,fs]=featKey();return featList(fi,fs)}catch(e){return []}})();if($('sumTech'))$('sumTech').textContent=fl.length?fl.filter(f=>f.on).length+' of '+fl.length+' on':'';
   if($('sumSound'))$('sumSound').textContent=[txt('srSound'),tSel()!=='auto'?txt('srTune').replace(/ \(.*/,''):'',SR.fx&&SR.fx!=='none'&&SR.fx!=='auto'?txt('srFx'):''].filter(Boolean).join(' · ')||'Default';
-  if($('sumFeel'))$('sumFeel').textContent=[txt('srSpace').replace(/:.*/,''),SR.back==='drums'?txt('srBeat'):txt('srBack')].filter(Boolean).join(' · ')}
+  if($('sumFeel'))$('sumFeel').textContent=[txt('srSpace').replace(/:.*/,''),txt('srGhosts')+' dead notes'].filter(Boolean).join(' · ')}
 function renderSRControls(){
   $('srKeySel').innerHTML=$('keySel').innerHTML;$('srKeySel').value=SR.key;
   {const S0=STY()[SR.style]||{};$('srModeSel').innerHTML=opt('random','Recommended')+MODES.map((m,i)=>opt(i,m.name+(m.label?` (${m.label})`:''))).join('');$('srModeSel').value=SR.mode}
