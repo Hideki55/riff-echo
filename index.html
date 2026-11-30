@@ -429,7 +429,7 @@ input[type=range]{accent-color:var(--acc)}
 .btrow{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--bg)}
 .btrow .bth{display:flex;align-items:center;gap:10px}
 .btrow .bth b{font-weight:700;font-size:15px}
-.btrow input[type=range]{height:28px;margin:0}
+.btrow input[type=range]{height:36px;margin:0;touch-action:pan-y}
 .btrow select{grid-column:1/-1;font:inherit;font-size:15px;font-weight:600;color:var(--ink);min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px}
 .btrow.off{opacity:.55}
 .btsw{position:relative;width:44px;height:26px;border-radius:13px;background:var(--line);border:0;cursor:pointer;flex:none;padding:0}
@@ -761,7 +761,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.30-1828';
+const APP_VERSION='2026.11.30-1830';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2073,11 +2073,11 @@ let slDrum=null,slBal=null;const balMem={};
 let muteI=false,muteD=false,slIM=null,slIV=null,slDV=null;
 const crMix=()=>S.crMix||(S.crMix={i:70,d:70});
 const mixG=(on,v)=>on?Math.pow(v/70,1.6):0;
-function applyMix(){const n=ctx&&ctx.currentTime,M=crMix(),rf=slKind==='riff';
+function applyMix(gainsOnly){const n=ctx&&ctx.currentTime,M=crMix(),rf=slKind==='riff';
   if(slIV)try{slIV.gain.setTargetAtTime(rf?mixG(!muteI,M.i):1,n,.02)}catch(e){}if(slDV)try{slDV.gain.setTargetAtTime(rf?mixG(!muteD,M.d):1,n,.02)}catch(e){}
-  const box=$('crMix');if(!box)return;const nm=crMode==='guitar'?'Guitar':'Bass';
+  const box=$('crMix');if(!box||gainsOnly)return;const nm=crMode==='guitar'?'Guitar':'Bass';
   const row=(k,name,off,v)=>`<div class="btrow mixrow${off?' off':''}"><div class="bth"><button class="btsw" data-mon="${k}" aria-pressed="${!off}" aria-label="${name} on or off"></button><b>${name}</b></div><input type="range" min="0" max="100" value="${v}" data-mvol="${k}" aria-label="${name} volume"></div>`;
-  if(document.activeElement&&box.contains(document.activeElement)&&document.activeElement.type==='range')return;
+  if(box.dataset.k===nm+muteI+muteD+M.i+'/'+M.d)return;box.dataset.k=nm+muteI+muteD+M.i+'/'+M.d;
   box.innerHTML=row('i',nm,muteI,M.i)+row('d','Drums',muteD,M.d)}
 function startBalance(key){
   const aT=ctx.createAnalyser(),aD=ctx.createAnalyser();aT.fftSize=aD.fftSize=2048;(slIM||slMix||slBus).connect(aT);
@@ -4458,7 +4458,7 @@ chg('srTune',v=>{setTSel(v);saveS();const r=SR.riff;if(!r)return renderSR();cons
     const NM={std:'Standard',eb:'Half-step down',dropd:'Drop D',dstd:'D standard'};toast(NM[to]+(r.root!=null?' – in '+SHARP[r.root]:''))}else renderSR()});
 chg('srFx',v=>{SR.fxBy=SR.fxBy||{};SR.fxBy[SR.style]=v;saveS();slBuildFx()});
 $('crMix').onclick=e=>{const b=e.target.closest('[data-mon]');if(!b)return;if(b.dataset.mon==='i')muteI=!muteI;else muteD=!muteD;applyMix()};
-$('crMix').oninput=e=>{const k=e.target.dataset.mvol;if(!k)return;crMix()[k]=+e.target.value;saveS();applyMix()};
+$('crMix').oninput=e=>{const k=e.target.dataset.mvol;if(!k)return;crMix()[k]=+e.target.value;saveS();applyMix(true)};
 chg('srBack',v=>{SR.back=v;saveS();renderSRControls();slSoftRestart()});
 chg('srBeat',v=>{SR.beat=v;saveS();slSoftRestart()});
 chg('srTone',v=>{SL.tone=v;saveS()});
