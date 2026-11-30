@@ -706,7 +706,9 @@ input[type=range]{accent-color:var(--acc)}
       </div>
       <button class="btn" id="btSave" style="width:100%;margin-top:10px;position:relative">Save this backing track</button>
     </section>
-    <details class="card savedbox" id="btSavedBox"><summary><h2 id="btSavedH">Saved backing tracks</h2><svg class="chev" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><ul class="saved-list compact" id="btSavedList"></ul></details>
+    <details class="card savedbox" id="btInstBox"><summary><h2>Instruments</h2><span class="sv muted" id="btInstSum" style="margin-left:auto;margin-right:8px;font-size:12.5px"></span><svg class="chev" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="btinst" id="btInst"></div>
+    </details>
     <section class="card qs" aria-label="Backing track settings">
       <h2>Settings</h2>
       <div class="fields">
@@ -721,9 +723,7 @@ input[type=range]{accent-color:var(--acc)}
       <div class="trow"><span class="tl2">Tempo</span><div class="tempo"><button class="round" id="btTDown" aria-label="Slower">–</button><div class="bpm"><span class="n" id="btTempoVal">100</span><small>bpm</small></div><button class="round" id="btTUp" aria-label="Faster">+</button></div></div>
       <input type="range" id="btTempo" min="50" max="200" step="2" aria-label="Tempo">
     </section>
-    <details class="card savedbox" id="btInstBox"><summary><h2>Instruments</h2><span class="sv muted" id="btInstSum" style="margin-left:auto;margin-right:8px;font-size:12.5px"></span><svg class="chev" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary>
-      <div class="btinst" id="btInst"></div>
-    </details>
+    <details class="card savedbox" id="btSavedBox"><summary><h2 id="btSavedH">Saved backing tracks</h2><svg class="chev" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><ul class="saved-list compact" id="btSavedList"></ul></details>
     <details class="card more"><summary>How backing tracks work</summary><div class="morebody">
       <p class="hint">Pick a style, key and mode. The chords are built from the mode, so a Dorian track sounds Dorian, and the scale shown under the chart is the one to improvise with. Progressions listed are common ones for that mode; "Random" picks one for you.</p>
       <p class="hint">Turn instruments on or off and set their volume. The suggested bass line follows the chords in the style's way (roots, walking, funk with dead notes, bossa…). Switch it off to play the bass part yourself, or open its tab to learn it.</p>
@@ -761,7 +761,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.30-1808';
+const APP_VERSION='2026.11.30-1828';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
