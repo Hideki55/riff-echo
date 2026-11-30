@@ -759,7 +759,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.29-2236';
+const APP_VERSION='2026.11.30-0352';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2929,17 +2929,27 @@ function genFamBass(st,root,mode,nb,fixed){
     drive:()=>{const tl=pk([[12,10],[12,7],[10,12],[7,5],[3,5]]),o=[];for(let i=0;i<6;i++)o.push(N(0,{vel:i%2?.8:.95}),_());o.push(N(tl[0],{vel:.95}),_(),N(tl[1],{vel:.9}),pk([_(),X()]));return o}};
   // Locrian: degrees 0, b2=1, b3=3, 4=5, b5=6, b6=8, b7=10 (below: -2, -4, -6)
   const LO={
-    // a two-beat cell of six 16ths and an 8th, played twice a bar, always touching the root and the b5
-    cell:()=>{const pool=[0,0,0,1,3,6,6,-2,-6,12],c=[0];for(let i=1;i<6;i++)c.push(pk(pool));if(!c.some(d=>d===6||d===-6))c[pk([2,3,4])]=pk([6,-6]);const end=pk([0,6,1,-2]);
-      const one=()=>c.map((d,i)=>N(d,{vel:i===0?1:.82})).concat([N(end,{vel:.9}),_()]);const o=one().concat(one());if(Math.random()<.35){o[14]=N(pk([1,6,3]),{vel:.9})}return o},
-    // tritone pedal: root 8ths with the b5 stabbing on the off-beats
-    tri:()=>{const o=[],at=pk([[3,7],[2,6],[3,5,7],[1,5]]);for(let q=0;q<8;q++)o.push(at.includes(q)?N(pk([6,6,-6]),{vel:.95}):N(0,{vel:.85}),_());return o},
-    // b2 grind: root 16ths with the b2 hammered on and the b5 at the end of the bar
-    b2:()=>{const o=[N(0,{vel:1}),N(0,{vel:.75})];o.push(...H(0,1,{vel:.9}));o.push(N(0,{vel:.8}),_(),N(0,{vel:.85}),N(0,{vel:.75}));o.push(...H(0,1,{vel:.9}));o.push(N(0,{vel:.8}),_(),N(pk([6,3]),{vel:.95}),N(pk([5,6,1]),{vel:.85}),N(0,{vel:.85}),_());return o.slice(0,16)},
-    // falling Locrian line from the root through b7, b6 to the b5, then back up
-    fall:()=>{const ln=pk([[0,-2,-4,-6],[0,-2,-6,-4],[1,0,-2,-6],[3,1,0,-6]]),o=[];ln.forEach((d,i)=>o.push(N(d,{vel:i?.85:1}),_(),i%2?X():_(),_()));o[14]=N(pk([0,-6,1]),{vel:.9});return o}};
+    // two-beat cell (six 16ths + an 8th, twice a bar), always root and b5; rhythm, notes, ending and the second half all vary
+    cell:()=>{const pool=[0,0,0,1,3,6,6,-2,-6,12,13,-4],c=[0];for(let i=1;i<6;i++)c.push(pk(pool));if(!c.some(d=>d===6||d===-6))c[pk([2,3,4,5])]=pk([6,-6]);
+      const rh=pk(['xxxxxxE','xxxxxxE','xx.xxxE','xxx.xxE','xxxxx.E','x.xxxxE']),end=pk([0,6,1,-2,3]);
+      const mk=(cc,e,tr)=>{const o=[];let k=0;rh.split('').forEach(ch=>{if(ch==='x'){o.push(N(sn(cc[k]+tr),{vel:k===0?1:.82}));k++}else if(ch==='.'){o.push(X());k++}else o.push(N(sn(e+tr),{vel:.9}),_())});return o};
+      const half2=pk(['same','same','mut','tr']),c2=half2==='mut'?c.map((d,i)=>i&&Math.random()<.35?pk(pool):d):c,tr2=half2==='tr'?pk([1,6,-2]):0;
+      return mk(c,end,0).concat(mk(c2,pk([end,end,0,6,1]),tr2))},
+    // tritone pedal: root pulse with b5 stabs (up or down, sometimes the b2) in one of many rhythms
+    tri:()=>{const rh=pk(['R.R.S.R.R.R.S.R.','R.RSR.R.R.RSR.S.','RRSRRRSRRRSRRSRS','R..SR..SR..SR.S.','R.R.R.S.R.R.SSR.','RxRSRxRSRxRSRxS.']),st=()=>pk([6,6,-6,18,1]),oct=Math.random()<.35;
+      return rh.split('').map((c,i)=>c==='R'?N(oct&&i%4===2?12:0,{vel:i%4===0?.95:.8}):c==='S'?N(st(),{vel:.95}):c==='x'?X():_())},
+    // b2 grind: root 16ths with b2 hammer-ons where they land, ending on b5 / b3 / 4
+    b2:()=>{const pos=pk([[2,8],[2,10],[4,10],[2,6,10],[6,12]]),o=[];let i=0;while(i<16){if(pos.includes(i)&&i<15){o.push(...H(0,pk([1,1,3]),{vel:.9}));i+=2}else{o.push(Math.random()<.15?X():N(0,{vel:i%4===0?.95:.75}));i++}}
+      const tail=pk([[6,5],[6,3],[3,1],[6,1],[1,0]]);o[14]=N(tail[0],{vel:.95});o[15]=N(tail[1],{vel:.85});if(o[13]&&o[13].s==='O'){o[14]=N(0,{vel:.8})}return o},
+    // falling Locrian line through the b7, b6, b5 (or rising), in quarters, dotted 8ths or pushes
+    fall:()=>{const ln=pk([[0,-2,-4,-6],[0,-2,-6,-4],[1,0,-2,-6],[3,1,0,-6],[0,1,3,6],[6,5,3,1],[12,10,8,6],[0,-6,-4,-2],[1,3,1,-6]]),rh=pk([[0,4,8,12],[0,3,6,12],[0,4,6,10],[0,3,8,11],[0,2,8,10]]),o=Array.from({length:16},_);
+      rh.forEach((p,i)=>o[p]=N(ln[i],{vel:i?.85:1}));for(let k=0;k<16;k++)if(o[k].s==='-'&&Math.random()<.18)o[k]=X();if(Math.random()<.5)o[14]=N(pk([0,-6,1,6]),{vel:.9});return o},
+    // dotted gallop: 3+3+3+3+4 accents on the root, the b2 and b5 between
+    gal:()=>{const acc=[0,3,6,9,12],o=[];for(let i=0;i<16;i++){if(acc.includes(i))o.push(N(i===12?pk([6,1,0]):0,{vel:.95}));else o.push(Math.random()<.55?N(pk([0,0,1,6,-2]),{vel:.75}):X())}return o},
+    // octave riff: root and octave jumping, the b5 an octave up answering
+    octv:()=>{const sq=pk([[0,12,0,18,0,12,13,12],[0,12,6,12,0,18,12,6],[0,0,12,0,18,0,12,1],[12,0,12,6,13,12,0,-6]]);const o=[];sq.forEach((d,i)=>o.push(N(d,{vel:i%2?.8:.95}),Math.random()<.3?X():_()));return o}};
   const F=st==='royalblood'?RB:st==='muse'?MU:st==='dart'?DJ:st==='commerford'?RA:st==='locrian'?LO:AB,kinds={};for(const k in F)if(FO['k:'+k]!==false)kinds[k]=st==='locrian'&&k==='cell'?2.5:1;if(!Object.keys(kinds).length)kinds[Object.keys(F)[0]]=1;
-  const NM={otb:'Out of the Black-style',fio:'Figure It Out-style',hb:'Little Monster-style',lo:'Lights Out-style',com:'Come On Over-style',hys:'Hysteria-style 16ths',hysv:'Hysteria verse-style',tiro:'Time Is Running Out-style',smbh:'Supermassive-style',stock:'Stockholm Syndrome-style',would:'Would?-style',mibb:'Man in the Box-style',bonesb:'Them Bones-style',roob:'Rooster-style',grind:'Grind-style',dean:'Dean Town-style 16ths',beast:'Beastly-style',pocket:'Back Pocket-style groove',lick:'his blues lick',disco:'disco octaves',cell:'two-beat Locrian cell',tri:'tritone pedal',b2:'b2 grind',fall:'falling Locrian line',kitn:'Killing in the Name intro-style',kitnv:'Killing in the Name verse-style',bomb:'Bombtrack-style',bulls:'Bulls on Parade-style',drive:'Testify-style 8ths'};
+  const NM={otb:'Out of the Black-style',fio:'Figure It Out-style',hb:'Little Monster-style',lo:'Lights Out-style',com:'Come On Over-style',hys:'Hysteria-style 16ths',hysv:'Hysteria verse-style',tiro:'Time Is Running Out-style',smbh:'Supermassive-style',stock:'Stockholm Syndrome-style',would:'Would?-style',mibb:'Man in the Box-style',bonesb:'Them Bones-style',roob:'Rooster-style',grind:'Grind-style',dean:'Dean Town-style 16ths',beast:'Beastly-style',pocket:'Back Pocket-style groove',lick:'his blues lick',disco:'disco octaves',cell:'two-beat Locrian cell',tri:'tritone pedal',b2:'b2 grind',fall:'falling Locrian line',gal:'dotted gallop',octv:'octave riff',kitn:'Killing in the Name intro-style',kitnv:'Killing in the Name verse-style',bomb:'Bombtrack-style',bulls:'Bulls on Parade-style',drive:'Testify-style 8ths'};
   const k1=W(kinds),k2=Math.random()<.4?W(kinds):k1,steps=[],used=new Set();
   for(let b=0;b<nb;b++){const k=b%4===3||(nb===2&&b===1&&Math.random()<.35)?k2:k1;used.add(NM[k]);fit(F[k]()).forEach(x=>{x.bar=b;steps.push(x)})}
   steps.forEach((x,i)=>{x.blk=i>>1;x.k=i&1});
@@ -3717,7 +3727,7 @@ const FEATS={
     aicbass:[['k:would',1,'Would?-style'],['k:mibb',1,'Man in the Box-style'],['k:bonesb',1,'Them Bones-style'],['k:roob',1,'Rooster-style'],['k:grind',1,'Grind / Again-style'],['ham',1],['slide',1]],
     commerford:[['fx:fuzz',1,'Distortion (his rig)'],['k:kitn',1,'Killing in the Name intro-style'],['k:kitnv',1,'Killing in the Name verse-style'],['k:bomb',1,'Bombtrack-style'],['k:bulls',1,'Bulls on Parade-style'],['k:drive',1,'Testify / Sleep Now-style 8ths'],['ham',1],['slide',1]],
     dart:[['k:dean',1,'Dean Town-style 16th runs'],['k:beast',1,'Beastly-style octaves & blues licks'],['k:pocket',1,'Back Pocket / 1612-style grooves'],['k:lick',1,'His blues hammer-on lick'],['k:disco',1,'Disco octaves'],['ham',1],['slide',1]],
-    locrian:[['fx:fuzz',1,'Fuzz'],['k:cell',1,'Two-beat cell (Army of Me shape)'],['k:tri',1,'Tritone pedal'],['k:b2',1,'b2 grind'],['k:fall',1,'Falling Locrian line'],['ham',1],['slide',1]],
+    locrian:[['fx:fuzz',1,'Fuzz'],['k:cell',1,'Two-beat cell (Army of Me shape)'],['k:tri',1,'Tritone pedal'],['k:b2',1,'b2 grind'],['k:fall',1,'Falling Locrian line'],['k:gal',1,'Dotted gallop'],['k:octv',1,'Octave riff'],['ham',1],['slide',1]],
     royalblood:[['fx:octup',1,'Octave up + fuzz (his rig)'],['k:otb',1,'Out of the Black-style'],['k:fio',1,'Figure It Out-style'],['k:hb',1,'Little Monster / Honeybrains-style'],['k:lo',1,'Lights Out-style'],['k:com',1,'Come On Over-style'],['ham',1],['slide',1]],
     muse:[['fx:fuzz',1,'Fuzz'],['k:hys',1,'Hysteria-style 16ths'],['k:hysv',1,'Hysteria verse-style'],['k:tiro',1,'Time Is Running Out-style'],['k:smbh',1,'Supermassive Black Hole-style'],['k:stock',1,'Stockholm Syndrome-style'],['ham',1],['slide',1]],
     levin:[['opedal',1,'Octave pedal'],['k:sledge',1,'Sledgehammer-style'],['k:bigtime',1,'Big Time funk fingers'],['k:funk',1,'Funky octave grooves'],['ham',1],['slide',1]],
