@@ -202,7 +202,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--coral);margin:8px 0 
 .tabwrap summary{font-family:var(--fb);font-weight:600;font-size:17px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;min-height:30px;align-items:center}
 .tabwrap summary::-webkit-details-marker{display:none}
 .tabwrap summary::after{content:"+";font-size:24px;color:var(--muted)}.tabwrap[open] summary::after{content:"–"}
-.tabctl{display:flex;align-items:center;gap:8px;margin:6px 0 4px;flex-wrap:wrap}.tabedit{display:flex;align-items:center;gap:6px;margin:0 0 6px;flex-wrap:wrap}.tabedit .tenote{display:flex;flex-direction:column;min-width:64px;margin-right:auto}.tabedit .tenote small{font-size:10px;color:var(--muted);font-weight:700}.tabedit .tenote b{font-size:15px}.tabedit .btn{padding:7px 9px;font-size:12.5px;min-height:0;white-space:nowrap}
+.tabctl{display:flex;align-items:center;gap:8px;margin:6px 0 4px;flex-wrap:wrap}.unitchip{border:0;background:transparent;padding:0;font:inherit;font-weight:800;font-size:1.05em;color:inherit;text-align:left;cursor:pointer}.unitchip i{font-style:normal;font-weight:600;color:var(--blue);margin-left:2px}.tabedit{display:flex;align-items:center;gap:6px;margin:0 0 6px;flex-wrap:wrap}.tabedit .tenote{display:flex;flex-direction:column;min-width:64px;margin-right:auto}.tabedit .tenote small{font-size:10px;color:var(--muted);font-weight:700}.tabedit .tenote b{font-size:15px}.tabedit .btn{padding:7px 9px;font-size:12.5px;min-height:0;white-space:nowrap}
 .tabctl .round{width:44px;height:44px}
 .tabctl .tabhint{font-size:12px;flex-basis:100%}
 .srtab svg{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -637,7 +637,7 @@ input[type=range]{accent-color:var(--acc)}
         <div class="tabctl"><button class="round" id="tabStart" aria-label="Back to the start"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 5h2.5v14H6zM20 5v14l-10-7z"/></svg></button><button class="round" id="tabPlay" aria-label="Play or pause"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><span id="tabPos" class="muted"></span><button class="btn ghost" id="tabEditBtn" style="margin-left:auto;padding:7px 11px;font-size:13px;min-height:0">✎ Edit notes</button></div>
         <div class="tabedits" id="tabEdits" hidden>
         <div class="tabedit" id="tabEdit"><span class="tenote"><small>Note at the line</small><b id="tabNote">–</b></span><button class="btn ghost" id="tabDn" aria-label="Move this note down to the next note in the mode">▼ Lower</button><button class="btn ghost" id="tabUp" aria-label="Move this note up to the next note in the mode">▲ Higher</button><button class="btn ghost" id="tabUndo" disabled>Undo</button></div>
-        <div class="tabedit"><span class="tenote"><small>Whole riff</small><b>Octave</b></span><button class="btn ghost" id="tabOctDn" aria-label="Whole riff an octave lower">▼ Octave</button><button class="btn ghost" id="tabOctUp" aria-label="Whole riff an octave higher">▲ Octave</button></div>
+        <div class="tabedit"><span class="tenote"><small>Whole riff</small><button class="unitchip" id="tabUnit" aria-label="Switch between moving by an octave or a half step">Octave <i>⇄</i></button></span><button class="btn ghost" id="tabOctDn" aria-label="Whole riff lower">▼ Octave</button><button class="btn ghost" id="tabOctUp" aria-label="Whole riff higher">▲ Octave</button></div>
         <p class="hint" style="margin:0 0 6px">Tap or drag the tab to move the line onto a note.</p></div>
         <div class="srtab" id="srTab" aria-label="Tablature with a moving play line"></div>
       </details>
@@ -756,7 +756,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.11.29-1654';
+const APP_VERSION='2026.11.29-2056';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -4503,10 +4503,31 @@ function tabOctave(dir){const r=SR.riff;if(!r)return;
   // hammer-ons and pull-offs that no longer work on one string become picked notes
   out.forEach((x,i)=>{const p=out[i-1];if((x.s==='O'||x.s==='L')&&!(p&&p.pos&&x.pos&&p.pos.s===x.pos.s&&(x.s==='O'?x.pos.f>p.pos.f:x.pos.f<p.pos.f))){x.s='T';if(p){delete p.ham;delete p.pull}}});
   tabUndo.push({id:r.id,steps:snap});$('tabUndo').disabled=false;r.steps=out;playFix(r,{noOct:true});delete r.base;r.v=(r.v||0)+1;if(octHist.length>8)octHist.shift();octHist.push({id:r.id,v:r.v,dir,steps:snap});saveS();renderSR();toast(stay?`Octave ${dir>0?'higher':'lower'}: ${stay} note${stay>1?'s':''} had no room and stayed put`:'Whole riff an octave '+(dir>0?'higher':'lower'))}
-$('tabOctUp').onclick=()=>tabOctave(1);$('tabOctDn').onclick=()=>tabOctave(-1);
+// Whole riff by a half step: every note one fret along its own string (shapes and fingering stay); an open string going
+// down moves to the string below; an open lowest string with nothing below goes up an octave instead
+function tabSemi(dir){const r=SR.riff;if(!r)return;
+  const last=octHist[octHist.length-1];
+  if(last&&last.id===r.id&&last.v===r.v&&last.dir===-dir*100){octHist.pop();tabUndo.push({id:r.id,steps:JSON.stringify(r.steps),root:r.root});$('tabUndo').disabled=false;
+    r.steps=JSON.parse(last.steps);r.root=last.root;r.v=last.v0;saveS();renderSR();toast('Back where it was');return}
+  const snap=JSON.stringify(r.steps),root0=r.root,G=geomOf(r.inst||crMode),TU=r.tune||TUNING[G],maxF=20,out=JSON.parse(snap);let up8=0;
+  for(const x of out){if(x.m==null||x.muted)continue;const ps=[['pos','m'],['pos2','m2'],['pos3','m3']].filter(([p,k])=>x[p]&&x[k]!=null);
+    if(ps.every(([p])=>x[p].f+dir>=0&&x[p].f+dir<=maxF)){ps.forEach(([p,k])=>{x[k]+=dir;x[p]={s:x[p].s,f:x[p].f+dir}});continue}
+    // whole shape one string lower (same notes, a half step down)
+    for(const sh of [-1,1]){const c=ps.map(([p,k])=>{const s=x[p].s+sh,m=x[k]+dir;return {p,k,s,m,f:m-(TU[s]??-99)}});if(c.every(q=>q.s>=0&&q.s<TU.length&&q.f>=0&&q.f<=maxF)){c.forEach(q=>{x[q.k]=q.m;x[q.p]={s:q.s,f:q.f}});x.__ok=1;break}}
+    if(x.__ok){delete x.__ok;continue}
+    // nothing below the lowest open string: that note goes up an octave
+    ps.forEach(([p,k])=>{x[k]+=dir+12;x[p]={s:x[p].s,f:x[p].f+dir+12}});up8++}
+  out.forEach((x,i)=>{const p=out[i-1];if((x.s==='O'||x.s==='L')&&!(p&&p.pos&&x.pos&&p.pos.s===x.pos.s&&(x.s==='O'?x.pos.f>p.pos.f:x.pos.f<p.pos.f))){x.s='T';if(p){delete p.ham;delete p.pull}}});
+  const v0=r.v;tabUndo.push({id:r.id,steps:snap,root:root0});$('tabUndo').disabled=false;r.steps=out;r.root=((r.root+dir)%12+12)%12;delete r.base;r.v=Date.now()%1e9;
+  if(octHist.length>16)octHist.shift();octHist.push({id:r.id,v:r.v,v0,dir:dir*100,steps:snap,root:root0});saveS();renderSR();
+  toast((dir>0?'Up':'Down')+' a half step – now in '+SHARP[r.root]+(up8?` – ${up8} open low note${up8>1?'s':''} had nowhere lower, so went up an octave (tune down in Sound for the real thing)`:''))}
+let tabUnitSemi=false;
+function tabUnitShow(){$('tabUnit').innerHTML=(tabUnitSemi?'Half step':'Octave')+' <i>⇄</i>';$('tabOctDn').textContent='▼ '+(tabUnitSemi?'½ step':'Octave');$('tabOctUp').textContent='▲ '+(tabUnitSemi?'½ step':'Octave')}
+$('tabUnit').onclick=()=>{tabUnitSemi=!tabUnitSemi;tabUnitShow()};
+$('tabOctUp').onclick=()=>tabUnitSemi?tabSemi(1):tabOctave(1);$('tabOctDn').onclick=()=>tabUnitSemi?tabSemi(-1):tabOctave(-1);
 $('tabEditBtn').onclick=()=>{const e=$('tabEdits');e.hidden=!e.hidden;$('tabEditBtn').textContent=e.hidden?'✎ Edit notes':'Done'};
 $('tabUp').onclick=()=>tabMove(1);$('tabDn').onclick=()=>tabMove(-1);
-$('tabUndo').onclick=()=>{const u=tabUndo.pop();if(u&&SR.riff&&u.id===SR.riff.id){SR.riff.steps=JSON.parse(u.steps);SR.riff.v=(SR.riff.v||0)+1;saveS();renderSR()}$('tabUndo').disabled=!tabUndo.length};
+$('tabUndo').onclick=()=>{const u=tabUndo.pop();if(u&&SR.riff&&u.id===SR.riff.id){SR.riff.steps=JSON.parse(u.steps);if(u.root!=null)SR.riff.root=u.root;SR.riff.v=(SR.riff.v||0)+1;saveS();renderSR()}$('tabUndo').disabled=!tabUndo.length};
 $('tabPlay').onclick=()=>{if(slBus&&slKind==='riff'){const p=SR.pos||0;slapStop();SR.pos=p;moveTabLine(p)}else slapPlay('riff',SR.pos||0)};
 $('tabStart').onclick=()=>{SR.pos=0;moveTabLine(0);if(slKind==='riff')slapPlay('riff',0)};
 $('srTabBox').ontoggle=()=>{SR.tabOpen=$('srTabBox').open;saveS()};
