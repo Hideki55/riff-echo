@@ -766,7 +766,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.12.01-0147';
+const APP_VERSION='2026.12.01-0200';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -4771,12 +4771,23 @@ function btBassBar(type,ch,next,root,mode,swing,pat){
   return st}
 function btBassPos(steps,root){const {lo}=srBox(root);return steps.map(x=>{if(x.s==='-'||x.muted&&!x.m)return x;let m=x.m;if(x.muted&&!m)return x;
   while(m<28)m+=12;while(m>55)m-=12;x.m=m;let q=posFor(m,[0,1,2,3],lo,lo+4);if(!q){const c=positions(m,'bass').sort((a,b)=>Math.abs(a.f-lo)-Math.abs(b.f-lo))[0];q=c||{s:0,f:m-28}}x.pos=q;return x})}
+// Fingering for the whole backing bass line at once (not note by note): every way to play each note is tried and
+// the path with the least hand movement wins. Shifts cost more the faster they come, small moves within a
+// four-fret hand are cheap, string skips cost a little, open strings are welcome, and high frets are avoided.
+function btFingerCost(a,b,gap){let c=0;
+  if(a.f>0&&b.f>0){const d=Math.abs(a.f-b.f);c+=d<=3?d*.25:d<=4?1.2:1.2+(d-4)*(gap<=2?1.2:.7)}else if(a.f===0||b.f===0)c+=.05;
+  const sd=Math.abs(a.s-b.s);return c+sd*.25+(sd>1?.6:0)+Math.max(0,b.f-9)*.15+b.f*.02}
+function btFingerLine(steps){const ns=steps.map((x,i)=>({x,i})).filter(o=>!(o.x.s==='-'||o.x.muted||o.x.m==null||!o.x.pos));if(!ns.length)return;
+  const cand=m=>{const c=positions(m,'bass').filter(p=>p.f<=15);return c.length?c:positions(m,'bass')};
+  let L=cand(ns[0].x.m).map(p=>({p,c:p.f*.02,bk:null}));
+  for(let k=1;k<ns.length;k++){const gap=ns[k].i-ns[k-1].i;L=cand(ns[k].x.m).map(p=>{let b=null,bc=1e9;for(const q of L){const v=q.c+btFingerCost(q.p,p,gap);if(v<bc){bc=v;b=q}}return {p,c:bc,bk:b}})}
+  let e=L.reduce((a,b)=>a.c<b.c?a:b);for(let k=ns.length-1;k>=0&&e;k--){ns[k].x.pos={s:e.p.s,f:e.p.f};e=e.bk}}
 // ---- build a track from the settings
 // bars from the track's chords: bars per chord, the next chord, and a suggested bass bar for each
 function btMakeBars(T){const STY=BT_STYLES[T.style],ch=T.chords,pat=T.pat,bars=[];
   ch.forEach((c,i)=>{for(let k=0;k<BT.bpc;k++){const last=k===BT.bpc-1,nx=ch[(i+1)%ch.length];
     bars.push({ci:i,ch:c,k:bars.length,last,next:nx,bass:btBassPos(btBassBar(T.bassType,c,last?nx:c,T.root,T.mode,STY.swing,T.gen&&T.gen[bars.length]?T.gen[bars.length]:pat.length>16?pat.slice((bars.length%2)*16,(bars.length%2)*16+16):pat),T.root)})}});
-  T.bars=bars;playFix({steps:bars.flatMap(b=>b.bass),inst:'bass'},{tempo:BT.tempo})}
+  T.bars=bars;btFingerLine(bars.flatMap(b=>b.bass));playFix({steps:bars.flatMap(b=>b.bass),inst:'bass'},{tempo:BT.tempo})}
 // change one setting of the playing track, keeping everything else (playback carries on from the next bar)
 function btLoadSounds(){const T=BT.track;if(!T)return;const STY=BT_STYLES[T.style],gs=BT.gtrSnd==='auto'?STY.gtr:BT.gtrSnd,[bs]=(BT.beat==='auto'?T.beat||STY.beat:BT.beat).split(':');
   soundReady('guitar',gs);soundReady('guitar','muted');soundReady('bass',STY.bassSnd);if(BT.on.pad)soundReady('voice','oohs');kitReady(bs)}
@@ -4786,7 +4797,7 @@ function btChange(what,v){const T=BT.track;if(!T){btNew();return}const STY=BT_ST
   const rechord=()=>{T.chords=btChordsFor(T.root,T.mode,{d:T.pd||[0],semi:T.psemi},STY.chord)};
   if(what==='key'){let d=((v-T.root)%12+12)%12;if(d>6)d-=12;T.root=v;rechord();const old=T.bars;btMakeBars(T);
     // keep the same bass line, moved to the new key
-    T.bars.forEach((b,k)=>{if(old[k])b.bass=btBassPos(old[k].bass.map(x=>x.m!=null&&!x.muted?{...x,m:x.m+d,pos:null}:{...x}),T.root)});
+    T.bars.forEach((b,k)=>{if(old[k])b.bass=btBassPos(old[k].bass.map(x=>x.m!=null&&!x.muted?{...x,m:x.m+d,pos:null}:{...x}),T.root)});btFingerLine(T.bars.flatMap(b=>b.bass));
     if(T.fills)T.fills=T.fills.map(f=>f.map(m=>m+d))}
   else if(what==='mode'){T.mode=STY.blues?4:v==='auto'?btModeFor(T.style):+v;rechord();btMakeBars(T);btSnapFills(T)}
   else if(what==='prog'){const L=btProgList(T.mode,T.style),P=v!=='auto'&&L.find(p=>p.id===v)||L[rnd(L.length)];if(P){T.prog=P.id;T.pd=P.d;T.psemi=!!P.semi}const n0=T.bars.length;rechord();btMakeBars(T);
@@ -4927,7 +4938,7 @@ function btRenderPlay(){const b=$('btPlay');b.querySelector('span').textContent=
 // variations, and on the bar before a chord change an ending cell that often holds a single-note fill. Fill notes
 // come from the mode's scale (the blues scale for blues) and walk into a note of the next chord, so the part
 // always follows the progression.
-function btGtrGen(T){const G=btGtrGen0(T);if(G&&T.bassType==='riff'){const STY=BT_STYLES[T.style];T.bars.forEach((b,k)=>{if(G.gen[k])b.bass=btBassPos(btBassBar('riff',b.ch,b.last?b.next:b.ch,T.root,T.mode,STY.swing,G.gen[k]),T.root)})}return G}
+function btGtrGen(T){const G=btGtrGen0(T);if(G&&T.bassType==='riff'){const STY=BT_STYLES[T.style];T.bars.forEach((b,k)=>{if(G.gen[k])b.bass=btBassPos(btBassBar('riff',b.ch,b.last?b.next:b.ch,T.root,T.mode,STY.swing,G.gen[k]),T.root)});btFingerLine(T.bars.flatMap(b=>b.bass))}return G}
 function btGtrGen0(T){const STY=BT_STYLES[T.style];if(!STY.cells)return null;
   // gestures a guitarist strings together (4 or 8 sixteenths). F = single note, x = dead note, p = pull-off,
   // g = chord slid into from a fret below, T = double stop, h = hammer-on, r = arpeggio note, M = palm mute
@@ -4969,7 +4980,7 @@ function btGtrGen0(T){const STY=BT_STYLES[T.style];if(!STY.cells)return null;
 // switch the guitar to another pattern of the same style (the riff-locked bass and matched drums follow)
 function btSetPat(pi){const T=BT.track,STY=BT_STYLES[T.style],L=STY.pairs||STY.phr||STY.pats;pi=(pi+L.length)%L.length;const pair=STY.pairs?STY.pairs[pi]:null;
   T.pi=pi;T.pat=pair?pair.pat:L[pi];T.beat=pair?pair.beat:null;
-  if(T.bassType==='riff')T.bars.forEach((b,k)=>{b.bass=btBassPos(btBassBar('riff',b.ch,b.next,T.root,T.mode,STY.swing,T.pat.length>16?T.pat.slice((k%2)*16,(k%2)*16+16):T.pat),T.root)});
+  if(T.bassType==='riff')T.bars.forEach((b,k)=>{b.bass=btBassPos(btBassBar('riff',b.ch,b.next,T.root,T.mode,STY.swing,T.pat.length>16?T.pat.slice((k%2)*16,(k%2)*16+16):T.pat),T.root)});if(T.bassType==='riff')btFingerLine(T.bars.flatMap(b=>b.bass));
   const sel=document.querySelector('#btInst [data-sel=gpat]');if(sel&&BT.gpat==='vary')$('btPatNow').textContent='Now: '+((STY.phrN||[])[pi]||'');}
 let btStepNow=-1;
 function btBoard(step){const T=BT.track;if(!T||!$('btBassBox').open)return;const bi=Math.max(0,btBar),b=T.bars[bi];if(!b)return;const nm=namesFor(T.root,T.mode);
