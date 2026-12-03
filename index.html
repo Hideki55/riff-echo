@@ -766,7 +766,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.12.01-0200';
+const APP_VERSION='2026.12.03-1752';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -3008,7 +3008,8 @@ function genFamBass(st,root,mode,nb,fixed){
   steps.forEach((x,i)=>{x.blk=i>>1;x.k=i&1});
   return {id:newId(),root,mode,steps,box:[Math.max(0,rf-1),rf+4],style:st,inst:'bass',spb:L,ts:TS,native:true,...(SR.long?{long:true}:{}),...(dropD?{tune:TUNINGS.dropd.slice()}:{}),kind:(st==='royalblood'?'Royal Blood: ':st==='muse'?'Muse: ':st==='dart'?'Joe Dart: ':st==='commerford'?'Tim Commerford: ':st==='locrian'?'Locrian (Army of Me vein): ':st==='nin'?'Nine Inch Nails: ':'Alice in Chains: ')+[...used].join(' + ')}}
 function genLevin(root,mode,nb,fixed){
-  const TU=[28,33,38,43],TS=fixed&&fixed.ts||SR.ts||'4/4',L=(METERS[TS]||METERS['4/4']).L,rn=n=>Math.floor(Math.random()*n),pk=a=>a[rn(a.length)];
+  // Levin tuned his E string down to E flat for Sledgehammer: in E flat (with the tuning left on Player's own) the bass is tuned down a half step
+  const ebT=((root%12)+12)%12===3&&tSel()==='auto',TU=ebT?TUNINGS.eb.slice():[28,33,38,43],TS=fixed&&fixed.ts||SR.ts||'4/4',L=(METERS[TS]||METERS['4/4']).L,rn=n=>Math.floor(Math.random()*n),pk=a=>a[rn(a.length)];
   const W=o=>{let s=Object.values(o).reduce((a,b)=>a+b,0)*Math.random();for(const k in o){s-=o[k];if(s<=0)return k}return Object.keys(o)[0]};
   const sc=scaleOf(mode),dg=i=>sc[((i%7)+7)%7]+12*Math.floor(i/7);   // scale degree (0 = root) in semitones
   const FO=Object.fromEntries(featList('bass','levin').map(f=>[f.id,f.on]));
@@ -3046,8 +3047,22 @@ function genLevin(root,mode,nb,fixed){
     else{bar=funk();name='funky octave groove'}
     used.add(name);fit(bar).forEach(x=>{x.bar=b;steps.push(x)})}
   steps.forEach((x,i)=>{x.blk=i>>1;x.k=i&1});
+  // keep him low like the records: same notes, placed with the least hand movement (frets 0-12 first),
+  // hammer-ons kept on one string and slides given room to slide
+  lowFinger(steps,TU);
+  const fr=steps.filter(x=>x.pos&&x.m!=null&&!x.muted).map(x=>x.pos.f),flo=fr.length?Math.min(...fr):0,fhi=fr.length?Math.max(...fr):4;
   if(steps.some(x=>x.ff))fetchSamples('bass','slap');
-  return {id:newId(),root,mode,steps,box:[Math.max(1,rf-2),rf+2],style:'levin',inst:'bass',spb:L,ts:TS,native:true,...(SR.long?{long:true}:{}),kind:'Levin: '+[...used].join(' + ')}}
+  return {id:newId(),root,mode,steps,box:[Math.max(0,flo),Math.max(flo+3,fhi)],style:'levin',inst:'bass',spb:L,ts:TS,native:true,...(SR.long?{long:true}:{}),...(ebT?{tune:TU.slice()}:{}),kind:'Levin: '+[...used].join(' + ')}}
+// Whole-line fingering for a generated bass riff: least hand movement, low frets first, hammer-on/pull-off targets stay
+// on the previous note's string, slides need at least two frets below them.
+function lowFinger(steps,TU){const ns=[];steps.forEach((x,i)=>{if(x.s!=='-'&&x.m!=null&&!x.muted)ns.push({x,i})});if(!ns.length)return;
+  const cand=m=>{let c=[];TU.forEach((o,s)=>{const f=m-o;if(f>=0&&f<=12)c.push({s,f})});if(!c.length)TU.forEach((o,s)=>{const f=m-o;if(f>=0&&f<=20)c.push({s,f})});return c};
+  const own=(x,p)=>(x.slide&&p.f<2?3:0)+p.f*.12;
+  let L=cand(ns[0].x.m).map(p=>({p,c:p.f*.02+own(ns[0].x,p),bk:null}));
+  for(let k=1;k<ns.length;k++){const o=ns[k],gap=o.i-ns[k-1].i,leg=(o.x.s==='O'||o.x.s==='L')&&gap===1;
+    const NL=cand(o.x.m).map(p=>{let b=null,bc=1e9;for(const q of L){if(leg&&q.p.s!==p.s)continue;const v=q.c+btFingerCost(q.p,p,gap)+own(o.x,p);if(v<bc){bc=v;b=q}}return {p,c:bc,bk:b}}).filter(z=>z.bk);
+    if(!NL.length){o.x.s='T';const pv=ns[k-1].x;delete pv.ham;delete pv.pull;k--;continue}L=NL}
+  let e=L.reduce((a,b)=>a.c<b.c?a:b);for(let k=ns.length-1;k>=0&&e;k--){ns[k].x.pos={s:e.p.s,f:e.p.f};if(ns[k].x.slide&&e.p.f<2)delete ns[k].x.slide;e=e.bk}}
 function kingBar(canHammer){
   const M=['TSTS','TSTS','TSTS','TSTP','TSHO','TSTS','TSPS','TTST','TSTT'];
   const pick=()=>M[rnd(M.length)];let s;
@@ -4135,10 +4150,12 @@ function ds4Fix(r,force){if(!r||geomOf(r.inst||'slap')!=='bass'||!(force||ds4On(
 // Standard <-> D standard keeps the frets (so a D-standard riff reads as the same shapes in E standard, a step higher);
 // drop D <-> D standard keeps the notes (the low string stays put, the other strings move two frets). Drop D to
 // standard goes through D standard: the shapes you'd play on a standard bass with the pedal down a step, in E.
-const TUNINGS={std:[28,33,38,43],dropd:[26,33,38,43],dstd:[26,31,36,41]};
+const TUNINGS={std:[28,33,38,43],eb:[27,32,37,42],dropd:[26,33,38,43],dstd:[26,31,36,41]};
 // guitar: standard, half-step down (E flat), drop D, D standard
 const GTUNINGS={std:[40,45,50,55,59,64],eb:[39,44,49,54,58,63],dropd:[38,45,50,55,59,64],dstd:[38,43,48,53,57,62]};
 const tunTab=r=>geomOf(r&&r.inst||'slap')==='guitar'?GTUNINGS:TUNINGS;
+// string names for a tuning, flats for the black keys (E♭ A♭ D♭ G♭), top guitar string lower case
+const tuneNames=tu=>tu.map((m,i)=>{const pc=m%12,n=[1,3,6,8,10].includes(pc)?['','D♭','','E♭','','','G♭','','A♭','','B♭'][pc]:SHARP[pc];return tu.length===6&&i===5?n.toLowerCase():n});
 const tuningOf=r=>{const T=tunTab(r),t=r&&r.tune;if(!t||t.length!==T.std.length)return 'std';return Object.keys(T).find(k=>T[k].every((v,i)=>v===t[i]))||'std'};
 // Shapes are kept: standard, E flat and D standard are the same shapes a step or half step apart (the frets stay,
 // the riff sounds lower). Drop D <-> D standard keeps the notes. Drop D to the others goes through D standard.
@@ -4289,7 +4306,7 @@ function renderSR(){try{const alt=SR.riff&&SR.riff.fing==='alt';$('srFingA').set
   const cur=slKind==='riff'&&slPlayingStep>=0?st[slPlayingStep]:null;
   const at=(x,p)=>!!(cur&&!cur.muted&&(cur.pos&&cur.pos.s===p.s&&cur.pos.f===p.f||cur.pos2&&cur.pos2.s===p.s&&cur.pos2.f===p.f||cur.pos3&&cur.pos3.s===p.s&&cur.pos3.f===p.f));
   const items=st.filter(x=>x.pos).map(x=>({p:x.pos,label:nm[x.m%12],play:at(x,x.pos),old:x.muted})).concat(st.filter(x=>x.pos3).map(x=>({p:x.pos3,label:nm[x.m3%12],play:at(x,x.pos3)}))).concat(st.filter(x=>x.pos2).map(x=>({p:x.pos2,label:nm[x.m2%12],play:at(x,x.pos2)})));
-  {const Gi=geomOf(inst),k0=STRNAMES[Gi].slice();if(r.tune){if(Gi==='bass')r.tune.forEach((m,i)=>STRNAMES[Gi][i]=SHARP[m%12]);else STRNAMES[Gi][0]='D'}try{$('srBoard').innerHTML=fretSVG(items,Gi)}finally{k0.forEach((v,i)=>STRNAMES[Gi][i]=v)}}
+  {const Gi=geomOf(inst),k0=STRNAMES[Gi].slice();if(r.tune)tuneNames(r.tune).forEach((v,i)=>STRNAMES[Gi][i]=v);try{$('srBoard').innerHTML=fretSVG(items,Gi)}finally{k0.forEach((v,i)=>STRNAMES[Gi][i]=v)}}
   renderSlPlay();renderTab();
 }
 // the rhythm yardstick (and slap legend) belong to slap lines only
@@ -4315,7 +4332,7 @@ function renderSRControls(){applyMix();
   // the rhythm yardstick is a slap tool: shown (open) only for slap players
   $('yardBox').hidden=ci!=='slap';if(ci==='slap')$('yardBox').open=true;
   {const [fi,fs]=featKey(),fl=featList(fi,fs);$('srFeatF').hidden=!fl.length;$('srFeat').innerHTML=fl.map(f=>`<button type="button" class="slchip" data-feat="${f.id}" aria-pressed="${f.on}">${f.name}</button>`).join('')}
-  $('srTs').value=SR.ts||'4/4';{const canLong=true;$('srBars').querySelectorAll('.longopt').forEach(o=>{o.hidden=!canLong;o.disabled=!canLong});$('srBars').value=SR.long&&canLong?'L'+SR.bars:String(SR.bars)}$('srSpace').value=SR.space;$('srGhosts').value=SR.ghosts;$('srBack').value=SR.back;$('srFx').value=fxSel();$('srTuneF').hidden=false;{const g=crMode!=='bass',o=g?[['auto','Band’s own'],['std','Standard (E A D G B E)'],['eb','Half-step down (E♭ A♭ D♭ G♭ B♭ E♭)'],['dropd','Drop D (D A D G B E)'],['dstd','D standard (D G C F A D)']]:[['auto','Player’s own'],['std','Standard (E A D G)'],['dropd','Drop D (D A D G)'],['dstd','D standard (D G C F)']];
+  $('srTs').value=SR.ts||'4/4';{const canLong=true;$('srBars').querySelectorAll('.longopt').forEach(o=>{o.hidden=!canLong;o.disabled=!canLong});$('srBars').value=SR.long&&canLong?'L'+SR.bars:String(SR.bars)}$('srSpace').value=SR.space;$('srGhosts').value=SR.ghosts;$('srBack').value=SR.back;$('srFx').value=fxSel();$('srTuneF').hidden=false;{const g=crMode!=='bass',o=g?[['auto','Band’s own'],['std','Standard (E A D G B E)'],['eb','Half-step down (E♭ A♭ D♭ G♭ B♭ E♭)'],['dropd','Drop D (D A D G B E)'],['dstd','D standard (D G C F A D)']]:[['auto','Player’s own'],['std','Standard (E A D G)'],['eb','Half-step down (E♭ A♭ D♭ G♭)'],['dropd','Drop D (D A D G)'],['dstd','D standard (D G C F)']];
     $('srTuneL').textContent=g?'Guitar tuning':'Bass tuning';$('srTune').innerHTML=o.map(([v,n])=>`<option value="${v}">${n}</option>`).join('');$('srTune').value=o.some(x=>x[0]===tSel())?tSel():'auto'}
   $('srBeat').innerHTML=beatOpts();$('srBeat').value=slBeatKey(SR);$('srBeat').disabled=SR.back!=='drums';
   $('srTone').value=SL.tone||'real';$('srNames').checked=SR.showNames;
@@ -4529,7 +4546,7 @@ $('srSavedList').onclick=e=>{
 // ---- Guitar Pro-style tab with a moving line: play/pause, back to start, tap or drag to move the line ----
 // geometry for the instrument on screen: string lines top→bottom (highest string first)
 function tabGeo(){const G=geomOf(SR.riff&&SR.riff.inst||crMode),n=TUNING[G].length,SY=Array.from({length:n},(_,k)=>30+k*15);
-  const nm=STRNAMES[G].slice();if(SR.riff&&SR.riff.tune){if(G==='bass')SR.riff.tune.forEach((m,i)=>nm[i]=SHARP[m%12]);else nm[0]='D'}return {G,n,X0:26,W:20,SY,RH:SY[n-1]+30,names:nm.reverse()}}
+  const nm=STRNAMES[G].slice();if(SR.riff&&SR.riff.tune)tuneNames(SR.riff.tune).forEach((v,i)=>nm[i]=v);return {G,n,X0:26,W:20,SY,RH:SY[n-1]+30,names:nm.reverse()}}
 function renderTab(){
   const box=$('srTab');if(!box||!SR.riff)return;
   const st=SR.riff.steps,L=SPB(SR.riff),E8=!!(METERS[SR.riff.ts]||{}).eighth,nb=st.length/L,on=srBarsOn(nb),{n,X0,W,RH,SY,names}=tabGeo(),inst=SR.riff.inst||'slap',VW=Math.max(352,X0+L*W+10);
