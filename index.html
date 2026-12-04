@@ -202,6 +202,11 @@ input[type=range]{width:100%;height:44px;accent-color:var(--coral);margin:8px 0 
 .tabedits{margin:2px 0 6px}#tabPos{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}.tabctl{flex-wrap:nowrap}.tabedits[hidden]{display:none}
 .tabwrap summary{font-family:var(--fb);font-weight:600;font-size:17px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;min-height:30px;align-items:center}
 .tabwrap summary::-webkit-details-marker{display:none}
+#barMenu{position:fixed;z-index:60;min-width:220px;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:6px;display:flex;flex-direction:column}
+#barMenu>b{font-size:12.5px;color:var(--muted);padding:6px 10px 4px;font-weight:700}
+#barMenu button{all:unset;cursor:pointer;padding:11px 10px;border-radius:9px;font-size:15px;color:var(--ink);display:flex;flex-direction:column}
+#barMenu button:active{background:var(--soft)}#barMenu button[disabled]{opacity:.4;cursor:default}#barMenu small{font-size:11.5px;color:var(--muted)}
+#barMenu button[data-bm=del]{color:var(--coral)}#barMenu button[data-bm=undo]{border-top:1px solid var(--line);border-radius:0 0 9px 9px;color:var(--blue)}
 .bttabs{margin:8px 0 4px}.bttabs button{min-height:38px;font-size:15px}
 .tabwrap summary::after{content:"+";font-size:24px;color:var(--muted)}.tabwrap[open] summary::after{content:"–"}
 .tabctl{display:flex;align-items:center;gap:8px;margin:6px 0 4px;flex-wrap:wrap}.unitchip{border:0;background:transparent;padding:0;font:inherit;font-weight:800;font-size:1.05em;color:inherit;text-align:left;cursor:pointer}.unitchip i{font-style:normal;font-weight:600;color:var(--blue);margin-left:2px}.tabedit{display:flex;align-items:center;gap:6px;margin:0 0 6px;flex-wrap:wrap}.tabedit .tenote{display:flex;flex-direction:column;min-width:64px;margin-right:auto}.tabedit .tenote small{font-size:10px;color:var(--muted);font-weight:700}.tabedit .tenote b{font-size:15px}.tabedit .btn{padding:7px 9px;font-size:12.5px;min-height:0;white-space:nowrap}
@@ -659,7 +664,7 @@ input[type=range]{accent-color:var(--acc)}
         <label class="fld full"><span>In the style of</span><select id="srStyle"></select></label>
         <label class="fld"><span>Key</span><select id="srKeySel"></select></label>
         <label class="fld"><span>Mode</span><select id="srModeSel"></select></label>
-        <label class="fld"><span>Length</span><select id="srBars"><option value="1">1 bar</option><option value="2">2 bars</option><option value="4">4 bars</option><option value="8">8 bars</option><option value="L2" class="longopt">2 bars · long riff</option><option value="L4" class="longopt">4 bars · long riff</option></select></label>
+        <label class="fld"><span>Length</span><select id="srBars"><option value="1">1 bar</option><option value="2">2 bars</option><option value="4">4 bars</option><option value="8">8 bars</option><option value="cur" id="srBarsCur" hidden disabled></option><option value="L2" class="longopt">2 bars · long riff</option><option value="L4" class="longopt">4 bars · long riff</option></select></label>
         <label class="fld"><span>Time</span><select id="srTs"><option value="4/4">4/4</option><option value="3/4">3/4</option><option value="6/8">6/8</option><option value="5/4">5/4</option><option value="7/8">7/8</option><option value="7/4">7/4</option></select></label>
       </div>
       <div class="trow"><span class="tl2">Tempo</span><div class="tempo"><button class="round" id="srTDown" aria-label="Slower">–</button><div class="bpm"><span class="n" id="srTempoVal">84</span><small>bpm</small></div><button class="round" id="srTUp" aria-label="Faster">+</button></div></div>
@@ -766,7 +771,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.12.03-1752';
+const APP_VERSION='2026.12.04-0331';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2131,6 +2136,7 @@ function slapSteps(){
   return out;
 }
 // small 'make a new version of this bar' button used on the yardstick and the tab
+const barMenuIcon=(x,y,b)=>`<g data-barmenu="${b}" style="cursor:pointer" role="button" aria-label="Bar ${b+1} options: move, copy, duplicate, add, delete"><rect x="${x}" y="${y}" width="30" height="24" rx="8" fill="var(--soft)"/><circle cx="${x+9}" cy="${y+12}" r="2" fill="var(--ink)"/><circle cx="${x+15}" cy="${y+12}" r="2" fill="var(--ink)"/><circle cx="${x+21}" cy="${y+12}" r="2" fill="var(--ink)"/></g>`;
 const regenIcon=(x,y,b)=>`<g data-regen="${b}" style="cursor:pointer" role="button" aria-label="New version of bar ${b+1}"><rect x="${x}" y="${y}" width="30" height="24" rx="8" fill="var(--soft)"/><path d="M${x+20.5} ${y+8.5}a6 6 0 1 0 1.2 5" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round"/><path d="M${x+21.5} ${y+4}v5h-5" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>`;
 const SLCOL={T:'var(--coral)',P:'var(--blue)',S:'#9b5de5',H:'var(--mint)',O:'var(--mint)',L:'var(--mint)'};
 // one yardstick row (16 steps) as SVG; get(i) returns the step for column i
@@ -4332,7 +4338,7 @@ function renderSRControls(){applyMix();
   // the rhythm yardstick is a slap tool: shown (open) only for slap players
   $('yardBox').hidden=ci!=='slap';if(ci==='slap')$('yardBox').open=true;
   {const [fi,fs]=featKey(),fl=featList(fi,fs);$('srFeatF').hidden=!fl.length;$('srFeat').innerHTML=fl.map(f=>`<button type="button" class="slchip" data-feat="${f.id}" aria-pressed="${f.on}">${f.name}</button>`).join('')}
-  $('srTs').value=SR.ts||'4/4';{const canLong=true;$('srBars').querySelectorAll('.longopt').forEach(o=>{o.hidden=!canLong;o.disabled=!canLong});$('srBars').value=SR.long&&canLong?'L'+SR.bars:String(SR.bars)}$('srSpace').value=SR.space;$('srGhosts').value=SR.ghosts;$('srBack').value=SR.back;$('srFx').value=fxSel();$('srTuneF').hidden=false;{const g=crMode!=='bass',o=g?[['auto','Band’s own'],['std','Standard (E A D G B E)'],['eb','Half-step down (E♭ A♭ D♭ G♭ B♭ E♭)'],['dropd','Drop D (D A D G B E)'],['dstd','D standard (D G C F A D)']]:[['auto','Player’s own'],['std','Standard (E A D G)'],['eb','Half-step down (E♭ A♭ D♭ G♭)'],['dropd','Drop D (D A D G)'],['dstd','D standard (D G C F)']];
+  $('srTs').value=SR.ts||'4/4';{const canLong=true;$('srBars').querySelectorAll('.longopt').forEach(o=>{o.hidden=!canLong;o.disabled=!canLong});$('srBars').value=SR.long&&canLong?'L'+SR.bars:String(SR.bars);{const r=SR.riff,nb=r?r.steps.length/SPB(r):0,o=$('srBarsCur'),odd=r&&nb!==SR.bars;o.hidden=!odd;if(odd){o.textContent=nb+' bars (edited)';$('srBars').value='cur'}}}$('srSpace').value=SR.space;$('srGhosts').value=SR.ghosts;$('srBack').value=SR.back;$('srFx').value=fxSel();$('srTuneF').hidden=false;{const g=crMode!=='bass',o=g?[['auto','Band’s own'],['std','Standard (E A D G B E)'],['eb','Half-step down (E♭ A♭ D♭ G♭ B♭ E♭)'],['dropd','Drop D (D A D G B E)'],['dstd','D standard (D G C F A D)']]:[['auto','Player’s own'],['std','Standard (E A D G)'],['eb','Half-step down (E♭ A♭ D♭ G♭)'],['dropd','Drop D (D A D G)'],['dstd','D standard (D G C F)']];
     $('srTuneL').textContent=g?'Guitar tuning':'Bass tuning';$('srTune').innerHTML=o.map(([v,n])=>`<option value="${v}">${n}</option>`).join('');$('srTune').value=o.some(x=>x[0]===tSel())?tSel():'auto'}
   $('srBeat').innerHTML=beatOpts();$('srBeat').value=slBeatKey(SR);$('srBeat').disabled=SR.back!=='drums';
   $('srTone').value=SL.tone||'real';$('srNames').checked=SR.showNames;
@@ -4410,6 +4416,39 @@ function srRegenBar(b){
   r.v=(r.v||0)+1;saveS();renderSR();renderSRSaved();toast(`New version of bar ${b+1}`);
   if(slKind==='riff')slapPlay('riff',SR.pos||0);
 }
+// ---- bar menu (the ⋯ above each bar): move earlier/later, duplicate, copy, paste over, add a new bar, delete; all undoable
+let barClip=null;const BAR_MAX=8;
+function barsSync(){const r=SR.riff;if(!r)return;const L=SPB(r),nb=r.steps.length/L;if([1,2,4,8].includes(nb)&&!(SR.long&&nb>4))SR.bars=nb;if((SR.pos||0)>=r.steps.length)SR.pos=0}
+function barEdit(fn,msg){const r=SR.riff;if(!r)return;const L=SPB(r),nb=r.steps.length/L,on=srBarsOn(nb).slice(),snap=JSON.stringify(r.steps),bars=[];
+  for(let b=0;b<nb;b++)bars.push(r.steps.slice(b*L,b*L+L));
+  const res=fn(bars,on);if(res===false)return;
+  tabUndo.push({id:r.id,steps:snap,barOn:SR.barOn?SR.barOn.slice():null});if(tabUndo.length>30)tabUndo.shift();$('tabUndo').disabled=false;
+  r.steps=bars.flat();r.steps.forEach((x,i)=>{x.bar=Math.floor(i/L);x.blk=i>>1;x.k=i&1});
+  // a hammer-on or pull-off that now starts a bar only stays if the note before it still sets it up on the same string
+  r.steps.forEach((x,i)=>{if(i%L||!(x.s==='O'||x.s==='L'))return;const p=r.steps[(i-1+r.steps.length)%r.steps.length];
+    if(!(p&&p.pos&&x.pos&&p.pos.s===x.pos.s&&(x.s==='O'?x.pos.f>p.pos.f:x.pos.f<p.pos.f))){x.s='T';if(p){delete p.ham;delete p.pull}}});
+  SR.barOn=on.some(v=>!v)?on:null;delete r.base;r.colorMode=null;r.v=(r.v||0)+1;barsSync();saveS();renderSR();renderSRControls();renderSRSaved();if(msg)toast(msg);slSoftRestart()}
+const cloneBar=a=>JSON.parse(JSON.stringify(a));
+function barMenu(b,el){closeBarMenu();const r=SR.riff;if(!r)return;const L=SPB(r),nb=r.steps.length/L,G=geomOf(r.inst||'slap'),tu=tuningOf(r);
+  const canPaste=barClip&&barClip.L===L&&barClip.G===G&&barClip.tu===tu,full=nb>=BAR_MAX;
+  const it=(k,txt,dis,note)=>`<button type="button" data-bm="${k}"${dis?' disabled':''}>${txt}${note?`<small>${note}</small>`:''}</button>`;
+  const m=document.createElement('div');m.id='barMenu';m.setAttribute('role','menu');
+  m.innerHTML=`<b>Bar ${b+1}</b>`+it('up','Move earlier',b===0)+it('down','Move later',b===nb-1)+it('dup','Duplicate',full,full?'8 bars max':'')+it('copy','Copy')+it('paste','Paste over this bar',!canPaste,barClip&&!canPaste?'copied bar is a different meter, instrument or tuning':barClip?'bar '+(barClip.from+1)+' copied':'')+it('add','Add a new bar after',full,full?'8 bars max':'')+it('del','Delete bar',nb===1)+(tabUndo.length&&tabUndo[tabUndo.length-1].id===r.id?it('undo','Undo last change'):'');
+  document.body.appendChild(m);const R=el.getBoundingClientRect(),W=m.offsetWidth,H=m.offsetHeight;
+  m.style.left=Math.max(8,Math.min(innerWidth-W-8,R.right-W))+'px';m.style.top=(R.bottom+6+H>innerHeight-8?Math.max(8,R.top-H-6):R.bottom+6)+'px';
+  m.onclick=e=>{const k=e.target.closest('[data-bm]');if(!k||k.disabled)return;closeBarMenu();barAct(k.dataset.bm,b)};
+  setTimeout(()=>document.addEventListener('pointerdown',barMenuAway,true),0)}
+function barMenuAway(e){const m=$('barMenu');if(m&&!m.contains(e.target))closeBarMenu()}
+function closeBarMenu(){const m=$('barMenu');if(m)m.remove();document.removeEventListener('pointerdown',barMenuAway,true)}
+function barAct(k,b){const r=SR.riff,L=SPB(r);if(k==='undo'){$('tabUndo').onclick();toast('Undone');return}
+  if(k==='copy'){barClip={L,G:geomOf(r.inst||'slap'),tu:tuningOf(r),from:b,steps:cloneBar(r.steps.slice(b*L,b*L+L))};toast(`Bar ${b+1} copied`);return}
+  if(k==='add'){barEdit((bars,on)=>{bars.splice(b+1,0,cloneBar(bars[b]));on.splice(b+1,0,true)});const v=r.v;srRegenBar(b+1);if(r.v===v)toast('Bar '+(b+2)+' added as a copy');return}
+  const sw=(bars,on,i,j)=>{[bars[i],bars[j]]=[bars[j],bars[i]];[on[i],on[j]]=[on[j],on[i]]};
+  if(k==='up')barEdit((bars,on)=>sw(bars,on,b,b-1),`Bar ${b+1} moved earlier`);
+  if(k==='down')barEdit((bars,on)=>sw(bars,on,b,b+1),`Bar ${b+1} moved later`);
+  if(k==='dup')barEdit((bars,on)=>{bars.splice(b+1,0,cloneBar(bars[b]));on.splice(b+1,0,on[b])},`Bar ${b+1} duplicated`);
+  if(k==='paste')barEdit(bars=>{bars[b]=cloneBar(barClip.steps)},`Pasted over bar ${b+1}`);
+  if(k==='del')barEdit((bars,on)=>{bars.splice(b,1);on.splice(b,1);if(!on.some(Boolean))on.fill(true)},`Bar ${b+1} deleted · Undo is in the ⋯ menu`)}
 $('srNew').onclick=srNew;
 $('srFeat').onclick=e=>{const b=e.target.closest('[data-feat]');if(!b)return;const [fi,fs]=featKey(),k=fi+':'+fs,id=b.dataset.feat;
   const fl=featList(fi,fs),cur=fl.find(f=>f.id===id);if(!cur)return;
@@ -4557,8 +4596,8 @@ function renderTab(){
   for(let b=0;b<nb;b++){const y0=b*RH,op=on[b]?1:.4;h+=`<g opacity="${op}">`;if(REP[b])h+=repRects(REP[b].mask,X0,W,y0+SY[0]-9,SY[n-1]-SY[0]+18);
     names.forEach((nm,k)=>{h+=`<text x="6" y="${y0+SY[k]+4}" font-size="10" font-weight="800" fill="var(--muted)">${nm}</text><line x1="${X0}" y1="${y0+SY[k]}" x2="${X0+L*W}" y2="${y0+SY[k]}" stroke="var(--str)" stroke-width="1.2"/>`});
     for(const xb of [X0,X0+L*W])h+=`<line x1="${xb}" y1="${y0+SY[0]}" x2="${xb}" y2="${y0+SY[n-1]}" stroke="var(--ink)" stroke-width="2"/>`;
-    if(nb>1){const c=b%2?'var(--blue)':'var(--coral)';h+=`<g data-bar="${b}" style="cursor:pointer"><rect x="0" y="${y0}" width="24" height="22" fill="transparent"/><circle cx="11" cy="${y0+10}" r="7" fill="${on[b]?c:'var(--bg)'}" stroke="${c}" stroke-width="2"/>${on[b]?`<path d="M7.8 ${y0+10.3}l2.3 2.4 4.4-4.8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`:''}</g>`+regenIcon(X0+L*W-30,y0+1,b)}
-    else h+=`<text x="6" y="${y0+15}" font-size="10" font-weight="800" fill="var(--ink)">${b+1}</text>`;
+    if(nb>1){const c=b%2?'var(--blue)':'var(--coral)';h+=`<g data-bar="${b}" style="cursor:pointer"><rect x="0" y="${y0}" width="24" height="22" fill="transparent"/><circle cx="11" cy="${y0+10}" r="7" fill="${on[b]?c:'var(--bg)'}" stroke="${c}" stroke-width="2"/>${on[b]?`<path d="M7.8 ${y0+10.3}l2.3 2.4 4.4-4.8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`:''}</g>`+regenIcon(X0+L*W-30,y0+1,b)+barMenuIcon(X0+L*W-64,y0+1,b)}
+    else h+=`<text x="6" y="${y0+15}" font-size="10" font-weight="800" fill="var(--ink)">${b+1}</text>`+barMenuIcon(X0+L*W-30,y0+1,b);
     for(let i=0;i<L;i++){const x=st[b*L+i],cx=X0+i*W+W/2;
       if(E8?i%2===0:i%4===0){const ga=E8&&((METERS[SR.riff.ts]||{}).acc||[]).includes(i);h+=`<text x="${cx}" y="${y0+SY[n-1]+21}" text-anchor="middle" font-size="${ga?13:11}" font-weight="800" fill="${ga?'var(--acc)':'var(--muted)'}">${E8?i/2+1:i/4+1}</text>`}
       if(x.s==='-')continue;
@@ -4585,7 +4624,7 @@ function renderTab(){
   const svg=$('tabSvg');let drag=false;
   const posAt=e=>{const r=svg.getBoundingClientRect(),sx=VW/r.width,x=(e.clientX-r.left)*sx,y=(e.clientY-r.top)*sx;
     const b=Math.max(0,Math.min(nb-1,Math.floor(y/RH))),c=Math.max(0,Math.min(L-1,Math.floor((x-X0)/W)));return b*L+c};
-  svg.onpointerdown=e=>{const rg=e.target.closest('[data-regen]');if(rg){srRegenBar(+rg.dataset.regen);return}const bt=e.target.closest('[data-bar]');if(bt){srToggleBar(+bt.dataset.bar);return}drag=true;svg.setPointerCapture(e.pointerId);SR.pos=posAt(e);moveTabLine(SR.pos)};
+  svg.onpointerdown=e=>{const bm=e.target.closest('[data-barmenu]');if(bm){e.preventDefault();barMenu(+bm.dataset.barmenu,bm);return}const rg=e.target.closest('[data-regen]');if(rg){srRegenBar(+rg.dataset.regen);return}const bt=e.target.closest('[data-bar]');if(bt){srToggleBar(+bt.dataset.bar);return}drag=true;svg.setPointerCapture(e.pointerId);SR.pos=posAt(e);moveTabLine(SR.pos)};
   svg.onpointermove=e=>{if(!drag)return;SR.pos=posAt(e);moveTabLine(SR.pos)};
   svg.onpointerup=svg.onpointercancel=()=>{if(!drag)return;drag=false;if(slKind==='riff')slapPlay('riff',SR.pos)};
 }
@@ -4673,7 +4712,7 @@ $('tabUnit').onclick=()=>{tabUnitSemi=!tabUnitSemi;tabUnitShow()};
 $('tabOctUp').onclick=()=>tabUnitSemi?tabSemi(1):tabOctave(1);$('tabOctDn').onclick=()=>tabUnitSemi?tabSemi(-1):tabOctave(-1);
 $('tabEditBtn').onclick=()=>{const e=$('tabEdits');e.hidden=!e.hidden;$('tabEditBtn').textContent=e.hidden?'✎ Edit notes':'Done'};
 $('tabUp').onclick=()=>tabMove(1);$('tabDn').onclick=()=>tabMove(-1);
-$('tabUndo').onclick=()=>{const u=tabUndo.pop();if(u&&SR.riff&&u.id===SR.riff.id){SR.riff.steps=JSON.parse(u.steps);if(u.root!=null)SR.riff.root=u.root;SR.riff.v=(SR.riff.v||0)+1;saveS();renderSR()}$('tabUndo').disabled=!tabUndo.length};
+$('tabUndo').onclick=()=>{const u=tabUndo.pop();if(u&&SR.riff&&u.id===SR.riff.id){SR.riff.steps=JSON.parse(u.steps);if(u.root!=null)SR.riff.root=u.root;if(u.barOn!==undefined){SR.barOn=u.barOn;barsSync();setTimeout(()=>{renderSRControls();slSoftRestart()})}SR.riff.v=(SR.riff.v||0)+1;saveS();renderSR()}$('tabUndo').disabled=!tabUndo.length};
 $('tabPlay').onclick=()=>{if(slBus&&slKind==='riff'){const p=SR.pos||0;slapStop();SR.pos=p;moveTabLine(p)}else slapPlay('riff',SR.pos||0)};
 $('tabStart').onclick=()=>{SR.pos=0;moveTabLine(0);if(slKind==='riff')slapPlay('riff',0)};
 $('srTabBox').ontoggle=()=>{SR.tabOpen=$('srTabBox').open;saveS()};
