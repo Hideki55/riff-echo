@@ -772,7 +772,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.12.04-0446';
+const APP_VERSION='2026.12.04-0450';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2318,7 +2318,8 @@ const SL_SYN={
   H:(t,v)=>{if(SL.tone!=='click')slKS(t,55*jit(),.07,.72,.13,v*.9,2200);slSamp(t,33,0,v*.75,null,0,.004);slClack(t,[1150,1900,3100],.011,.9*v)},
   O:(t,v)=>{if(SL.tone!=='click')slKS(t,82.4,.03,.4,.2,v*.8,1500);slClack(t,[1400,2300],.008,.8*v)}};
 // Recorded is the default; the two synth versions stay as alternatives (and as a fallback before the files load).
-const SL_MUTED={};for(const k of ['T','P','S','H','O'])SL_MUTED[k]=(t,v)=>{if((SL.tone||'real')==='real'&&(k==='S'?playLH(t,v):playDead(k==='H'?'T':k,t,v)))return;SL_SYN[k](t,v)};
+const SL_MUTED={};for(const k of ['T','P','S','H','O'])SL_MUTED[k]=(t,v)=>{if(k==='S'?playLH(t,v):(SL.tone||'real')==='real'&&playDead(k==='H'?'T':k,t,v))return;SL_SYN[k](t,v)};
+// (the left-hand slap always uses its own picked sound; Dead-note tone only changes dead thumbs and pops)
 // left-hand slap: one of the recorded choices (Creator > Left-hand slap sound), or a dead thumb and dead pop hit together
 function playLH(t,v){const c=S.lhSnd||'lhs';if(c==='tp'){const a=playDead('T',t,v*1.25);playDead('P',t+.004,v*1.3);return a}return playDead(c==='lhs'?'S':c,t,v)||playDead('S',t,v)}
 // Bass and guitar Creator modes: the chosen instrument sound, routed into the creator bus so Stop silences it
