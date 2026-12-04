@@ -679,6 +679,7 @@ input[type=range]{accent-color:var(--acc)}
         <label class="fld full" id="srTuneF"><span id="srTuneL">Bass tuning</span><select id="srTune"></select></label>
         <label class="fld"><span>Effect</span><select id="srFx"><option value="auto">Player’s own</option><option value="none">Off</option><option value="wah">Wah</option><option value="phaser">Phaser</option><option value="flanger">Flanger</option><option value="octave">Octave pedal (bass)</option><option value="fuzz">Fuzz</option><option value="octup">Octave up + fuzz</option></select></label>
         <label class="fld" id="srToneF"><span>Dead-note tone</span><select id="srTone"><option value="real">Recorded (real bass)</option><option value="thunk">Synth: thunky</option><option value="click">Synth: clicky</option></select></label>
+        <label class="fld full" id="srLhF"><span>Left-hand slap sound (plays when you pick one)</span><select id="srLh"><option value="lhs">A · Muted strings, down-stroke</option><option value="lhu">B · Muted strings, up-stroke</option><option value="lhw">C · Muted strings, fingerstyle bass</option><option value="tp">D · Dead thumb + dead pop together</option><option value="lhp">E · Original (palm thud)</option></select></label>
       </div><div class="togs" id="srNamesF"><label class="tog"><input type="checkbox" id="srNames"><span class="sw"></span><span class="ic"><svg><use href="#i-tag"/></svg></span><b>Note names</b><small>Under each slap letter</small></label></div></details>
       <details class="subsec"><summary><b>Feel</b><span class="sv" id="sumFeel"></span></summary><div class="fields">
         <label class="fld"><span>Space</span><select id="srSpace"><option value="0">Busy: fill the gaps</option><option value="1">Natural for the player</option><option value="2">More space</option><option value="3">Lots of space</option></select></label>
@@ -771,7 +772,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.12.04-0438';
+const APP_VERSION='2026.12.04-0446';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2284,9 +2285,9 @@ function slClack(t,freqs,tau,vel){
 }
 const jit=()=>.95+Math.random()*.1;
 // ---- recorded dead notes (Karoryfer Swagbass / Fashionbass, CC0) ----
-const DEAD_FILES={T:'thumb',P:'pop',S:'lhs',O:'soft'},deadBuf={};let deadState='';
+const DEAD_FILES={T:'thumb',P:'pop',S:'lhs',O:'soft',lhu:'lhu',lhw:'lhw',lhp:'lhp'},deadBuf={};let deadState='';
 function fetchDead(){
-  if(deadState||!/^https?:/.test(location.protocol))return;deadState='loading';const raw={};let left=20;
+  if(deadState||!/^https?:/.test(location.protocol))return;deadState='loading';const raw={};let left=Object.keys(DEAD_FILES).length*5;
   for(const k in DEAD_FILES)for(let i=1;i<=5;i++)fetch(`samples/dead/${DEAD_FILES[k]}${i}.mp3`).then(r=>r.ok?r.arrayBuffer():null).then(ab=>{if(ab)(raw[k]=raw[k]||[]).push(ab)}).catch(()=>{}).finally(()=>{if(--left===0){deadState='fetched';fetchDead.raw=raw;decodeDead()}});
 }
 async function decodeDead(){
@@ -2295,7 +2296,7 @@ async function decodeDead(){
   deadState='ready';
 }
 function deadReady(){fetchDead();if(deadState==='fetched')decodeDead();return waitFor(()=>deadState==='ready'||!/^https?:/.test(location.protocol),5000)}
-const DEAD_GAIN={T:1.15,P:1,S:.8,O:.55};
+const DEAD_GAIN={T:1.15,P:1,S:.8,O:.55,lhu:.86,lhw:1.3,lhp:1.5};
 function playDead(k,t,v){
   const L=deadBuf[k];if(!L||!L.length)return false;const o=L[rnd(L.length)];
   const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=o.b;s.playbackRate.value=.97+Math.random()*.06;
@@ -2317,7 +2318,9 @@ const SL_SYN={
   H:(t,v)=>{if(SL.tone!=='click')slKS(t,55*jit(),.07,.72,.13,v*.9,2200);slSamp(t,33,0,v*.75,null,0,.004);slClack(t,[1150,1900,3100],.011,.9*v)},
   O:(t,v)=>{if(SL.tone!=='click')slKS(t,82.4,.03,.4,.2,v*.8,1500);slClack(t,[1400,2300],.008,.8*v)}};
 // Recorded is the default; the two synth versions stay as alternatives (and as a fallback before the files load).
-const SL_MUTED={};for(const k of ['T','P','S','H','O'])SL_MUTED[k]=(t,v)=>{if((SL.tone||'real')==='real'&&playDead(k==='H'?'T':k,t,v))return;SL_SYN[k](t,v)};
+const SL_MUTED={};for(const k of ['T','P','S','H','O'])SL_MUTED[k]=(t,v)=>{if((SL.tone||'real')==='real'&&(k==='S'?playLH(t,v):playDead(k==='H'?'T':k,t,v)))return;SL_SYN[k](t,v)};
+// left-hand slap: one of the recorded choices (Creator > Left-hand slap sound), or a dead thumb and dead pop hit together
+function playLH(t,v){const c=S.lhSnd||'lhs';if(c==='tp'){const a=playDead('T',t,v*1.25);playDead('P',t+.004,v*1.3);return a}return playDead(c==='lhs'?'S':c,t,v)||playDead('S',t,v)}
 // Bass and guitar Creator modes: the chosen instrument sound, routed into the creator bus so Stop silences it
 // Octave pedal (like the Boss OC-2 on Sledgehammer): every bass note also sounds an octave below
 let SUBOCT=false,UPOCT=false;
@@ -4331,7 +4334,7 @@ function renderSRControls(){applyMix();
   else $('srStyle').innerHTML=Object.keys(ST).map(k=>opt(k,ST[k].name)).join('');
   const slapOf=crMode==='bass'&&/^slap_of_/.test(SR.style)?SR.style.slice(8):null;
   $('srStyle').value=slapOf||(ST[SR.style]?SR.style:'mix');const ci=curInst();
-  const G=geomOf(crMode);$('srSoundF').hidden=ci==='slap'&&!slapOf;$('srToneF').hidden=ci!=='slap';$('srNamesF').hidden=ci!=='slap';
+  const G=geomOf(crMode);$('srSoundF').hidden=ci==='slap'&&!slapOf;$('srToneF').hidden=ci!=='slap';$('srLhF').hidden=ci!=='slap'&&!slapOf;$('srLh').value=S.lhSnd||'lhs';$('srNamesF').hidden=ci!=='slap';
   if(ci!=='slap'){const L=SOUNDS[G];$('srSound').innerHTML=`<optgroup label="Real recordings">${L.filter(s=>s.real).map(s=>opt(s.id,s.name)).join('')}</optgroup><optgroup label="Synth">${L.filter(s=>!s.real).map(s=>opt(s.id,s.name)).join('')}</optgroup>`;$('srSound').value=SR.sound}
   if(slapOf){const L=SOUNDS[G];$('srSound').innerHTML=`<optgroup label="Real recordings">${L.filter(s=>s.real).map(s=>opt(s.id,s.name)).join('')}</optgroup><optgroup label="Synth">${L.filter(s=>!s.real).map(s=>opt(s.id,s.name)).join('')}</optgroup>`;$('srSound').value='slap'}
   document.querySelectorAll('#crTabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===crMode)));
@@ -4361,6 +4364,7 @@ function setCrMode(m){
 $('crTabs').onclick=e=>{const b=e.target.closest('[data-v]');if(b)setCrMode(b.dataset.v)};
 $('yardBox').ontoggle=()=>{SR.yardOpen=$('yardBox').open;saveS()};
 // picking the Slap sound on a bass line means slap technique: switch to the mixed slap player and convert the line
+chg('srLh',v=>{S.lhSnd=v;saveS();ensureCtx();deadReady().then(()=>{const t0=ctx.currentTime+.05,keep=slBus;if(!slBus)slBus=OUT();for(let k=0;k<3;k++)SL_MUTED.S(t0+k*.32,.85);if(!keep)slBus=null})});
 chg('srSound',v=>{if(crMode==='bass'&&/^slap_of_/.test(SR.style)&&v!=='slap'){onStyle(SR.style.slice(8));SR.sound=v;fetchSamples('bass',v);saveS();renderSRControls();soundReady('bass',v).then(slSoftRestart);return}
   if(crMode==='bass'&&v==='slap'){onStyle(BASS_STYLES[SR.style]&&SR.style!=='mix'?'slap_of_'+SR.style:'slap_mix');return}SR.sound=v;fetchSamples(geomOf(crMode),v);saveS();soundReady(geomOf(crMode),v).then(slSoftRestart)});
 // New riff: the new riff starts straight away from its first bar
