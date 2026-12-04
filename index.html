@@ -771,7 +771,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.12.04-0331';
+const APP_VERSION='2026.12.04-0426';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -2295,12 +2295,15 @@ async function decodeDead(){
   deadState='ready';
 }
 function deadReady(){fetchDead();if(deadState==='fetched')decodeDead();return waitFor(()=>deadState==='ready'||!/^https?:/.test(location.protocol),5000)}
-const DEAD_GAIN={T:1.15,P:1,S:.85,O:.55};
+const DEAD_GAIN={T:1.15,P:1,S:1,O:.55};
 function playDead(k,t,v){
   const L=deadBuf[k];if(!L||!L.length)return false;const o=L[rnd(L.length)];
   const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=o.b;s.playbackRate.value=.97+Math.random()*.06;
   g.gain.value=o.g*v*DEAD_GAIN[k];s.connect(g);g.connect(slBus);s.start(t);
   if(k==='P')slClack(t,[1700,2800,4300],.008,.5*v); // a touch of string-on-fret snap
+  // the recorded left-hand slaps are mostly low thud (most of it under 150 Hz, which phone speakers can't play):
+  // add the percussive 'chk' of the hand hitting the strings against the frets so it cuts through
+  if(k==='S'){slNoiseHit(t,.045,1500,.9,.75*v);slClack(t,[1250,2100,3300,4600],.014,1.15*v)}
   return true;
 }
 const SL_SYN={
