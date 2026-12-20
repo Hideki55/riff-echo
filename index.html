@@ -285,6 +285,10 @@ input[type=range]{width:100%;height:44px;accent-color:var(--coral);margin:8px 0 
 #srSavedMore{width:100%;margin-top:8px;min-height:40px}
 .saved-list li{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:18px;padding:10px 10px 10px 14px}
 .saved-list li>div{flex:1}
+.saved-list li.wrap{flex-wrap:wrap}
+.saved-list .notes{flex-basis:100%;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.saved-list .notes textarea{box-sizing:border-box;width:100%;font:inherit;font-size:16px;line-height:1.4;border:2px solid var(--blue);border-radius:12px;padding:8px 10px;background:var(--bg);color:var(--ink);resize:vertical}
+.saved-list .npv{all:unset;cursor:pointer;display:block;margin-top:4px;font-size:13px;color:var(--muted);font-style:italic;overflow-wrap:anywhere}
 .saved-list b{font-family:var(--fb);font-weight:600;font-size:17px}
 .mini{display:flex;gap:3px;margin-top:4px;flex-wrap:wrap}
 .mini i{width:10px;height:10px;border-radius:50%;background:var(--sun)}
@@ -771,7 +775,7 @@ input[type=range]{accent-color:var(--acc)}
 </main>
 
 <script>
-const APP_VERSION='2026.12.04-0456';
+const APP_VERSION='2026.12.20-1323';
 {
 /*CORE-START*/
 const SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -4535,7 +4539,10 @@ $('srTUp').onclick=()=>srT(SR.tempo+2);$('srTDown').onclick=()=>srT(SR.tempo-2);
 let srSaved=store.get('riffecho.slapsaved',[]),srConfirm=-1,srRen=-1;
 const srStore=()=>store.set('riffecho.slapsaved',srSaved);
 function srTitle(r){const nm=namesFor(r.root,r.mode),i=r.inst||'slap';return `${nm[r.root]} ${MODES[r.mode].name} ${i}`}
+// notes on saved riffs: one open at a time, typed straight into the saved riff, saved as you type
+let srNotesId=null,srNotesT=0;
 function renderSRSaved(){
+  {const a=document.activeElement;if(a&&a.id==='srNotesIn'){const ss=a.selectionStart,se=a.selectionEnd,sc=a.scrollTop;setTimeout(()=>{const n=$('srNotesIn');if(n&&n!==document.activeElement){n.focus();try{n.setSelectionRange(ss,se)}catch(e){}n.scrollTop=sc}},0)}}
   const L=$('srSavedList'),word={bass:'bass lines',guitar:'guitar riffs'}[crMode],mine=srSaved.map((s,i)=>[s,i]).filter(([s])=>((s.riff.inst||'slap')==='guitar')===(crMode==='guitar'));
   $('srSavedH').textContent=mine.length?`Saved ${word} (${mine.length})`:`Saved ${word}`;
   $('srMy').textContent=mine.length?`My ${word} (${mine.length})`:`My ${word}`;
@@ -4551,9 +4558,12 @@ function renderSRSaved(){
   let shown=mine.filter(([s])=>!flt||who(s)===flt).reverse();const total=shown.length,more=$('srSavedMore');
   if(!SR.savedAll&&total>5){shown=shown.slice(0,5);more.hidden=false;more.textContent=`Show all ${total}`}else{more.hidden=total<=5;more.textContent='Show fewer'}
   L.innerHTML=shown.map(([s,i])=>{const SS=styOf(s.riff.inst||'slap'),sk=String(s.style||'mix').replace(/^slap_/,''),isS=(s.riff.inst||'slap')==='slap';const meta=[String(s.title).startsWith(srTitle(s.riff))?'':srTitle(s.riff),sk!=='mix'&&SS[sk]?SS[sk].name.split(':')[0]+(isS?' slap':' style'):isS?'Slap':'',`${s.tempo} bpm`,s.back==='drums'?'Drums: '+BN(s.beat):s.back==='click'?'Click':'No drums',s.riff.steps.length>SPB(s.riff)?s.riff.steps.length/SPB(s.riff)+' bars':'1 bar',s.riff.ts&&s.riff.ts!=='4/4'?s.riff.ts:''].filter(Boolean).join(' · ');
-    const name=srRen===i?`<input id="srRenIn" value="${esc(s.title)}" maxlength="40" aria-label="Riff name">`:`<span class="nm"><b>${esc(s.title)}</b><button class="ren" data-ren="${i}">Rename</button></span>`;
+    const name=srRen===i?`<input id="srRenIn" value="${esc(s.title)}" maxlength="40" aria-label="Riff name">`:`<span class="nm"><b>${esc(s.title)}</b><button class="ren" data-ren="${i}">Rename</button><button class="ren" data-notes="${i}" aria-expanded="${srNotesId===s.riff.id}">Notes</button></span>`;
+    const nOpen=srNotesId===s.riff.id,npv=s.notes&&!nOpen?`<button class="npv" data-notes="${i}" aria-label="Open notes">${esc(s.notes.replace(/\s+/g,' ').slice(0,90))}${s.notes.length>90?'…':''}</button>`:'',
+      nbox=nOpen?`<div class="notes"><textarea id="srNotesIn" data-ni="${i}" rows="4" maxlength="4000" placeholder="Your notes: ideas, lyrics, where it fits in a song, what to practise…" aria-label="Notes for ${esc(s.title)}">${esc(s.notes||'')}</textarea><button class="ren" data-notesdone="1">Done</button></div>`:'';
     const cur=SR.riff&&s.riff.id===SR.riff.id,play=cur&&!!slBus&&slKind==='riff';
-    return `<li class="${cur?'cur':''}" data-id="${esc(s.riff.id)}"><div>${name}<span class="muted"><span class="now">${play?'▶ Playing':'Selected'}</span>${esc(meta)}</span></div><button class="btn" data-load="${i}" aria-label="${play?'Stop':'Play'} ${esc(s.title)}">${play?'<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>':'<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>'}</button><button class="btn x${srConfirm===i?' sure':''}" data-del="${i}" aria-label="Delete">${srConfirm===i?'Delete?':'✕'}</button></li>`}).join('');
+    return `<li class="${cur?'cur':''}${nOpen?' wrap':''}" data-id="${esc(s.riff.id)}"><div>${name}<span class="muted"><span class="now">${play?'▶ Playing':'Selected'}</span>${esc(meta)}</span>${npv}</div><button class="btn" data-load="${i}" aria-label="${play?'Stop':'Play'} ${esc(s.title)}">${play?'<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>':'<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>'}</button><button class="btn x${srConfirm===i?' sure':''}" data-del="${i}" aria-label="Delete">${srConfirm===i?'Delete?':'✕'}</button>${nbox}</li>`}).join('');
+  const na=$('srNotesIn');if(na){na.oninput=()=>{const s=srSaved[+na.dataset.ni];if(!s)return;s.notes=na.value;clearTimeout(srNotesT);srNotesT=setTimeout(srStore,400)};na.onblur=()=>{clearTimeout(srNotesT);srStore()}}
   const inp=$('srRenIn');if(inp){inp.focus();inp.select();const done=()=>{if(srRen<0)return;const v=inp.value.trim();if(v)srSaved[srRen].title=v;srRen=-1;srStore();renderSRSaved()};inp.onblur=done;inp.onkeydown=e=>{if(e.key==='Enter')inp.blur()}}
 }
 $('srSave').onclick=()=>{
@@ -4572,6 +4582,8 @@ $('srSavedMore').onclick=()=>{SR.savedAll=!SR.savedAll;saveS();renderSRSaved()};
 $('srSavedList').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.ren!=null){srRen=+b.dataset.ren;srConfirm=-1;renderSRSaved();return}
+  if(b.dataset.notes!=null){const s=srSaved[+b.dataset.notes];srNotesId=srNotesId===s.riff.id?null:s.riff.id;srConfirm=-1;renderSRSaved();const n=$('srNotesIn');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}return}
+  if(b.dataset.notesdone!=null){clearTimeout(srNotesT);srStore();srNotesId=null;renderSRSaved();return}
   if(b.dataset.load!=null){const s=srSaved[+b.dataset.load];
     // tapping the one that's playing stops it
     if(SR.riff&&s.riff.id===SR.riff.id&&slBus&&slKind==='riff'){slapStop();renderSRSaved();return}
